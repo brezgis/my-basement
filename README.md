@@ -144,3 +144,7 @@ Pictures on the walls are public-domain works, each with its title and source on
 picture) and in `site/assets/art/manifest.json`. Models, textures, music and the record sleeves are credited in
 `site/assets/credits/`. The record sleeves are in the public domain in the United States according to their pages
 on Wikimedia Commons, and the sources are listed in `site/assets/credits/larder.md`.
+
+## Licence
+
+The code is [MIT licensed](LICENSE). The models, textures, pictures, music and typefaces keep their own licences, which are listed in [`site/assets/credits/`](site/assets/credits/).
