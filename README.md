@@ -1,21 +1,53 @@
+<div align="center">
+
 # Anna's Basement
 
 This is a bath-house cut into the rock under a house on a floating island, and you can walk around it in the browser.
 
 **Come down at [basement.brezgis.com](https://basement.brezgis.com).**
 
-![Evening coming to the round courtyard as its lanterns and strings of lights come on](docs/demo.webp)
+<img src="docs/demo.webp" alt="Evening coming to the round courtyard as its lanterns and strings of lights come on" width="100%">
+
+</div>
 
 You go down a stair under a pair of cellar doors and come out into rooms round a circular courtyard that is open on one
 side to the clouds. There is a warm pool, a chapel with stained glass, a banya, a bar with a wall of records, a cave of
 cheese, a bedroom, an analyst's consulting room, a treatment table, and eleven robots who run it and know that they do.
 
-| | |
-|---|---|
-| ![Walking round the warm pool as a robot floats past](docs/pool.webp) | ![Coloured light falling through the stained glass of the chapel](docs/chapel.webp) |
-| A robot attendant looks after the warm pool. | Light pours down in front of the stained glass in the chapel. |
-| ![The wash room of the banya, with a wooden plunge tub](docs/banya.webp) | ![Crossing the Listening Room towards the bar and the stair](docs/listening-room.webp) |
-| The banya has a wash room with a wooden tub, and a steam room next door. | The Listening Room has a bar, a record player and a wall of records. |
+<table>
+<tr>
+<td width="50%" align="center" valign="top">
+
+<img src="docs/pool.webp" alt="Walking round the warm pool as a robot floats past" width="100%">
+
+A robot attendant looks after the warm pool.
+
+</td>
+<td width="50%" align="center" valign="top">
+
+<img src="docs/chapel.webp" alt="Coloured light falling through the stained glass of the chapel" width="100%">
+
+Light pours down in front of the stained glass in the chapel.
+
+</td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top">
+
+<img src="docs/banya.webp" alt="The wash room of the banya, with a wooden plunge tub" width="100%">
+
+The banya has a wash room with a wooden tub, and a steam room next door.
+
+</td>
+<td width="50%" align="center" valign="top">
+
+<img src="docs/listening-room.webp" alt="Crossing the Listening Room towards the bar and the stair" width="100%">
+
+The Listening Room has a bar, a record player and a wall of records.
+
+</td>
+</tr>
+</table>
 
 It is one of four places built on the same engine. The others are [Anna's House](https://github.com/brezgis/my-house), [Vesper Street](https://github.com/brezgis/my-town) and [Cloud Spring Harbor Laboratory](https://github.com/brezgis/cloud-spring-harbor). The basement belongs to the house. In
 the house's garden there is a slanted cellar door against the back wall, and it leads here. Nothing at the house says so.
