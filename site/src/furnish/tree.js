@@ -147,7 +147,4 @@ function room(f, F) {
   framedPage(f, page, 0, 5.15, 1.95, 2.514, 'russow_1584_f34v', { ...frame, card: P.russow.card }); framedText(f, text, 0, 5.15, 1.95, 2.514, P.russow.text, { ...frame, card: P.russow.card });
   for (const [deg, q] of [[142.5, P.tallinn], [126.5, P.riga]]) { const w = on(deg, 0.07); brassPlate(f, w, 0, 5.75, 2.15, 1.5, q.plate, { lamp: 1.5, power: 0.28 }); f.label(w, 0, 0.15, 5.75, { ...q.card, reach: 6, size: 0.8 });
     framedPage(f, w, 0, 4.1, 1.95, 1.95 * 470 / 1620, q.slug, { mount: 0.12, border: 0.1, card: q.card }); brassPlate(f, w, 0, 3.42, 1.25, 0.17, { title: q.label }, { small: true }); }
-
-  // the far landing's recess: one picture under its own lamp
-  framedPage(f, K.fr(X, TREE.back + TREE.end, 10, 2), 0, 4.55, 3.3, 3.3 * 1167 / 1700, 'purvitis_winter', { mount: 0.001, border: 0.22, frame: 'walnut', lamp: 2.0, power: 0.34, glow: 0.45, card: P.winter });
 }

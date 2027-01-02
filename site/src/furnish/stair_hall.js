@@ -31,6 +31,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeFlames, NOISE } from 'shared/flame.js';
 import { bev, lathe, sweep, softBox, merge, pillow } from 'shared/kit/geom.js';
+import { withSite } from 'shared/draughting.js';
 import { groundPlan, longSection, upperPlan } from './stair_hall_drawings.js';
 import { stoneBowl } from 'shared/kit/planter.js';
 import { MAT, pillar, handLantern, floorLantern, archNiche, leaves, fern, easyChair, jar, fiddleFig } from './stair_hall_parts.js';
@@ -158,7 +159,7 @@ export default function (f) {
     for (const X of [-38.7, -28.6, -21.3, -14.2, -10.4, -3.9, 3.4, 6.6, 9.9]) lampNiche(S_(X), nose(X) + 5.4, fl.stair);
 
     // ---- the first landing (h 20, X -38.2..-26.2): the plan; across from it, a stone niche with a silver fountain in it, a candle either side -----------
-    hung(N_(-28.5, L1), 0, 5.1, 3.7, 2.6, groundPlan(f.survey),      // (east of the laundry's door, X -34.3..-31.3)
+    hung(N_(-28.5, L1), 0, 5.1, 3.7, 2.6, groundPlan(() => withSite(f.survey(), f.surveyOf('classroom'))),      // (east of the laundry's door, X -34.3..-31.3)
       { label: 'look at the plan', title: 'Plan of the ground storey', kicker: 'Sheet 1 of 3, drawn by the staff',
       text: 'The way in runs east under the meadow from the cellar doors, in three flights and two landings, to the hall. From the foot of the stair you look through the hall and its glazed doors across the courtyard, which is open to the sky and, on its south side, to the clouds. The pool and then the chapel lie to the north, cut into the hill. The listening room and the cave are to the west, and the tea room and the baths are to the east. The red dot is where you are standing.',
       foot: 'Drawn from the building\'s own figures.' });

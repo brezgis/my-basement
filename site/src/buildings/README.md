@@ -412,3 +412,41 @@ mouldings as ready-made pieces; winding and spiral stairs; roofs that trim one a
 gutters and finials as ready-made pieces; vaults and sloping ceilings; stained glass; furniture bound to a
 building (the kit is here, and `b.fr` makes its frames, but only its lamps have been tried); models. All of
 these can be built from `b.box`, `b.cyl`, `b.mesh` and `b.roof.face`; ask if one of them ought to be shared.
+
+## Adding a room to the Snail Walk
+
+The hall behind the Tree Room is one call of `engine/src/passage.js`, and its arches are the list `ARCHES` in
+`snail_walk.js`. To make a room:
+
+1. Choose an arch, or add one: `{ ...ARCH, s, side, deep }`, where `s` is how far along the hall its middle is and `side` is
+   `'L'` or `'R'` as you walk in. Arches stand in the straight stretches only, and need 0.4 ft of wall on both sides of them.
+2. Write `open: true` in its entry. The back, its skirting, its lamp and what stood in it go, and the walls, the vault, the
+   ribs and what stops a visitor follow. The recess with the jar (`cave`) and the one with the stone snail (`urn`) are the
+   natural ones to open.
+3. Build the room in a file of its own and call it at the end of `snailWalk`. `WAY_IN(ARCHES.cave)` gives the point where it
+   begins, the height of its floor and the way one faces going in. `cinema.js` is an example.
+4. Furnish it in `furnish/`, list the file in `furnish/index.js`, and work the light out again with
+   `python3 engine/tools/bake_light.py`.
+
+What is free, with a foot of rock kept between one room and the next. Sizes are outsides, in plan feet.
+
+| Ground | X | Y | Floor | Way in |
+|---|---|---|---|---|
+| North-east, as one room or two | -1.5 to 40.5 | 88 to 135 | 10 | the recess with the jar, and a short lobby that turns north |
+| Between the lower walk and the classroom | -50 to -20 | 84 to 94 | 6 | the recess with the stone snail |
+| Under the classroom | -62 to -22 | 54 to 94 | -8 or lower | the same recess, and a stair down |
+| North of the cinema | -86 to -50 | 112 to 135 | 6 | a panel in the cinema's north wall |
+
+Some walls must stay closed. The west wall of the first stretch has the classroom and its cloakroom behind it, the rock
+north of the lower stretch is kept for one more room, whose arch has a plank door for now, and the ground just east of the jar is kept for a stair down to The Cave.
+The hall moves with the Tree Room's landing, so check these numbers again when that moves.
+
+## The cinema's programme
+
+What is on is the list `FILMS` in `furnish/films.js`, and `OPENING` beside it is the place for one short that plays before each
+film and can be passed over, which is off while it is empty. Each needs the address of a video file that another site may play.
+
+It hangs in a glass case in the hall, beside the curtain. It also lies on each small table between the seats, and the usher can put a film
+on. The usher is Marquee (`furnish/cinema_usher.js`), who says nothing while a film plays. The pianist (`furnish/cinema_pianist.js`) plays
+to the films without sound, and `furnish/piano_music.js` says what goes with which film. `furnish/cinema_things.js` holds the piano and
+what people have left behind, and `ceiling()` in `furnish/cinema.js` says which sky is painted overhead.

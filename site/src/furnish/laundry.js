@@ -180,9 +180,9 @@ export default function (f) {
     K.put(f.fr(0, 0, F, 0), 'oak_light', band([[DOOR + hw, Y0 - 1], [DOOR - hw, Y0 - 1]], [[-0.02, top - 0.11], [0.125, top - 0.11], [0.15, top - 0.085], [0.2, top - 0.05], [0.245, top - 0.045], [0.25, top - 0.035], [0.25, top + 0.005], [0.24, top + 0.015], [-0.02, top + 0.015]]));
     f.later(async ctx => {
       await document.fonts?.load?.(`900 100px ${D.F.fraunces}`).catch(() => {});
-      // (hot pink, lime, white: paint only, no light of their own. The lamps here are amber and the picture's tones pale what is
+      // (hot pink, lime, white: paint only, no light of their own. The picture's tones pale what is
       // bright, so the pink is mixed toward blue and the lime toward green, and FULL is how much of the light each paint gives back)
-      const L = standingLetters('LAUNDRY', { h: 0.6, deep: 0.11, font: `900 ${D.F.fraunces}`, leans: 4, seed: 12, gap: 0.1, ledge: { w: 3.72, deep: 0.235 }, margin: 0.11 }), INK = ['#ff00c8', '#6cf000', '#f2f5ff'], FULL = [1.5, 1.7, 1.15], TIN = [0, 1, 2, 0, 1, 2, 0].map(i => INK[i]), edge = new THREE.Color('#57504a'), q = new THREE.Color();
+      const L = standingLetters('LAUNDRY', { h: 0.6, deep: 0.11, font: `900 ${D.F.fraunces}`, leans: 4, seed: 12, gap: 0.1, ledge: { w: 3.72, deep: 0.235 }, margin: 0.11 }), INK = ['#ff2aac', '#7cf000', '#f8f8ff'], FULL = [2.1, 1.85, 2], TIN = [0, 1, 2, 0, 1, 2, 0].map(i => INK[i]), edge = new THREE.Color('#57504a'), q = new THREE.Color();
       const parts = L.letters.map((g, i) => {      // enamel: worn through to the tin along the edges, and here and there on the face
         const p = g.attributes.position, c = new Float32Array(p.count * 3), face = new THREE.Color(TIN[i]).multiplyScalar(FULL[i % 3]);
         for (let k = 0; k < p.count; k++) { const w = Math.sin(p.getX(k) * 61 + i) * Math.sin(p.getZ(k) * 83 + i * 2); q.copy(face).lerp(edge, (Math.abs(g.attributes.normal.getY(k)) < 0.9 ? 0.1 : 0) + (w > 0.9 ? 0.2 : 0)); q.toArray(c, k * 3); }

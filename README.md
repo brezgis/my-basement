@@ -12,15 +12,16 @@ This is a bath-house cut into the rock under a house on a floating island, and y
 
 You go down a stair under a pair of cellar doors and come out into rooms round a circular courtyard that is open on one
 side to the clouds. There is a warm pool, a chapel with stained glass, a banya, a bar with a wall of records, a cave of
-cheese, a bedroom, an analyst's consulting room, a treatment table, and eleven robots who run it and know that they do.
+cheese, a bedroom, an analyst's consulting room, a treatment table, a tall fir hung with lights, a
+classroom, a small cinema, and the robots who run it and know that they do.
 
 <table>
 <tr>
 <td width="50%" align="center" valign="top">
 
-<img src="docs/pool.webp" alt="Walking round the warm pool as a robot floats past" width="100%">
+<img src="docs/pool.webp" alt="Walking round the warm pool in the evening, with steam over the lit water" width="100%">
 
-A robot attendant looks after the warm pool.
+The warm pool is lit from under the water, and steam rises from it.
 
 </td>
 <td width="50%" align="center" valign="top">
@@ -44,6 +45,22 @@ The banya has a wash room with a wooden tub, and a steam room next door.
 <img src="docs/listening-room.webp" alt="Crossing the Listening Room towards the bar and the stair" width="100%">
 
 The Listening Room has a bar, a record player and a wall of records.
+
+</td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top">
+
+<img src="docs/tree.webp" alt="Walking up to a tall fir hung with coloured lights in a round room" width="100%">
+
+A fir turns slowly under the dome of the Tree Room.
+
+</td>
+<td width="50%" align="center" valign="top">
+
+<img src="docs/cinema.webp" alt="Walking down the aisle of a small cinema towards its red curtain" width="100%">
+
+The Cinema shows silent films, and a pianist plays along.
 
 </td>
 </tr>
@@ -76,6 +93,9 @@ tunnel of stairs, and one round cut in a hillside that every room looks into.
 |---|---|
 | The Stair | Three flights down from the cellar doors, with a laundry off the first landing and the Tree Room off the second. |
 | The Tree Room | A round room under a plaster dome, with a tall fir that turns slowly in an old clockwork stand. Its coloured lamps light the room. On the far wall hang the records of the earliest trees in Tallinn and Riga. |
+| The Snail Walk | A vaulted passage beyond the Tree Room, lit by niches in its walls. It bends and goes down to the Cinema, and a cloakroom opens off it. |
+| The Casa dei Bambini | A Montessori classroom made at the size of grown-ups. The materials on its shelves can be taken to a table and worked with. |
+| The Cinema | Silent films and short ones from 1902 to 1929 under a painted winter sky, which a pianist accompanies. There are popcorn and slush at the back. |
 | The Hall | The concierge's desk, a fire, robes. |
 | The Listening Room | The bar, a record player and a wall of record sleeves, a banquette. Its north end is double height, with the stair to the upper floor. |
 | The Cave | Cheese and wine under a stone vault. Sit down and a tasting is offered. |
@@ -105,6 +125,8 @@ card of things you can say to it. What you ask for is brought to you on a tray.
 - **Luna**, who keeps the Chapel. A luna moth with a lamplighter's pole; offers a question, not an answer.
 - **Winnicbott**, the analyst. Lie down on the couch and he takes his chair behind your head.
 - **Ding**, the bellhop. A brass bell. Ring and he comes.
+- **Marquee**, the usher at the Cinema. Knows something about every film on the programme.
+- **Tessa**, the guide in the Casa dei Bambini. Shows you how a material is used, if you ask.
 
 </details>
 
@@ -139,6 +161,7 @@ painted canvases.
 - `site/src/furnish/stair_hall_drawings.js`: the two plans and the section on the stair. They are drawn from the building as it was built, so they follow it when it changes.
 - `site/src/furnish/`: what stands in the rooms, one file per group of rooms.
 - `site/src/grounds/`: the courtyard's garden, pool, tub and lights.
+- `site/src/casa/`: the classroom's materials, and the lessons its guide gives with them.
 - `site/src/staff.js`, `site/src/staff/`: the robots. `engine/src/robokit/` is the body kit they share with the other places.
 - `site/src/lighting.js`, `visibility.js`, `main.js`: light, what is drawn from where, the loop.
 - `engine/src/`: what the four places share. `engine/tools/`: the checks, the test walk and scripts that drive a headless browser.
@@ -156,7 +179,8 @@ Room are by Dosseman, [the boar](https://commons.wikimedia.org/wiki/File:Urfa_ol
 [the family](https://commons.wikimedia.org/wiki/File:Urfa_museum_Animal_statues_G%C3%B6bekli_Tepe_-_Neolithic_age_4778.jpg),
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), scaled down. They keep that licence and are not covered by this
 repository's. The record sleeves are in the public domain in the United States according to their pages
-on Wikimedia Commons, and the sources are listed in `site/assets/credits/larder.md`.
+on Wikimedia Commons, and the sources are listed in `site/assets/credits/larder.md`. The films are in the public
+domain in the United States too. They are played from Wikimedia Commons, and `site/assets/credits/cinema.md` lists their pages.
 
 ## Licence
 

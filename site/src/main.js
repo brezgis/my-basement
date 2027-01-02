@@ -18,6 +18,7 @@ import { chooseQuality, rememberSlow, QUALITY_OPTIONS, storedChoice, chooseTier,
 import { setTextureTier, sharpenTextures, sharpenNear, markDressed } from 'shared/textures.js';
 import { local } from 'shared/engine/store.js';
 import { early } from 'shared/engine/load.js';
+import { keepForLater } from 'shared/engine/later.js';
 import { openPlace } from 'shared/engine/ready.js';
 import { makeMarks } from 'shared/engine/marks.js';
 import { FrameClock } from 'shared/engine/frame_clock.js';
@@ -117,13 +118,17 @@ const { pause, arrive, whenIn } = stage;      // (between one piece of building 
 // going. Any address that asks for a particular view or test builds everything at once, as before (so does ?stream=0).
 const PLAIN = new Set(['pool', 'nobitmap', 'shaders', 'from', 'fps', 'quality', 'time', 'stages', 'loadlog', 'welcome', 'stream', 'aa', 'lamps', 'tex', 'shadow', 'ratio', 'taps', 'boxes', 'soft', 'light', 'post', 'sharp', 'out', 'ahead', 'ease', 'early', 'ready', 'first', 'leaves', 'openair']);
 const STREAM = Q.has('stream') ? Q.get('stream') !== '0' : [...Q.keys()].every(k => PLAIN.has(k));
+// Whoever arrives by the cellar doors looks down the stair: what stands in it, in the laundry off it and in the hall at its foot
+// is there when the screen lifts, and so is the meadow about the doors. The rest is sent for the moment it has (engine/later.js).
+const FIRST = ['The Stair', 'The Laundry', 'The Linen Closet', 'The Hall'];
+if (STREAM) { let first = null; keepForLater((x, y, z) => { first ??= house.rooms.filter(r => FIRST.includes(r.name)); return !(y > 20 && z < 14) && !first.some(r => x > r.x0 - 0.7 && x < r.x1 + 0.7 && z > r.z0 - 0.7 && z < r.z1 + 0.7 && y > r.y0 - 1 && y < r.y1 + 1); }); }
 const house = await buildCampus(builder, { pause, defer: STREAM, only: Q.has('only') ? Q.get('only').split(',') : null, marks: Q.has('sites'), facing: Q.has('facing') ? Object.fromEntries(Q.get('facing').split(',').map(p => p.split(':'))) : null }); mark('house'); await pause();
 const TREE_EYE = 1.75;      // how far the eye opens in the Tree Room, the same at every hour: it has no window, and its lights are always on
 const TREE_FILL = 0.85;      // how much of the worked-out light fills the Tree Room: low, so that the tree and the lamps over the papers light it
 // The heated pool's light, in two numbers: how much of it there is (1: as bright as the rooms about it), and how yellow
 // (0: as its lamps are, 1: candle yellow). ?pool=0.7,0.4 tries others.
 const [POOL_LEVEL, POOL_WARMTH] = Q.has('pool') ? Q.get('pool').split(',').map(Number) : [0.48, 0.6];
-const roomLight = Q.get('light') === 'old' ? null : makeRoomLight({ rooms: house.rooms, boxes: house.boxes, file: roomLightFile, join: [['The Listening Room', 'The Gallery']], alwaysOn: 0.75, only: r => r.name !== 'The Old Cave', lift: { 'The Chapel': 1.9, 'The Stair': 1.3, 'The Consulting Room': 1.5, 'The Banya': 1.35, 'The Tea Room': 1.35, 'The Tree Room': TREE_FILL }, steady: { 'The Tree Room': 0.6 }, more: house.corners ?? [], mood: { 'The Pool': { level: POOL_LEVEL, warm: POOL_WARMTH, day: 0.6, night: 0.8 }, 'The East Suite': { level: 1.15, warm: -0.75 }, 'The Quiet Room': { level: 1.15, warm: -0.35 } } });      // the light in every room, worked out beforehand from what gives it (engine/src/roomlight.js); the lamps are lit by day too: it is underground
+const roomLight = Q.get('light') === 'old' ? null : makeRoomLight({ rooms: house.rooms, boxes: house.boxes, file: roomLightFile, join: [['The Listening Room', 'The Gallery'], ['The Snail Walk', 'The Lower Snail Walk']], alwaysOn: 0.75, only: r => r.name !== 'The Old Cave', lift: { 'The Chapel': 1.9, 'The Stair': 1.3, 'The Consulting Room': 1.5, 'The Banya': 1.35, 'The Tea Room': 1.35, 'The Tree Room': TREE_FILL, 'The Snail Walk': 0.7, 'The Cinema': 0.25 }, steady: { 'The Tree Room': 0.6, 'The Snail Walk': 0.35, 'The Cinema': 0.3, 'The Cloakroom': 0.5, 'Casa dei Bambini': 0.75 }, more: house.corners ?? [], mood: { 'Casa dei Bambini': { level: 1.8, warm: -0.35 }, 'The Pool': { level: POOL_LEVEL, warm: POOL_WARMTH, day: 0.6, night: 0.8 }, 'The East Suite': { level: 1.15, warm: -0.75 }, 'The Quiet Room': { level: 1.15, warm: -0.35 } } });      // the light in every room, worked out beforehand from what gives it (engine/src/roomlight.js); the lamps are lit by day too: it is underground
 installHouseLight(house.boxes, undefined, undefined, { light: roomLight, water: WATER, rooms: false, lanterns: true });                                                // indoor light, patched into the shaders before anything compiles (lighting.js)
 const { surfaces, rooms, lamps, spawn, items } = house;
 const vis = makeVisibility({ rooms, portals: house.portals, footprints: house.footprints, quality: QUALITY, court: true });
@@ -188,6 +193,7 @@ mark('later'); await pause();
 // happens: so such a mesh is given plain grey and named in the console, and the page goes on.
 { const fallback = new THREE.MeshStandardMaterial({ color: 0x7d7770, roughness: 0.9 }), sweep = () => scene.traverse(o => { if ((o.isMesh || o.isLine || o.isPoints) && !o.material) { o.material = fallback; const w = o.getWorldPosition(new THREE.Vector3()); console.error('a mesh with no material at plan X ' + w.z.toFixed(1) + ', Y ' + w.x.toFixed(1) + ', h ' + w.y.toFixed(1) + ' (zone ' + (o.userData.zone ?? '?') + '): drawn grey'); } }); sweep(); setInterval(sweep, 2000); }
 arrive(import('shared/guestbook.js').then(m => { window.__guestbook = m; }).catch(e => console.warn('guest book', e)));      // the guest book on the concierge's desk (guestbook.js): the Hall's furniture opens it with window.__guestbook.open()
+arrive(import('shared/engine/clear_view.js').then(m => m.setupClearView(ctx)).catch(e => console.warn('clear view', e)));      // (nothing of the page over a film)
 arrive(import('shared/engine/reticle.js').then(m => m.setupReticle(ctx)).catch(e => console.warn('reticle', e)));      // the mark in the middle, and the ring on what it has hold of
 $('enter').addEventListener('click', () => { try { local.setItem('welcomed', '1'); } catch { /* private window */ } });      // (no fade: the view does not change)
 
@@ -276,7 +282,7 @@ function use() {
 const touch = 'ontouchstart' in window;
 $('enter').addEventListener('click', () => { walk(); sound.start(); if (!touch) renderer.domElement.requestPointerLock?.()?.catch?.(() => {}); });      // (refused when the press was made for the visitor a moment late: the next click on the picture asks again)
 renderer.domElement.addEventListener('click', () => {
-  if (mode !== 'walk') return;
+  if (mode !== 'walk' || ctx.working?.()) return;      // (at work on a material: the pointer is its own, casa/work/core.js)
   if (!touch && document.pointerLockElement !== renderer.domElement) { renderer.domElement.requestPointerLock?.(); return; }
   use();
 });
@@ -378,9 +384,9 @@ const loop = now => {
     const inDoor = doorOut && hereNow.length > 1 && vis.portals.some(q => q.kind !== 'win' && (q.a === 'out' || q.b === 'out') && q.box.distanceToPoint(camera.position) < 0.9);
     eyeWhere = perf.frames && inDoor ? 'half' : where;
     ctx.room = r ?? null;
-    aimed = mode === 'walk' ? life.target(camera) : null; if (walker.seated && aimed?.seat) aimed = null;      // (no hopping from seat to seat)
+    aimed = mode === 'walk' && !ctx.working?.() ? life.target(camera) : null; if (walker.seated && aimed?.seat) aimed = null;      // (no hopping from seat to seat)
     const hint = ctx.hint?.();                                     // a game in progress says what to do (chess.js)
-    const text = hint ? hint : aimed ? aimed.label() : walker.seated ? 'stand up' : '';
+    const text = hint ? hint : aimed ? aimed.label() : walker.seated && !ctx.working?.() ? 'stand up' : '';
     if (text !== shown) { shown = text; $('prompt').innerHTML = text ? (hint ? text : `<b>E</b>${text}`) : ''; $('prompt').classList.toggle('on', !!text); }
   } else orbit.update(dt);
   // Eyes adjust: rooms are far dimmer than the garden, and night dimmer still (lighting.js).

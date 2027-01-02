@@ -14,11 +14,16 @@
 //   up_east       The Quiet Room
 //   laundry       The Laundry, The Linen Closet
 //   tree          The Tree Room
-const ALL = ['stair_hall', 'larder', 'pool_chapel', 'banya', 'up_west', 'up_east', 'laundry', 'tree'];
-const FITTED = ['up_east', 'banya', 'pool_chapel', 'stair_hall', 'larder', 'up_west', 'laundry', 'tree'];      // (none yet: the ground storey was raised 2 ft after the first re-fits; each file is switched on once its agent has checked it against that)
+//   snail_walk    The Snail Walk, The Lower Snail Walk
+//   snail_paint   the snails painted on their walls
+//   cinema        The Cinema
+//   classroom     Casa dei Bambini, The Cloakroom (a site of their own)
+const ROOMS = { classroom: 'classroom' };      // (files that furnish a site of their own, and not the house)
+const ALL = ['stair_hall', 'larder', 'pool_chapel', 'banya', 'up_west', 'up_east', 'laundry', 'tree', 'snail_walk', 'snail_paint', 'cinema', 'classroom'];
+const FITTED = ['up_east', 'banya', 'pool_chapel', 'stair_hall', 'larder', 'up_west', 'laundry', 'tree', 'snail_walk', 'snail_paint', 'cinema', 'classroom'];      // (none yet: the ground storey was raised 2 ft after the first re-fits; each file is switched on once its agent has checked it against that)
 const asked = (new URLSearchParams(globalThis.location?.search ?? '').get('fit') ?? '').split(',');
 const want = ALL.filter(k => FITTED.includes(k) || asked.includes(k) || asked.includes('all'));
 const loaded = (await Promise.all(want.map(k => import(`./${k}.js`).then(m => [k, m.default]).catch(e => { console.error('furnish file ' + k + '.js did not load:', e); return null; })))).filter(Boolean);
-export const FURNISH = { spanya: loaded.map(l => l[1]) };
+export const FURNISH = {}; for (const [k, make] of loaded) (FURNISH[ROOMS[k] ?? 'spanya'] ??= []).push(make);
 // Where each file's run of chance starts
-export const START = new Map(loaded.map(([k, f]) => [f, { spanya: 20261121 + ALL.indexOf(k) * 7919 }]));
+export const START = new Map(loaded.map(([k, f]) => [f, { [ROOMS[k] ?? 'spanya']: 20261121 + ALL.indexOf(k) * 7919 }]));

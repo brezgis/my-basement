@@ -39,21 +39,22 @@ export const groundPlan = S => sheet(S, (D, S, W, H) => {
   const u = D.u, B = D.border(), F1 = flat(S).floor, F2 = upper(S).floor, L = landings(S), west = flat(S).X0 - 2;
   const cut = (X, Y, w) => { if (X > west || X > -4 && Y > 45) return F1 + 4; const r = S.rooms.find(q => q.name !== 'The Stair' && q.name !== 'The Old Cave' && X > q.X0 - 2 && X < q.X1 + 2 && Y > q.Y0 - 2 && Y < q.Y1 + 2 && q.X1 < west + 4); if (r) return r.floor + 4; const f = L.find(q => X > q.to - 0.01); return !f ? L[2].h1 - 1 : X > f.from ? f.h0 + 4 : Math.min(f.h1 + 1, MEADOW - 1); };
   const on = (n, r) => n !== 'The Old Cave' && (r.floor === undefined || r.X1 < west + 4 || (r.floor < F2 - 1 && r.floor < F1 + 4));
-  const names = { 'The Hall': { text: 'HALL', at: [24.5, 33] }, 'The Listening Room': { text: 'LISTENING\nROOM', at: [27, 54], it: false }, 'The Cave': { text: 'CAVE', size: 20, at: [4.8, 57] }, 'The Chapel': { text: 'CHAPEL', at: [60, 107.5] }, 'The Pool': { text: 'POOL', at: [60, 56.5] },
+  const names = { 'The Hall': { text: 'HALL', at: [24.5, 33] }, 'The Listening Room': { text: 'LISTENING\nROOM', at: [27, 54], it: false }, 'The Cave': { text: 'CAVE', size: 18, at: [6.6, 60] }, 'The Chapel': { text: 'CHAPEL', at: [60, 107.5] }, 'The Pool': { text: 'POOL', at: [60, 56.5] },
     'The Tea Room': { text: 'TEA\nROOM', at: [95, 30], it: false, size: 22 }, 'The Banya': { text: 'BANYA', at: [95, 48] }, 'The Parnaya': { text: 'PARNAYA', size: 17 }, 'The Treatment Room': { text: 'TREATMENT\nROOM', size: 13, it: false, at: [101, 63.5] }, 'The Laundry': { text: 'LAUNDRY', size: 17 }, 'The Linen Closet': { text: 'linen', size: 15, it: true },
+    'The Snail Walk': { text: 'SNAIL\nWALK', size: 13, it: false }, 'The Lower Snail Walk': { text: 'LOWER SNAIL WALK', size: 14, it: false }, 'The Cinema': { text: 'CINEMA', size: 26 }, 'The Cloakroom': { text: 'coats', size: 13, it: true }, 'Casa dei Bambini': { text: 'CASA DEI\nBAMBINI', size: 21, it: false },
     'The Stair': null, 'The Tree Room': { text: 'TREE\nROOM', size: 17, it: false }, court: { text: 'COURTYARD\nopen to the sky', at: [60, 33], size: 30 }, edge: { text: 'WARM POOL', at: [60, 8.1], size: 15, clear: false } };
-  for (const n of S.notes) if (n.kind === 'room' && names[n.name]) names[n.name].at = [n.ring.X, n.ring.Y];
+  for (const n of S.notes) if (n.kind === 'room' && n.ring && names[n.name]) names[n.name].at = [n.ring.X, n.ring.Y];
   for (const r of S.rooms) if (on(r.name, r) && !(r.name in names)) names[r.name] = { text: clean(r.name), size: Math.min(20, (r.X1 - r.X0) * 1.5) };      // (a room that was not here when this was written)
-  const paths = ledges(), E = cliff(S, F1 + 4, -64, 122, paths), box = [B.x0 + 4 * u, B.y0 + 4 * u, B.x1 - 4 * u, B.y1 - 10 * u], view = [-62, 120, -9.5, 116];
+  const paths = ledges(), E = cliff(S, F1 + 4, -92, 122, paths), box = [B.x0 + 4 * u, B.y0 + 4 * u, B.x1 - 4 * u, B.y1 - 10 * u], view = [-90, 120, -14, 121];
   const { P, s } = planOn(D, S, { box, view, cut, rooms: on, names, edge: E, ledges: paths, dot: [(L[2].from + L[1].to) / 2, DOORS.Y], dotSize: 8 });
   const say = (t, X, Y, k = 20, q = {}) => D.letters(t, ...P(X, Y), k, { it: true, ...q });
   say('the cellar doors', -47.5, 33.6, 19); say('the way in', 5, 34, 19); say('You are here.', -32.2, 21.3, 19, { col: D.RED });
   if (FIT.lookout) say('the Lookout', FIT.lookout.X, FIT.lookout.Y, 19); if (FIT.mouth) say('to the Old Cave', 112, -3.6, 19);
   say('the clouds', 60, -4.5, 26, { sp: 0.3 });
-  heading(D, ...P(-19, 104), 'Plan of the Ground Storey', 'cut four feet above each floor');
-  D.scaleBar(...P(-57, -6.6), s, 30, {}); D.northPoint(...P(-52, 76), 44);
+  heading(D, ...P(-60, 6.5), 'Plan of the Ground Storey', 'cut four feet above each floor', 0.68);
+  D.scaleBar(...P(-5, -12), s, 30, {}); D.northPoint(...P(-80, 45), 44);
   const [bx, by] = P(81, 114.5); block(D, bx, by, B.x1, by + 322 * u, 'GROUND STOREY', 'with the walks and the way in', 1, [['Ceilings', `${Math.round(flat(S).ceil - F1)} feet in the hall`]]);
-  D.stamp(...P(-44, 58), 74, STAMP);
+  D.stamp(...P(-76, 72), 70, STAMP);
 });
 
 // ---- sheet 2: the long section, along the way in and across the courtyard, looking north -----------------------------------

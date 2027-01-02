@@ -697,5 +697,102 @@
     "licence": "CC0, scaled down",
     "width_px": 420,
     "height_px": 315
-  }
+  },
+  {
+    "slug": "lumiere_poster_1895",
+    "title": "Cinématographe Lumière, poster",
+    "source": "Henri Brispot, 1895, lithograph; https://commons.wikimedia.org/wiki/File:Cinematograph_Lumiere_advertisement_1895_(cropped).jpg",
+    "licence": "Public domain (published in 1895, the artist died in 1928)",
+    "width_px": 840,
+    "height_px": 1121
+  },
+  {
+    "slug": "poster_sherlock_jr",
+    "title": "Sherlock Jr., poster",
+    "source": "not named, 1924, United States; https://commons.wikimedia.org/wiki/File:Sherlock_jr_poster.jpg",
+    "licence": "Public domain in the United States (published in 1924)",
+    "width_px": 952,
+    "height_px": 1500
+  },
+  {
+    "slug": "poster_conquete_du_pole",
+    "title": "À la conquête du Pôle Nord, poster",
+    "source": "not named, printed in Paris, 1912, France; https://commons.wikimedia.org/wiki/File:Conquest_of_the_Pole_1912_Melies.jpg",
+    "licence": "Public domain in the United States (published in 1912)",
+    "width_px": 987,
+    "height_px": 1500
+  },
+  {
+    "slug": "poster_big_business",
+    "title": "Big Business, poster",
+    "source": "employees of MGM, not named, 1929, United States; https://commons.wikimedia.org/wiki/File:Poster_for_Big_Business_(1929).jpg",
+    "licence": "Public domain in the United States (published in 1929)",
+    "width_px": 1046,
+    "height_px": 1500
+  },
+  {
+    "slug": "poster_poule_aux_oeufs_d_or",
+    "title": "La Poule aux œufs d'or, poster",
+    "source": "Cândido de Faria (1849-1911), 1905, France; https://commons.wikimedia.org/wiki/File:Poule_aux_oeufs_d'or_-_C%C3%A2ndido_de_Faria_-_1905_-_EYE_A06143-restored.jpg",
+    "licence": "Public domain in the United States (published in 1905)",
+    "width_px": 1169,
+    "height_px": 1500
+  },
+  {
+    "slug": "poster_phono_cinema_theatre",
+    "title": "Phono-Cinéma-Théâtre, poster",
+    "source": "François Flameng (1856-1923), 1900, France; https://commons.wikimedia.org/wiki/File:F_Flameng_affiche_1900_phono_cin%C3%A9ma_th%C3%A9atre.jpg",
+    "licence": "Public domain in the United States (published in 1900)",
+    "width_px": 763,
+    "height_px": 1500
+  },
+  {
+    "slug": "poster_filibus",
+    "title": "Filibus, poster",
+    "source": "not named in the record, 1915, Italy; https://commons.wikimedia.org/wiki/File:Filibus_airship_poster.jpg",
+    "licence": "Public domain in the United States (published in 1915)",
+    "width_px": 1084,
+    "height_px": 1500
+  },
+  {
+    "slug": "poster_inhumaine",
+    "title": "L'Inhumaine, poster",
+    "source": "Georges Djo-Bourgeois (1896-1937), 1924, France; https://commons.wikimedia.org/wiki/File:L'inhumaine_film1924.jpg",
+    "licence": "Public domain in the United States (published in 1924)",
+    "width_px": 1115,
+    "height_px": 1500
+  },
+  {
+    "slug": "poster_pecheur_d_islande",
+    "title": "Pêcheur d'Islande, poster",
+    "source": "Henri-Edmond Rudaux (1870-1927), 1924, France; https://commons.wikimedia.org/wiki/File:P%C3%AAcheur_d'Islande_Film_Poster_H._Rudaux.jpg",
+    "licence": "Public domain in the United States (published in 1924)",
+    "width_px": 1084,
+    "height_px": 1500
+  },
+  {
+    "slug": "poster_les_vampires",
+    "title": "Les Vampires: Les Yeux qui fascinent, poster",
+    "source": "Achille Mauzan, 1916, France; https://commons.wikimedia.org/wiki/File:Lesvampiresposter.png",
+    "licence": "Public domain in the United States (published in 1916)",
+    "width_px": 980,
+    "height_px": 1500
+  },
+  {
+    "slug": "montessori_bain",
+    "title": "Maria Montessori",
+    "source": "Bain News Service, between about 1910 and 1915; https://lccn.loc.gov/2014694934 (LC-B2-2925-9, detail)",
+    "licence": "No known restrictions on publication (Library of Congress)",
+    "width_px": 1015,
+    "height_px": 1500
+  },
+  {
+    "slug": "chardin_house_of_cards",
+    "title": "The House of Cards",
+    "source": "Jean Siméon Chardin, probably 1737, National Gallery of Art, Washington; https://commons.wikimedia.org/wiki/File:Jean_Sim%C3%A9on_Chardin,_The_House_of_Cards,_probably_1737,_NGA_97.jpg",
+    "licence": "CC0",
+    "width_px": 879,
+    "height_px": 1100
+  },
+  {"slug": "raphael_madonna_della_seggiola", "title": "Madonna della Seggiola", "artist": "Raphael", "year": "1513–14", "source_url": "https://commons.wikimedia.org/wiki/File:Raffaello_Sanzio_-_Madonna_della_Seggiola_(Sedia)_-_WGA18816.jpg", "licence": "Public domain (Web Gallery of Art, via Wikimedia Commons)"}
 ]

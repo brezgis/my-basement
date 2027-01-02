@@ -6,6 +6,7 @@ import { woodTexture } from 'shared/kit/firewood.js';
 import * as THREE from 'three';
 import { sharedTexture } from 'shared/textures.js';
 import { indoorLit } from 'shared/lighting.js';
+import { nap } from 'shared/nap.js';
 
 // The cellar doors at the head of the stair, seen from below (buildings/spanya.js): leaves, frame and ironwork are one piece
 // of joinery and are lit as one. The two lanterns stand at different heights on opposite walls, one of them a foot from a
@@ -98,7 +99,7 @@ export function makeMaterials(renderer, quality = {}) {
       // A textured material in another colour: 'linen#8a9a7b', 'velvet#2f3b52', 'painted_wood#66755e' ...
       const t = /^([a-z_]+)#([0-9a-f]{6})$/i.exec(name);
       if (!t || !(t[1] in all)) return null;
-      made[name] = all[t[1]].clone(); made[name].color.copy(all.tint(t[1], parseInt(t[2], 16)));
+      made[name] = all[t[1]].clone(); made[name].color.copy(all.tint(t[1], parseInt(t[2], 16))); napped(t[1], made[name]);      // (a copy does not take the nap with it)
       return made[name];
     }
     let color = m[1] === 'e' ? parseInt(m[2], 16) : new THREE.Color(parseInt(m[2], 16)).multiplyScalar(0.78), eK = Number(m[3] ?? 1.5), eBase = color;
@@ -128,7 +129,9 @@ export function makeMaterials(renderer, quality = {}) {
   }
 
   // How much to lift a tint so that it lands near the colour typed (the base photos are mid-toned)
-  const TINT_GAIN = { linen: 1.5, wool: 2.2, velvet: 2.4, curtain: 1.2, leather: 2.2, painted_wood: 1.2, wicker: 1.5, oak_light: 1.4, marble: 1.1 };
+  // Plush in a colour has that colour and only the threads of the photograph, which was taken of a crimson velvet
+  const PLUSH = { plush: { own: 0.43 }, worn_plush: { own: 0.43, worn: 0.36 } }, napped = (name, m) => (PLUSH[name] ? nap(m, PLUSH[name]) : m);
+  const TINT_GAIN = { linen: 1.5, wool: 2.2, velvet: 2.4, plush: 1, worn_plush: 1, curtain: 1.2, leather: 2.2, painted_wood: 1.2, wicker: 1.5, oak_light: 1.4, marble: 1.1 };
   // ... and where the photo's own colour is to be taken out altogether: its mean, in linear light
   const PHOTO = { wood_wet: [0.356, 0.209, 0.098], wood_plain: [0.356, 0.209, 0.098], wood_boards: [0.5, 0.5, 0.5] };
   const true_ = (name, hex) => { const c = new THREE.Color(hex), p = PHOTO[name]; return c.setRGB(c.r / p[0], c.g / p[1], c.b / p[2], THREE.LinearSRGBColorSpace); };
@@ -255,11 +258,11 @@ export function makeMaterials(renderer, quality = {}) {
     soot: () => new THREE.MeshStandardMaterial({ color: 0x15110e, roughness: 1, envMapIntensity: 0.2 }),
 
     glass: () => new THREE.MeshStandardMaterial({ color: 0x3a4648, transparent: true, opacity: 0.26, roughness: 0.03, metalness: 0, envMapIntensity: 3.0, depthWrite: false, side: THREE.DoubleSide, }),
-    hearth_relief: () => { const l = f => sharedTexture(`tree_hearth_${f}`, { near: 22, webp: true }), map = l('c'), normalMap = l('n'); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = normalMap.anisotropy = 4; return new THREE.MeshStandardMaterial({ map, normalMap, roughness: 0.92, normalScale: new THREE.Vector2(1.3, 1.3) }); },      // (engine/tools/carve.py, from assets/tex/src/tree_hearth.json)
-    weaves: () => { const l = f => sharedTexture(`tree_weaves_${f}`, { near: 22, webp: true }), map = l('c'), normalMap = l('n'); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = normalMap.anisotropy = 8; return new THREE.MeshStandardMaterial({ map, normalMap, roughness: 0.95, normalScale: new THREE.Vector2(0.9, 0.9) }); },      // (five Latvian cloths: assets/credits/tree.md)
-    mittens: () => { const l = f => sharedTexture(`tree_mittens_${f}`, { near: 22, webp: true }), map = l('c'), normalMap = l('n'); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = normalMap.anisotropy = 8; return new THREE.MeshStandardMaterial({ map, normalMap, roughness: 0.95, normalScale: new THREE.Vector2(0.9, 0.9) }); },      // (six pairs of Latvian mittens: assets/credits/tree.md)
+    hearth_relief: () => { const l = f => sharedTexture(`tree_hearth_${f}`, { later: true, webp: true }), map = l('c'), normalMap = l('n'); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = normalMap.anisotropy = 4; return new THREE.MeshStandardMaterial({ map, normalMap, roughness: 0.92, normalScale: new THREE.Vector2(1.3, 1.3) }); },      // (engine/tools/carve.py, from assets/tex/src/tree_hearth.json)
+    weaves: () => { const l = f => sharedTexture(`tree_weaves_${f}`, { later: true, webp: true }), map = l('c'), normalMap = l('n'); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = normalMap.anisotropy = 8; return new THREE.MeshStandardMaterial({ map, normalMap, roughness: 0.95, normalScale: new THREE.Vector2(0.9, 0.9) }); },      // (five Latvian cloths: assets/credits/tree.md)
+    mittens: () => { const l = f => sharedTexture(`tree_mittens_${f}`, { later: true, webp: true }), map = l('c'), normalMap = l('n'); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = normalMap.anisotropy = 8; return new THREE.MeshStandardMaterial({ map, normalMap, roughness: 0.95, normalScale: new THREE.Vector2(0.9, 0.9) }); },      // (six pairs of Latvian mittens: assets/credits/tree.md)
     contact: () => { const c = document.createElement('canvas'); c.width = 4; c.height = 32; const g = c.getContext('2d'); for (let y = 0; y < 32; y++) { const e = 1 - Math.abs(y - 15.5) / 15.5; g.fillStyle = `rgba(20,14,8,${(0.6 * e * e).toFixed(3)})`; g.fillRect(0, y, 4, 1); } const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); },      // (the soft dark under the edge of a thing that stands on a shelf)
-    old_cards: () => { const map = sharedTexture('tree_cards', { near: 22, webp: true }); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; return new THREE.MeshStandardMaterial({ map, roughness: 0.8 }); },      // (two postcards side by side: assets/credits/tree.md)
+    old_cards: () => { const map = sharedTexture('tree_cards', { later: true, webp: true }); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; return new THREE.MeshStandardMaterial({ map, roughness: 0.8 }); },      // (two postcards side by side: assets/credits/tree.md)
     glass_clear: () => new THREE.MeshStandardMaterial({ color: 0x3a4648, transparent: true, opacity: 0.07, roughness: 0.03, metalness: 0, envMapIntensity: 0.25, depthWrite: false, side: THREE.DoubleSide }),      // (between two rooms)
     screen: () => new THREE.MeshStandardMaterial({ color: 0x2a2622, transparent: true, opacity: 0.2, roughness: 1, depthWrite: false, side: THREE.DoubleSide, }),
     copper: () => new THREE.MeshStandardMaterial({ color: 0x4a3426, roughness: 0.5, metalness: 0.8 }),
@@ -269,6 +272,8 @@ export function makeMaterials(renderer, quality = {}) {
     linen: () => pbr('linen', 1.3, { color: 0xb9b0a0, env: IN, bump: 1.2 }),
     wool: () => pbr('wool', 0.9, { color: 0xb4b0aa, env: IN, bump: 1.2 }),
     velvet: () => pbr('velvet', 0.9, { color: 0xa8a0a0, env: IN }),
+    worn_plush: () => nap(pbr('velvet', 0.9, { color: 0xa8a0a0, env: IN }), { worn: 0.5 }),      // (and the same where many people have sat)
+    plush: () => nap(pbr('velvet', 0.9, { color: 0xa8a0a0, env: IN })),      // (velvet with its nap: engine/src/nap.js)
     curtain: () => pbr('curtain', 1.5, { color: 0xb8b2a6, env: IN }),
     leather: () => pbr('leather', 1.3, { color: 0xb09a88, roughness: 0.9, env: 0.3 }),
     marble: () => pbr('marble', 3, { color: 0xc9c6c0, roughness: 0.55, env: 0.5 }),
@@ -358,6 +363,6 @@ export function makeMaterials(renderer, quality = {}) {
   // which is the name of the plain-colour material that make('vc') returns).
   const vcs = {};
   all.tint = (name, hex) => (hex === undefined ? all[name].color.clone() : PHOTO[name] ? true_(name, hex) : new THREE.Color(hex).multiplyScalar(TINT_GAIN[name] ?? 1.5));
-  all.vcOf = name => (vcs[name] ??= (c => (all[name].userData.indoor ? indoorLit(c) : c))(Object.assign(all[name].clone(), { vertexColors: true, color: new THREE.Color(1, 1, 1) })));      // (a tinted plaster is plaster still: indoors)
+  all.vcOf = name => (vcs[name] ??= (c => (all[name].userData.indoor ? indoorLit(c) : napped(name, c)))(Object.assign(all[name].clone(), { vertexColors: true, color: new THREE.Color(1, 1, 1) })));      // (a tinted plaster is plaster still: indoors)
   return all;
 }

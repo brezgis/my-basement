@@ -35,6 +35,7 @@ import { westWalk, eastWalk, buildWalks, FIT } from './cliff-walks.js';
 import { cliffRock } from './cliff-rock.js';
 import { COURT, EDGE_POOL, DOORS, OCULUS, ROCK, MEADOW as M, houseAddress } from '../campus.js';
 import { roundRoom, skin } from 'shared/round_room.js';
+import snailWalk from './snail_walk.js';
 
 export default function (b) {
   const XC = COURT.X, YC = COURT.Y, R = COURT.r, T = 1.5;                 // the courtyard's wall: two feet of stone
@@ -71,21 +72,27 @@ export default function (b) {
   // ONE floor and ONE ceiling to a storey, so that nothing changes underfoot or overhead in a doorway: slate and honey
   // boards below, boards and honey boards above. The exceptions are whole rooms: the pool (tiled, wet), the parnaya
   // (all timber), Winnicbott's room and the suite (their plaster ceilings).
-  const stone = (n, ax) => ({ wall: 'coursed', floor: STONEFLOOR, ceil: 'boards', ...(n ? { beams: beams(n, ax) } : {}) }), stoneUp = (n, ax) => ({ wall: 'coursed', floor: BOARDS, ceil: 'boards', ...(n ? { beams: beams(n, ax) } : {}) });
+  // ONE family of trim to a room (`trim`: its casings, lintels, sills, window linings and skirting), and a doorway wears on
+  // each side that of the room it faces. Honey oak everywhere but in the banya's rooms, which have their own dark boards, and
+  // the suite, whose beams, wardrobe and trim are all of one pale oak. A stone room's windows have a lintel, a plastered or
+  // panelled room's a casing. No skirting where the walls are tiled or the floor is rock.
+  const PALE = 'oak_light#d3cfc4', oak = { trim: OAK, skirting: true };
+  const stone = (n, ax) => ({ ...oak, wall: 'coursed', floor: STONEFLOOR, ceil: 'boards', ...(n ? { beams: beams(n, ax) } : {}) }), stoneUp = (n, ax) => ({ ...oak, wall: 'coursed', floor: BOARDS, ceil: 'boards', ...(n ? { beams: beams(n, ax) } : {}) });
   const POOLWALL = 'tile_subway#e8dfcc', POOLFLOOR = 'tile_hex#b9b5a9', BASIN_TILE = 'tile_hex#8fbdb4';
   b.finishes({
     'The Stair': { wall: 'coursed', ceil: 'boards' },
-    'The Laundry': { wall: pl('f3eee2'), floor: 'tile_hex', ceil: 'boards' }, 'The Linen Closet': { wall: pl('f3eee2'), floor: 'tile_hex', ceil: 'boards' },
+    'The Laundry': { trim: OAK, skirting: false, wall: pl('f3eee2'), floor: 'tile_hex', ceil: 'boards' }, 'The Linen Closet': { trim: OAK, skirting: false, wall: pl('f3eee2'), floor: 'tile_hex', ceil: 'boards' },
     'The Tree Room': { wall: 'coursed', floor: STONEFLOOR, ceil: 'boards' },
-    'The Hall': stone(5, 'Y'), 'The Listening Room': stone(), 'The Tea Room': stone(5, 'Y'),
-    'The Cave': { wall: 'rubble', floor: STONEFLOOR, ceil: 'rubble' },
-    'The Pool': { wall: POOLWALL, floor: POOLFLOOR, ceil: 'boards' },      // tiled: "it's wet in there"
-    'The Banya': { wall: LARCH, floor: STONEFLOOR, ceil: 'boards' },
-    'The Treatment Room': { wall: CLAY, floor: STONEFLOOR, ceil: 'boards' },
-    'The Parnaya': { wall: ASPEN, floor: 'wood_boards#a3937c', ceil: ASPEN },
+    'The Hall': stone(5, 'Y'), 'The Listening Room': stone(), 'The Tea Room': { ...stone(), beams: { ...beams(5, 'Y'), at: [86.2, 90.5, 94.8, 99.1, 103.4] } },      // (the last one clear of the stove's pipe)
+    
+    'The Cave': { trim: OAK, skirting: false, wall: 'rubble', floor: STONEFLOOR, ceil: 'rubble' },
+    'The Pool': { trim: OAK, skirting: false, wall: POOLWALL, floor: POOLFLOOR, ceil: 'boards' },      // tiled: "it's wet in there"
+    'The Banya': { trim: DUSK, skirting: true, wall: LARCH, floor: STONEFLOOR, ceil: 'boards' },
+    'The Treatment Room': { trim: DUSK, skirting: true, wall: CLAY, floor: STONEFLOOR, ceil: 'boards' },
+    'The Parnaya': { trim: DUSK, skirting: true, wall: ASPEN, floor: 'wood_boards#a3937c', ceil: ASPEN },
     'The Gallery': stoneUp(), 'The Quiet Room': stoneUp(8, 'Y'),
-    'The Consulting Room': { wall: 'walnut', floor: BOARDS, ceil: AMBER },
-    'The Suite': { wall: CHALK, floor: WASHED, ceil: pl('fbf8f1'), beams: { ...beams(4), mat: 'oak_light#d3cfc4' } }, 'The East Suite': { wall: MOSS, floor: BOARDS, ceil: AMBER, beams: beams(4) }, 'The Bath': { wall: 'hinoki', floor: BOARDS, ceil: 'boards' }, 'The East Bath': { wall: 'tile_subway#e8dfcc', floor: 'tile_hex#b9b5a9', ceil: 'boards' },
+    'The Consulting Room': { ...oak, wall: 'walnut', floor: BOARDS, ceil: AMBER },
+    'The Suite': { trim: PALE, skirting: true, wall: CHALK, floor: WASHED, ceil: pl('fbf8f1'), beams: { ...beams(4), mat: PALE, at: [20, 25.5, 31, 36.5] } }, 'The East Suite': { ...oak, wall: MOSS, floor: BOARDS, ceil: AMBER, beams: beams(4) }, 'The Bath': { ...oak, wall: 'hinoki', floor: BOARDS, ceil: 'boards' }, 'The East Bath': { ...oak, wall: 'tile_subway#e8dfcc', floor: 'tile_hex#b9b5a9', ceil: 'boards' },
   });
 
 
@@ -282,17 +289,22 @@ export default function (b) {
     [-dB, -dS, 2, 'coursed', null, []],
   ];
   const G1 = i => ({ i, sill: 1.0, head: 11, margin: 0.5 });
-  const SILL2 = [2.2, 1.0, 2.8, 0.6, 2.2, 3.0];
+  const SILL2 = [2.2, 1.0, 2.8, 1.0, 2.2, 3.0];
+  // the wall either side of a window: 1.65 ft where its stretch ends at a cross wall (its casing and lintel clear of the post
+  // there), `end` at a bay, `mid` between two windows
+  const CROSS = [[1, 0], [0, 1], [1, 1], [1, 0], [0, 1], [1, 1], [1, 0], [0, 1]];
+  const wide = (k, i, n, end, mid) => [i === 0 ? (CROSS[k][0] ? 1.65 : end) : mid, i === n - 1 ? (CROSS[k][1] ? 1.65 : end) : mid];
+  const LOOKS = [['The Hall', 'The Suite'], ['The Hall', 'The Suite'], ['The Listening Room', 'The Consulting Room'], ['The Pool', 'The Quiet Room'], ['The Pool', 'The Quiet Room'], ['The Banya', 'The East Suite'], ['The Tea Room'], ['The Tea Room']];      // (the rooms each looks into, below and above)
   ARCS.forEach(([from, to, n, low, up, wins], k) => {
     const s = { X: XC, Y: YC, r: R, from, to, n, t: T, skin: 0.12, in: STONE, trim: OAK, sash: OAK };      // (oak lintels and sills: in the wall's own rock they showed indoors as slabs of giant marbling over every window)
-    b.arcWall({ ...s, out: low, dado: low === POOLWALL ? ['tile_subway#a9c6b6', 'tile_subway#3f6e69'] : null, h0: -1, h1: F2, fl: F1, opens: Array.from({ length: n }, (_, i) => ({ ...G1(i), margin: n === 1 ? 1.5 : i === 0 || i === n - 1 ? 1.0 : 0.5 })) });      // (a broad pier of wall at each end of a stretch, where a room's cross wall meets the circle: no wall ever lands on glass)
-    b.arcWall({ ...s, out: up ?? STONE, skirting: !!up, h0: F2, h1: C2 + 1, fl: F2, opens: wins.map((i, j) => ({ i, sill: SILL2[(k * 2 + j) % 6], head: Math.min(7.4, SILL2[(k * 2 + j) % 6] + 4.0 + ((k + j) % 3) * 0.4), margin: 0.9 + ((k + j) % 2) * 0.5 })) });
+    b.arcWall({ ...s, out: low, of: LOOKS[k][0], cased: low !== 'coursed', dado: low === POOLWALL ? ['tile_subway#a9c6b6', 'tile_subway#3f6e69'] : null, h0: -1, h1: F2, fl: F1, opens: Array.from({ length: n }, (_, i) => ({ ...G1(i), margin: wide(k, i, n, 1.0, 0.5) })) });      // (a broad pier of wall at each end of a stretch, where a room's cross wall meets the circle: no wall ever lands on glass)
+    b.arcWall({ ...s, out: up ?? STONE, of: LOOKS[k][1], cased: up !== 'coursed', skirting: !!up, h0: F2, h1: C2 + 1, fl: F2, opens: wins.map((i, j) => ({ i, sill: SILL2[(k * 2 + j) % 6], head: Math.min(6.6, SILL2[(k * 2 + j) % 6] + 4.0 + ((k + j) % 3) * 0.4), margin: wide(k, i, n, 0.9, 0.9) })) });
     b.arcWall({ ...s, out: STONE, h0: C2 + 1, h1: M + 0.9 });
   });
   // the three bays: glazed doors below, a window above
   const DOORW = { kind: 'gdoor', w: 6, head: 9.6, leaves: 2, hinge: 'a', threshold: STONEFLOOR }      /* (outside doors: shut when you arrive; E opens them) */, WINW = { kind: 'win', w: 5, sill: 1.2, head: 6.6, n: 2, bars: [1, 3] };
   const bay = (ax, c, mid, courtPos, low, up, upper = true) => {
-    const IN = courtPos ? 'neg' : 'pos', s = { ax, c, a: mid - BAY, b: mid + BAY, t: T, [courtPos ? 'pos' : 'neg']: STONE, [IN]: low, outside: courtPos ? 'pos' : 'neg', trim: OAK, wood: OAK };
+    const IN = courtPos ? 'neg' : 'pos', s = { ax, c, a: mid - BAY, b: mid + BAY, t: T, [courtPos ? 'pos' : 'neg']: STONE, [IN]: low, outside: courtPos ? 'pos' : 'neg', trim: OAK, wood: OAK, sash: OAK, doorcase: 'plain' };
     b.wall({ ...s, h0: -1, h1: F2, fl: F1, opens: [{ ...DOORW, at: mid - 3, swing: courtPos ? 'neg' : 'pos' }] });
     b.wall({ ...s, [IN]: up ?? STONE, h0: F2, h1: C2 + 1, fl: F2, opens: upper ? [{ ...WINW, at: mid - 2.5 }] : [] });
     b.wall({ ...s, h0: C2 + 1, h1: M + 0.9, [IN]: STONE });
@@ -302,6 +314,7 @@ export default function (b) {
     for (const [m, h0, h1] of [[low, F1, C1], ...(up ? [[up, F2, C2]] : [])]) for (const sd of [-1, 1]) {
       const u0 = mid + sd * BAY, u1 = u0 + sd * e, w = [Math.min(face, c + (courtPos ? -1 : 1) * 0.45), Math.max(face, c + (courtPos ? -1 : 1) * 0.45)], u = [Math.min(u0, u1), Math.max(u0, u1)];
       ax === 'Y' ? b.box(m, ...w, ...u, h0, h1) : b.box(m, ...u, ...w, h0, h1);
+      const wood = m === POOLWALL ? null : m === CHALK ? PALE : OAK; if (wood) b.skirting({ ax: ax === 'Y' ? 'Y' : 'X', face, sg: courtPos ? -1 : 1, from: u[0], to: u[1], h: h0, mat: wood });
     }
   };
   const RB = Math.sqrt(R * R - BAY * BAY);
@@ -364,6 +377,11 @@ export default function (b) {
   b.wall({ ...P1, wood: DUSK, neg: 'coursed', pos: LARCH, ax: 'X', c: HY, a: XC + xArc(HY) - 0.6, b: BX1 - TO, opens: [{ ...CASED, at: 88 }] });
   b.wall({ ...P1, neg: 'coursed', pos: POOLWALL, ax: 'Y', c: PW, a: yAt(PW) + 0.15, b: BY1 - TO, opens: [{ ...CASED, at: 61.5 }] });
   b.wall({ ...P1, wood: DUSK, neg: POOLWALL, pos: LARCH, ax: 'Y', c: PE, a: yAt(PE) + 0.15, b: BY1 - TO, opens: [{ ...CASED, at: 61.5 }] });
+  // (the skirting round the corners that are faced by hand: the half foot of the pool's outer walls beside the listening room
+  // and the banya's passage)
+  // (and the free corners: the wash room's block, the bath's, the consulting room's, the east bath's)
+  const turn = (X, sg, Y0, Y1, h, mat) => b.skirting({ ax: 'Y', face: X, sg, from: Y0, to: Y1, h, mat });
+  b.skirting({ ax: 'X', face: BY1 - TO, sg: -1, from: PW - PT - 0.5, to: PW - PT, h: F1, mat: OAK }); b.skirting({ ax: 'X', face: BY1 - TO, sg: -1, from: PE + PT, to: PE + PT + 0.5, h: F1, mat: DUSK });
   // An oak post where each cross wall meets the circle. The circle's facets are mitred on lines through its centre and
   // a cross wall is square to the axes, so at every such corner a sliver of the next room's lining showed past the
   // wall's end (a strip of the pool's tile in the banya). The post stands over the join, floor to ceiling.
@@ -375,6 +393,7 @@ export default function (b) {
   b.wall({ ...P1, wood: DUSK, ax: 'X', c: BYW, a: XC + R + 0.2, b: BX1 - TO, opens: [{ ...DOOR, at: 88.3 }, { ...DOOR, at: 99.5 }] });
   b.wall({ ...P1, wood: DUSK, ax: 'Y', c: XC + R + 0.5, a: BYW + PT, b: BY1 - TO });
   b.wall({ ...P1, wood: DUSK, ax: 'Y', c: BXM, a: BYW + PT, b: BY1 - TO });
+  turn(XC + R + 0.5 - PT, -1, BYW - PT - 0.055, BYW + PT, F1, DUSK);
   // upper: only the west wing and the middle have an upper storey. The suite (a bedroom, and a bathroom in its corner)
   // south; the consulting room, small, by the courtyard glass; the quiet room over the pool. The rest of the west wing's
   // north part is open to the listening room below: a gallery along its west wall, from the stair's head, and a bridge
@@ -384,6 +403,7 @@ export default function (b) {
   b.wall({ ...P2, ax: 'Y', c: CRX, a: HY + PT, b: CRY - PT, opens: [{ ...DOOR, at: 45, swing: 'pos' }] });
   b.wall({ ...P2, ax: 'X', c: CRY, a: CRX - PT, b: PW - PT });
   b.box('coursed', CRX - PT - 0.012, CRX - PT + 0.05, CRY - PT, CRY + 0.01, F2, C2);      // (the consulting room's leaf ended bare in the corner on the gallery's side)
+  turn(CRX - PT, -1, CRY - PT, CRY + PT + 0.055, F2, OAK); turn(BTH.X1 + PT, 1, BTH.Y1 - PT, BTH.Y1 + PT + 0.055, F2, PALE); turn(EBX - TP / 2, -1, EBY - TP / 2, EBY + TP / 2 + 0.055, F2, OAK);
   b.wall({ ...P2, ax: 'X', c: BTH.Y1, a: BX0 + TO, b: BTH.X1 + PT }); b.box(CHALK, BTH.X1 + PT - 0.01, BTH.X1 + PT + 0.015, 23.45, BTH.Y1 + 0.01, F2, C2);      // (the corner's end showed the bath's cypress)
   b.wall({ ...P2, ax: 'Y', c: BTH.X1, a: BY0 + TO, b: BTH.Y1 - PT, opens: [{ ...DOOR, at: 20.5, w: 2.8, swing: 'pos' }] });
   // (in two, each face named: left to the finishes, the end by the curved window stayed bare plaster on the quiet room's side)
@@ -573,7 +593,7 @@ export default function (b) {
   // goes through the glass on the way down.
   { const { X: XD, Y, r, floor: f, spring, rise } = TREE, Y0 = TW1 + 1, W2 = 2.7, HD = 7.85, top = f + spring + rise;
     const at = { S: 270, N: 90, E: 0, W: 180, SE: 308 }, door = { half: 3.35, spring: 8.35, rise: 1.2, power: 5 };
-    const R = roundRoom(b, { X: XD, Y, r, floor: f, spring, rise, wall: WALL, dome: WALL, trim: 'limestone_smooth', base: OAK, ground: 'limestone_smooth', ribs: { n: 12 }, openings: [
+    const R = roundRoom(b, { name: 'The Tree Room', X: XD, Y, r, floor: f, spring, rise, wall: WALL, dome: WALL, trim: 'limestone_smooth', base: OAK, ground: 'limestone_smooth', ribs: { n: 12 }, openings: [
       { at: at.S, ...door, spring: 9.4, drop: 1.05, to: Y - Y0 }, { at: at.N, ...door, to: TREE.back - Y },
       { at: at.W, half: 3.3, spring: 5.6, rise: 2.6, back: 14 }, { at: at.E, half: 3.9, spring: 5.0, rise: 3.2, back: 14.3 }, { at: at.SE, half: 2.3, spring: 5.9, rise: 2.3, back: 14.5 }] });
     // the door: a pane on either side of a glazed leaf, in one frame
@@ -594,12 +614,12 @@ export default function (b) {
       const at = i => { const a = i / 96 * 2 * Math.PI; return [r * Math.sin(a), Y - r * Math.cos(a)]; }, m = Math.floor(Math.asin(w / r) / (2 * Math.PI) * 96), [p, q] = [at(m), at(m + 1)], end = p[1] + (q[1] - p[1]) * (w - p[0]) / (q[0] - p[0]);
       const rim = [[-w, end], ...Array.from({ length: 2 * m + 1 }, (_, i) => at(i - m)), [w, end]];
       K.put(P, 'limestone_smooth', skin([rim.map(p => [p[0], y0 - 0.1, 0]), rim.map(p => [...p, 0])], [0, 0, 50])); b.surface(XD - w, XD + w, y0 - 0.1, y1 + 0.3, f); for (const s of [-1, 1]) K.put(P, OAK, K.geom.bev(s > 0 ? w - 0.06 : -w, s > 0 ? w : -w + 0.06, y0, y1, 0, 0.6, 0.004)); }
-    // the far landing ends in a rounded opening, five feet wide. For now it is a shallow arched recess with a picture in it
-    // (furnish/tree.js): a way on is made by leaving out its back (`shut`) and the block behind it.
+    // the far landing ends in a rounded opening, five feet wide, and the Snail Walk goes on behind it (snail_walk.js).
+    // (`shut` closes it again, as a shallow arched recess.)
     { const B = TREE.back, { half: q, spring: zs, rise: zr, deep } = TREE.end, lo = L2 - f, K = b.kit, P = b.fr(XD, B, f, 0), N2 = 32, hh = u => door.spring + door.rise * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u / w), 5)), 0.2), arch = [], rim = [];
       const arc = (g, y) => [[-q - g, y, lo], ...Array.from({ length: N2 + 1 }, (_, i) => { const c = i / N2 * Math.PI; return [-Math.cos(c) * (q + g), y, lo + zs + Math.sin(c) * (zr + g)]; }), [q + g, y, lo]];
       arch.push(...arc(0.34, 0)); rim.push([-w, 0, lo]); for (let i = 0; i <= N2; i++) { const t = i / N2; rim.push(t < 0.2 ? [-w, 0, lo + zs + (door.spring - lo - zs) * t / 0.2] : t > 0.8 ? [w, 0, lo + zs + (door.spring - lo - zs) * (1 - t) / 0.2] : (u => [u, 0, hh(u)])(-Math.cos((t - 0.2) / 0.6 * Math.PI) * w)); } rim.push([w, 0, lo]);
-      const eye = [0, -3, 5], shut = true; K.put(P, WALL, skin([arch, rim], eye)); K.put(P, 'limestone_smooth', skin([arc(0.34, 0), arc(0.34, -0.07), arc(0.02, -0.07), arc(0, -0.05), arc(0, 0.12)], [0, -6, 4]));
+      const eye = [0, -3, 5], shut = false; K.put(P, WALL, skin([arch, rim], eye)); K.put(P, 'limestone_smooth', skin([arc(0.34, 0), arc(0.34, -0.07), arc(0.02, -0.07), arc(0, -0.05), arc(0, 0.12)], [0, -6, 4]));
       K.put(P, WALL, skin([arc(0, 0.12), arc(0, deep)], [0, deep / 2, 4]));
       if (shut) { const e = arc(0, deep); K.put(P, WALL, skin([e.map(p => [p[0], deep, lo]), e], eye)); K.put(P, OAK, K.geom.bev(-q, q, deep - 0.06, deep, lo, lo + 0.6, 0.004)); b.block(XD - w, XD + w, B + deep, B + deep + 0.6, f, f + 11); }
       for (const s of [-1, 1]) { const x0 = s > 0 ? q + 0.34 : -w, x1 = s > 0 ? w : -q - 0.34; K.put(P, OAK, K.geom.bev(x0, x1, -0.06, 0, lo, lo + 0.6, 0.004)); if (shut) K.put(P, OAK, K.geom.bev(s > 0 ? q - 0.06 : -q, s > 0 ? q : -q + 0.06, 0.13, deep - 0.06, lo, lo + 0.6, 0.004)); b.block(s > 0 ? XD + q : XD - w, s > 0 ? XD + w : XD - q, B, B + deep, f, f + 11);
@@ -609,6 +629,7 @@ export default function (b) {
     box(XD - r, XD + 3.4, Y - r, Y + r); box(XD + 3.4, XD + r, Y - r, 48.9); for (const [x0, x1, y1] of OVERCAVE) { b.room('The Tree Room', x0, x1, 48.9, y1, f, top, { light: false, under: 0.05 }); b.interior(x0, x1, 48.9, y1, f - 0.03, top + 0.45, { floor: f, ceil: top }); }
     box(XD - w, XD + w, Y0, mouth, f, f + 10.7); box(XD - w, XD + w, far, TREE.back + TREE.end.deep, f, f + 10.4); box(XD - 14.1, XD - 10.9, Y - 3.4, Y + 3.4, f, f + 8.3); box(XD + 10.7, XD + 14.3, Y - 4, 48.8, f, f + 8.3); box(-1.9, 3.6, 37.4, 43.2, f, f + 8.3);
     b.interior(XD - W2, XD + W2, TW1, Y0 + 0.1, L2 - 0.6, L2 + HD + 0.6, { floor: L2, ceil: top });      // (the thickness of its doorway, as at the laundry)
+    snailWalk(b, { X: XD, Y: TREE.back + TREE.end.deep });
   }
 
   // ---- the laundry: a small bright room off the stair's first landing, and a linen closet off that -----------------
@@ -653,6 +674,9 @@ export default function (b) {
   // the middle of each storey, with the pieces that reach its courtyard windows
   for (const [n, f, c] of [['The Pool', F1, C1], ['The Quiet Room', F2, C2]]) { b.room(n, PW + PT, PE - PT, yM, iY1, f, c, L); b.room(n, PW + PT, XC - 10.5, yC, yM, f, c, L); b.room(n, XC + 10.5, PE - PT, yC, yM, f, c, L); b.room(n, XC - 10.5, XC + 10.5, YC + R + 0.2, yM, f, c, L); }
   // (the wedges between the middle's side walls and the courtyard's circle, which those boxes stop short of: for the light only)
+  // (and the narrow ends of the wings beside the round wall: the suite's boxes reach into them and were the nearest, so that the
+  // hall's ceiling, and the consulting room's, had a pale three-cornered patch of the suite's light there)
+  for (const [n, Y0, Y1, f, c] of [['The Hall', iY0, HY, F1, C1], ['The Listening Room', HY, 46, F1, C1], ['The Consulting Room', HY, 46, F2, C2]]) b.corner(n, XC - R, Y0 < HY ? 40 : PW, Y0, Y1, f, c);
   for (const [n, f, c] of [['The Pool', F1, C1], ['The Quiet Room', F2, C2]]) for (const [X0, X1] of [[PW, XC - 10.5], [XC + 10.5, PE]]) b.corner(n, X0, X1, YC + 14, yC, f, c);
   b.room('The Stair', HATCH.X1 + 0.5, BX0, TW0, TW1, F1, L1 + HEAD, { ...L, over: 0.2 });
   b.room('The Stair', HATCH.X0, HATCH.X1 + 0.5, TW0, TW1, L1, M + 6, { ...L, over: 0.1 });      // (the first flight, under the cellar doors)
@@ -661,7 +685,9 @@ export default function (b) {
   // out of the light pixel by pixel. The corners between the wings and the circle are stepped in three pieces each.
   const lit = (X0, X1, Y0, Y1, f, c, h0 = f) => b.interior(X0 - 0.35, X1 + 0.35, Y0 - 0.35, Y1 + 0.35, h0 - 0.6, c + 0.45, { floor: f, ceil: c });
   // one volume a storey: the whole box of rooms, less the courtyard's circle (to just inside its wall)
-  const HOLE_L = { X: XC, Y: YC, r: R - 0.25 };      // (the plane of the glass, or a hair before it: what is on the court's side of it is out of doors)
+  // (the court's side of its glass, pane by pane: cut as a circle, the frames of the narrow windows stood partly on the rooms'
+  // side of it, and their faces to the court were lit red by the hall's fire)
+  const HOLE_L = { X: XC, Y: YC, r: R, faces: [...ARCS.flatMap(([from, to, n]) => Array.from({ length: n }, (_, i) => [from + (i + 0.5) * (to - from) / n, R * Math.cos((to - from) / n * Math.PI / 360)])), [180, RB], [90, RB], [0, RB]] };
   b.interior(wX0 - 0.35, eX1 + 0.35, iY0 - 0.35, iY1 + 0.35, F1 - POOL.deep - 0.6, C1 + 0.45, { floor: F1, ceil: C1, not: HOLE_L });
   b.interior(wX0 - 0.35, PE + 0.1, iY0 - 0.35, iY1 + 0.35, F2 - 0.6, C2 + 0.45, { floor: F2, ceil: C2, not: HOLE_L });
   b.interior(PE - 0.1, ESE + 0.35, HY - 0.4, ESN + 0.4, F2 - 0.6, C2 + 0.45, { floor: F2, ceil: C2, not: HOLE_L });

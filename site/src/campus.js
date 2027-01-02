@@ -46,6 +46,8 @@ export const SITES = [
 ];
 export function sitePoint(s, X, Y) { const k = TURNS[s.facing] ?? 0, c = Math.round(Math.cos(k * Math.PI / 2)), n = Math.round(Math.sin(k * Math.PI / 2)); return [s.origin[0] + X * c - Y * n, s.origin[1] - X * n - Y * c]; }
 const rectOf = s => { const [ax, az] = sitePoint(s, 0, 0), [bx, bz] = sitePoint(s, s.W, s.D); return { x0: Math.min(ax, bx), x1: Math.max(ax, bx), z0: Math.min(az, bz), z1: Math.max(az, bz) }; };
+// the classroom behind the Snail Walk's first arch has a plan of its own, turned as the house is (buildings/classroom.js)
+SITES.push({ id: 'classroom', name: 'Casa dei Bambini', origin: sitePoint(SITES[0], -61.5, 53.6), facing: 'south', W: 49, D: 28, ground: 10, door: [48.9, 22] });
 for (const s of SITES) s.rect = rectOf(s);
 const S0 = SITES[0], W = (X, Y) => sitePoint(S0, X, Y);
 
