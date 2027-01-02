@@ -1,5 +1,5 @@
-// The Courtyard (grounds.js): a paved terrace under the rock vault, its garden all in pots. Anna: "plants and life, but not
-// like growing out of the ground. Pots, maybe hanging pots." The flags are spanya.js's; on them:
+// The Courtyard (grounds.js): a paved terrace under the rock vault, its garden all in pots and hanging
+// pots, since nothing would grow out of paving. The flags are spanya.js's; on them:
 //
 //   the pine      the old black pine, pruned into clouds, the one tree: in a great low stone bowl, off-centre toward the
 //                 mouth of the vault, leaning out to the clouds
@@ -16,12 +16,17 @@
 // comes from campus.js (COURT).
 
 import * as THREE from 'three';
-import { PAINT } from './tools.js';
+import { PAINT } from 'shared/grounds/tools.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { rng } from './cards.js';
+import { rng } from 'shared/grounds/cards.js';
 import { limb } from './grounds_flora.js';
 import { COURT } from '../campus.js';
-import { fixedExteriorLight } from '../lighting.js';
+import { fixedExteriorLight } from 'shared/lighting.js';
+import { stemLean } from 'shared/wind.js';
+import { rod, bracket, stood } from 'shared/kit/iron.js';
+import { lanternOn, festoon, basketOn } from 'shared/grounds/hanging.js';
+import { climb } from 'shared/grounds/vine.js';
+import { courtWall } from './court_wall.js';
 
 const TAU = Math.PI * 2, CX = COURT.X, CY = COURT.Y, RIN = COURT.r - 0.75, PAVE = 0.34;      // RIN: the wall's inner face
 export const FALL = { from: 233, to: 307, r: COURT.r + 0.9, top: PAVE + 0.76 };      // (the falling water's bearings: switched off, grounds.js FALLS_ON)
@@ -39,6 +44,7 @@ export function layCourt(E) {
       return;
     }
     if (['anemone','foxglove','miscanthus'].includes(kind)) {
+      const mv=(mat,g)=>K.P.sway(mat,g,(_,vy)=>({at:[x,y,z],lean:0.045*Math.max(0,vy-y)**1.5,flutter:0.006*Math.min(1,Math.max(0,vy-y)),lag:0.1}));      // (it nods from the pot up: shared/wind.js)
       const grass=kind==='miscanthus', origin=new THREE.Vector3(x,y-0.05,z);
       // A folded blade has thickness at the midrib and a face on either side.
       const pts=[];
@@ -53,24 +59,24 @@ export function layCourt(E) {
         for (const v of [origin,l,upper,upper,l,tip,origin,upper,d,d,upper,tip,origin,lower,l,l,lower,tip,origin,d,lower,lower,d,tip]) pts.push(v.x,v.y,v.z);
       }
       const leaf=new THREE.BufferGeometry();leaf.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));leaf.computeVertexNormals();
-      put(grass?'c#7d8750/0.86':'c#48613c/0.77',leaf);
+      mv(grass?'c#7d8750/0.86':'c#48613c/0.77',leaf);
       if (!grass) for (let k=0;k<3;k++) {
         const a=k*2.4+r()*0.6, sx=x+Math.cos(a)*scale*0.42, sz=z+Math.sin(a)*scale*0.42;
         const h=y+(kind==='foxglove'?2.65:1.86)*scale*(0.8+r()*0.22);
-        K.tube('c#71805b/0.8',[x,y-0.025,z],[sx,h,sz],0.019*scale,5);
+        mv('c#71805b/0.8',rod([[x,y-0.025,z],[x+(sx-x)*0.4,y+(h-y)*0.52,z+(sz-z)*0.4],[sx,h,sz]],0.017*scale,{seg:5}));
         if (kind==='anemone') {
           for (let j=0;j<6;j++) {
             const angle=j*TAU/6+a;
-            const g=new THREE.SphereGeometry(0.115*scale,8,5).scale(1.25,0.28,0.7);
+            const g=new THREE.SphereGeometry(0.115*scale,14,9).scale(1.25,0.28,0.7);
             g.rotateZ(0.3).rotateY(-angle).translate(sx+Math.cos(angle)*0.093*scale,h,sz+Math.sin(angle)*0.093*scale);
-            put('c#e3ddca/0.8',g);
+            mv('c#e3ddca/0.8',g);
           }
-          K.sphere('c#d2ae54/0.8',sx,h+0.026*scale,sz,0.055*scale,0.67,1);
+          mv('c#d2ae54/0.8',new THREE.SphereGeometry(0.055*scale,8,5).scale(1,0.67,1).translate(sx,h+0.026*scale,sz));
         } else for (let j=0;j<7;j++) {
           const t=0.68+j*0.047, size=(1.23-0.57*j/6)*scale, q=a+j*2.4;
           const px=x+(sx-x)*t, pz=z+(sz-z)*t, hy=y+(h-y)*t;
-          const g=new THREE.LatheGeometry([[0,0],[0.035,0],[0.086,-0.09],[0.078,-0.14],[0.062,-0.14],[0.057,-0.09],[0,-0.035]].map(([rad,up])=>new THREE.Vector2(rad*size,up*size)),10);
-          g.rotateZ(0.5).rotateY(q).translate(px,hy,pz);put('c#d8c4be/0.84',g);
+          const g=new THREE.LatheGeometry([[0,0],[0.035,0],[0.086,-0.09],[0.078,-0.14],[0.062,-0.14],[0.057,-0.09],[0,-0.035]].map(([rad,up])=>new THREE.Vector2(rad*size,up*size)),18);
+          g.rotateZ(0.5).rotateY(q).translate(px,hy,pz);mv('c#d8c4be/0.84',g);
         }
         E.flowers.court.push([sx,h,sz]);
       }
@@ -111,7 +117,7 @@ export function layCourt(E) {
     const top = ground + size * (kind === 'jar' ? 0.93 : 0.9), rr = size * (kind === 'jar' ? 0.27 : kind === 'bowl' ? 0.72 : kind === 'urn' ? 0.54 : 0.44);
     soil(x, z, top, rr);
     const rad = size * (kind === 'bowl' ? 0.8 : kind === 'urn' ? 0.62 : 0.5);
-    K.collide(x - rad, x + rad, z - rad, z + rad, ground + size, ground - 0.5);
+    K.collide(x - rad, x + rad, z - rad, z + rad, ground + size, ground - 0.5, { low: true });      // (a low bowl stops her as a tall jar does)
     E.perches.push([x + rr, top + 0.05, z]); (E.rims ??= []).push({ x, z, y: ground + size, r: size * { jar: 0.3, pot: 0.47, bowl: 0.77, urn: 0.585 }[kind], kind });
     return top;
   };
@@ -132,20 +138,21 @@ export function layCourt(E) {
     K.collide(x - 3, x + 3, z - 3, z + 3, PAVE + 1.8, PAVE - 0.5);
     const P3 = (X, Y, h) => { const [a, b] = S75(X, Y); return [b + SH[1], PAVE + LIFT + h * 0.8, a + SH[0]]; };
     const trunk = [P3(92.3, 27.2, -0.6), P3(91.6, 26.8, 4), P3(90.2, 25.8, 8), P3(88.9, 24.3, 11.5), P3(87.0, 22.6, 14.5), P3(84.6, 20.6, 17.0), P3(82.2, 18.9, 19.2), P3(79.8, 17.8, 21.0)];
-    const BARK = 'bark';
-    put(BARK, limb(trunk, 0.9, 0.24, 14, { flare: 0.38, gnarl: 0.09, step: 0.75 }).geo);
+    // (the whole tree leans together, wood and needles, a little and late: a heavy old thing)
+    const over = y => stemLean(y - PAVE - LIFT, 17, 0.2), bark = g => E.S.add('bark', g, (gx, gy, gz) => ({ at: [gx, gy, gz], lean: over(gy), lag: 0.8 }));
+    bark(limb(trunk, 0.9, 0.24, 14, { flare: 0.38, gnarl: 0.09, step: 0.75 }).geo);
     for (let i = 0; i < 6; i++) {
       const angle = i * TAU / 6 + pineRandom() * 0.6, reach = 1.4 + pineRandom() * 0.8;
       const root = (d, h, twist) => [trunk[0][0] + Math.cos(angle + twist) * d, PAVE + 1.5 + h, trunk[0][2] + Math.sin(angle + twist) * d];
-      put(BARK, limb([root(0.35, 0.46, 0), root(reach * 0.5, 0.11, 0.12), root(reach, -0.065, 0)], 0.27, 0.033, 6, { step: 0.45 }).geo);
+      bark(limb([root(0.35, 0.46, 0), root(reach * 0.5, 0.11, 0.12), root(reach, -0.065, 0)], 0.27, 0.033, 6, { step: 0.45 }).geo);
     }
-    put(BARK, limb([P3(87.0, 22.6, 14.5), P3(87.8, 23.4, 18), P3(87.0, 23.8, 21.5), P3(86.0, 23.2, 24.8)], 0.44, 0.14, 7).geo);
+    bark(limb([P3(87.0, 22.6, 14.5), P3(87.8, 23.4, 18), P3(87.0, 23.8, 21.5), P3(86.0, 23.2, 24.8)], 0.44, 0.14, 7).geo);
     const PADS = [[78.5, 17.2, 21.8, 4.3], [85.6, 21.5, 25.6, 3.6], [84.0, 25.6, 13.4, 3.2], [90.6, 19.5, 15.8, 3.3], [89.0, 28.2, 18.0, 2.9], [85.5, 15.6, 18.6, 3.2], [80.8, 23.4, 20.4, 3.0], [82.0, 13.8, 22.6, 2.6]];
     const along = [...trunk.slice(2), P3(87.8, 23.4, 18), P3(87.0, 23.8, 21.5)];
     for (const [X, Y, h, rad0] of PADS) {
       const rad = rad0 * 0.78, c = new THREE.Vector3(...P3(X, Y, h)), cost = p => Math.hypot(p[0] - c.x, p[2] - c.z) + Math.abs(p[1] - c.y) * 0.6;
       const s = new THREE.Vector3(...along.reduce((a, p) => (cost(p) < cost(a) ? p : a)));
-      if (s.distanceTo(c) > 1.2) { const mid = s.clone().lerp(c, 0.5); mid.y += 0.7; put(BARK, limb([s.toArray(), mid.toArray(), [c.x, c.y - 0.5, c.z]], 0.26, 0.08, 6).geo); }
+      if (s.distanceTo(c) > 1.2) { const mid = s.clone().lerp(c, 0.5); mid.y += 0.7; bark(limb([s.toArray(), mid.toArray(), [c.x, c.y - 0.5, c.z]], 0.26, 0.08, 6).geo); }
       // Small whorls of branchlets carry needle clusters at their tips.
       // The spread follows the trained bough and remains open near the trunk.
       const turn = pineRandom() * TAU;
@@ -155,11 +162,11 @@ export function layCourt(E) {
         const joint = new THREE.Vector3(c.x, c.y - 0.49, c.z);
         const tip = new THREE.Vector3(c.x + Math.cos(angle) * reach, c.y + reach * (0.08 + 0.2 * pineRandom()), c.z + Math.sin(angle) * reach);
         const elbow = joint.clone().lerp(tip, 0.57); elbow.y -= 0.2;
-        put(BARK, limb([joint.toArray(), elbow.toArray(), tip.toArray()], 0.095, 0.025, 5, { step: 0.7 }).geo);
+        bark(limb([joint.toArray(), elbow.toArray(), tip.toArray()], 0.095, 0.025, 5, { step: 0.7 }).geo);
         for (const t of [0.5, 0.8, 1.04]) {
           const point = elbow.clone().lerp(tip, (t - 0.55) / 0.45);
           const light = 0.85 + 0.22 * t + 0.22 * (point.y - PAVE) / 20;
-          Wd.add('pine', point.x, point.y, point.z, rad * (0.21 + 0.095 * pineRandom()), { w: 3.3, h: 1.88, rot: angle, tint: light, tilt: 0.26 + pineRandom() * 0.43, roll: (pineRandom() - 0.5) * 0.5 });
+          Wd.add('pine', point.x, point.y, point.z, rad * (0.21 + 0.095 * pineRandom()), { w: 3.3, h: 1.88, rot: angle, tint: light, tilt: 0.26 + pineRandom() * 0.43, roll: (pineRandom() - 0.5) * 0.5, stem: over(point.y) });
         }
       }
     }
@@ -176,7 +183,9 @@ export function layCourt(E) {
       const g = new THREE.ExtrudeGeometry(ring(R0 + 0.07, R1 - 0.07, p0, p1), { depth: BH - 0.14, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.07, bevelSegments: 3, curveSegments: 24 });
       g.rotateX(-Math.PI / 2); g.translate(x, PAVE + 0.07, z); K.G.mesh('rock', g.index ? g.toNonIndexed() : g);
       const ph0 = Math.PI / 2 - p1, len = p1 - p0;
-      for (let a = mid - 30; a <= mid + 30; a += 10) { const [cx2, cz2] = pw(bX + (R0 + R1) / 2 * Math.cos(a * Math.PI / 180), bY + (R0 + R1) / 2 * Math.sin(a * Math.PI / 180)); K.collide(cx2 - 0.55, cx2 + 0.55, cz2 - 0.55, cz2 + 0.55, PAVE + BH, PAVE - 0.5); }
+      // (solid along its curve: small boxes every 5 degrees down the middle of the seat, low ones that stop her all the same;
+      // the openings on the diagonals stay open)
+      for (let a = mid - 30; a <= mid + 30; a += 5) { const [cx2, cz2] = pw(bX + (R0 + R1) / 2 * Math.cos(a * Math.PI / 180), bY + (R0 + R1) / 2 * Math.sin(a * Math.PI / 180)); K.collide(cx2 - 0.5, cx2 + 0.5, cz2 - 0.5, cz2 + 0.5, PAVE + BH, PAVE - 0.5, { low: true }); }
       if (mid === 90 || mid === 270) {      // a long seat cushion on two of them, in a light outdoor linen
         const cg = new THREE.ExtrudeGeometry(ring(R0 + 0.2, R1 - 0.2, p0 + 0.05, p1 - 0.05, 20), { depth: 0.12, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.08, bevelSegments: 3, curveSegments: 20 });
         cg.rotateX(-Math.PI / 2); cg.translate(x, PAVE + BH + 0.07, z); B.mesh(CUSHM, cg); void ph0; void len;
@@ -188,10 +197,11 @@ export function layCourt(E) {
   // ---- a seating group out on the flags: a round rug of woven rush, a low walnut table, three deep outdoor chairs ------------
   {
     const GX = CX + 7.5, GY = CY + 13, [gx, gz] = pw(GX, GY), CUSHM2 = 'linen#ece4d2', TEAK = 'oak_light#bc9c76', CUSH = 'c#d8ccb2/0.95', SAGE = 'c#7d8a6c/0.95';
-    K.cyl('c#b8a888/1', gx, PAVE, PAVE + 0.03, gz, 4.3, 4.3, 40); put('c#7f6d55/1', new THREE.TorusGeometry(4.15, 0.06, 3, 48).rotateX(Math.PI / 2).translate(gx, PAVE + 0.04, gz));
+    // (wide enough that every leg of every chair stands on it, with its dyed rounds outside them; worn where feet rest)
+    E.rugs.push({ x: gx, z: gz, r: 5.1, bands: [[0.1, 0.16, '#a07f55'], [0.84, 0.87, '#5f4836'], [0.9, 0.96, '#5f4836']], worn: [200, 320, 80].map(b => { const [x, z] = pw(Math.cos(b * Math.PI / 180) * 1.75, Math.sin(b * Math.PI / 180) * 1.75); return [x, z, 0.75]; }) });
     K.cyl(TEAK, gx, PAVE + 1.1, PAVE + 1.2, gz, 1.25, 1.25, 28); K.cyl(TEAK, gx, PAVE + 0.2, PAVE + 0.3, gz, 1.0, 1.0, 24);
     for (let k = 0; k < 4; k++) { const a = k * TAU / 4 + 0.4; K.box(TEAK, gx + Math.cos(a) * 0.9 - 0.08, gx + Math.cos(a) * 0.9 + 0.08, PAVE, PAVE + 1.1, gz + Math.sin(a) * 0.9 - 0.08, gz + Math.sin(a) * 0.9 + 0.08); }
-    K.collide(gx - 1.25, gx + 1.25, gz - 1.25, gz + 1.25, PAVE + 1.2, PAVE - 0.5);
+    K.collide(gx - 1.25, gx + 1.25, gz - 1.25, gz + 1.25, PAVE + 1.2, PAVE - 0.5, { low: true });
     E.jar(gx + 0.3, PAVE + 1.2, gz - 0.2); E.jar(gx - 0.35, PAVE + 1.2, gz + 0.25);
     K.lathe('glass', gx + 0.1, PAVE + 1.2, gz + 0.5, [[0.01, 0], [0.2, 0], [0.24, 0.3], [0.12, 0.62], [0.08, 0.8], [0.09, 0.86]], 14);
     for (const [b, cush] of [[200, CUSH], [320, SAGE], [80, CUSH]]) {
@@ -209,9 +219,9 @@ export function layCourt(E) {
       if (cush === SAGE) soft(-0.5, 0.5, 1.12, 1.5, -0.5, -0.2, -0.3);      // and a scatter cushion
       const [sx2, sz2] = pw(cX, cY); K.collide(sx2 - 1.2, sx2 + 1.2, sz2 - 1.2, sz2 + 1.2, PAVE + 2.3, PAVE - 0.5); K.seat(sx2, PAVE + 1.05, sz2, lookTo(-Math.cos(a), -Math.sin(a)), 'sit in the chair');
     }
-    for (const [dX, dY] of [[3.6, -1.6], [-3.4, 2.4]]) {
+    for (const [dX, dY] of [[5.3, -2.3], [-4.8, 3.3]]) {      // (on the flags, clear of the rug)
       const [lx, lz] = pw(GX + dX, GY + dY);
-      E.lantern(lx, PAVE, lz, 0.95, 0); E.jar(lx + 0.6, PAVE, lz + 0.3);
+      E.lantern(lx, PAVE, lz, 0.95, 0, true); E.jar(lx + 0.6, PAVE, lz + 0.3);
       fixedExteriorLight(lx, PAVE + 0.52, lz, { power: 10, reach: 8.8 });
     }
     fixedExteriorLight(gx, PAVE + 1.4, gz, { power: 7, reach: 6.7 });
@@ -239,7 +249,7 @@ export function layCourt(E) {
       } else for (const [p, s] of plants) plant(p, x + (r() - 0.5) * h * 0.25, top, z + (r() - 0.5) * h * 0.25, s * (0.8 + r() * 0.3), { tint: 0.8 + r() * 0.3 });
     }
     const [lx, lz] = pw(CX + oX * (RIN - 3.4) + tX * (list.length > 2 ? -3.6 : 2.6), CY + oY * (RIN - 3.4) + tY * (list.length > 2 ? -3.6 : 2.6));
-    E.lantern(lx, PAVE, lz, 0.85, 0); E.jar(lx + 0.7, PAVE, lz + 0.4); E.jar(lx - 0.4, PAVE, lz + 0.8);
+    E.lantern(lx, PAVE, lz, 0.85, 0, true); E.jar(lx + 0.7, PAVE, lz + 0.4); E.jar(lx - 0.4, PAVE, lz + 0.8);
     fixedExteriorLight(lx, PAVE + 0.42, lz, { power: 6, reach: 6.3 });
     for (let i = 0; i < 5; i++) { const [fx, fz] = pw(CX + oX * (RIN - 2 - r() * 3) + tX * (r() - 0.5) * 6, CY + oY * (RIN - 2 - r() * 3) + tY * (r() - 0.5) * 6); E.fireflies.push([fx, PAVE + 1.2 + r() * 3, fz]); }
   }
@@ -248,20 +258,19 @@ export function layCourt(E) {
   {
     const NB = Math.sqrt(COURT.r ** 2 - 4.45 ** 2) - 0.75;      // the bays' inner faces, from the centre
     for (const [a, sd] of [[180, -1], [0, 1]]) {
-      const c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180), tX = -s, tY = c, X0 = CX + c * NB + tX * sd * 3.75, Y0 = CY + s * NB + tY * sd * 3.75, [wx, wz] = pw(X0, Y0), [ox, oz] = pw(-c, -s), H = PAVE + 8.9;
-      K.tube(PAINT.iron, [wx, H, wz], [wx + ox * 1.7, H, wz + oz * 1.7], 0.045, 6); K.tube(PAINT.iron, [wx, H - 0.9, wz], [wx + ox * 1.2, H, wz + oz * 1.2], 0.035, 6);
-      const bx = wx + ox * 1.55, bz = wz + oz * 1.55, by = H - 1.9;
-      K.tube(PAINT.iron, [bx, H, bz], [bx, by + 0.9, bz], 0.015, 4);
-      K.lathe('c#6b5a44/0.95', bx, by, bz, [[0.01, 0], [0.4, 0.05], [0.72, 0.45], [0.78, 0.75], [0.72, 0.75]], 16);
-      for (let k = 0; k < 6; k++) { const q = k * TAU / 6 + r() * 0.4; Wd.add('trailing', bx + Math.cos(q) * 0.55, by + 0.85, bz + Math.sin(q) * 0.55, 0.85 + r() * 0.35, { rot: q, tint: 0.8 + r() * 0.3 }); }
-      soil(bx, bz, by + 0.68, 0.70);
-      K.model('fern_clump_a',bx,bz,sd*0.9,{y:by+0.60,scale:0.68});
+      const c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180), [wx, wz] = pw(CX + c * NB - s * sd * 3.95, CY + s * NB + c * sd * 3.95);
+      const arm = stood(bracket({ reach: 1.15, drop: 0.85, r: 0.036 }), wx, PAVE + 9.3, wz, Math.atan2(c, -s));
+      E.S.add('iron', arm.geo); basketOn(E.S, arm.hook, { size: 1.45, chain: 1.3, strands: 21, fall: 2.9, seed: 31 + sd * 4 });
     }
-    // one ivy going up the rock from a pot beside the north doors
-    const a = 90, c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180), X = CX + c * NB - 3.75, Y = CY + s * NB, [px, pz] = pw(X - 0.0, Y - 1.1);
-    const top = pot(px, pz, 'pot', 1.5, CLAY[0]); plant('fern', px, top, pz, 0.6);
-    const [ix, iz] = pw(X, Y - 0.12);
-    for (let j = 0; j < 6; j++) Wd.add('ivy', ix + (r() - 0.5) * 0.3, PAVE + 1.2 + j * 2.5, iz + (r() - 0.5) * 0.5 * (j > 1 ? 2 : 1), 1, { w: 1.3 + (j > 1 && j < 5 ? 0.6 : 0) + r() * 0.3, h: 3.0, rot: Math.PI / 2 + Math.PI, tint: 0.75 + r() * 0.25 });
+    // The vine: one plant in a pot beside the north doors. It goes up the pier, over the doors' lintel and round the
+    // windows, thickest in the band of bare wall between the storeys where the light falls, and sends its longest
+    // shoots away round the curve of the court to the west (shared/grounds/vine.js; the wall is court_wall.js)
+    const W = courtWall(), U = -4.95, foot = W.at(U, PAVE + 2.3), [px, pz] = [foot.p[0] + foot.n[0] * 1.0, foot.p[2] + foot.n[2] * 1.0], top = pot(px, pz, 'pot', 1.5, CLAY[0]);
+    plant('fern', px + foot.n[0] * 0.3, top, pz + foot.n[2] * 0.3, 0.42);
+    const hump = (x, m, w) => Math.exp(-(((x - m) / w) ** 2)), step = (x, a2, b2) => THREE.MathUtils.smoothstep(x, a2, b2);
+    climb(E.S, { wall: W.at, shut: W.shut, root: [[px - foot.n[0] * 0.1, top - 0.1, pz - foot.n[2] * 0.1], [px - foot.n[0] * 0.3, top + 0.35, pz - foot.n[2] * 0.3]], trunk: [[U, PAVE + 2.3], [U + 0.1, 5], [U - 0.05, 8], [U + 0.05, 10.9]], area: [-27, 17, 1.6, 23.5], seed: 20, reach: 640,
+      good: (u, v) => { const band = step(v, 10.2, 11.3) * (1 - step(v, 13.2, 15.5)), high = step(v, 13, 15) * (1 - step(v, 19, 23)), low = 1 - step(v, 9, 11);
+        return band * (0.95 * hump(u, -5, 10) + 0.34 * step(-u, 6, 12) * (1 - step(-u, 22, 27))) + high * 0.6 * hump(u, -6, 8) + low * (0.75 * hump(u, U, 1.6) + 0.1 * hump(u, -8, 9)); } });
   }
 
   // ---- two scanned mossy boulders placed on the flags (notes/ASSETS.md), the tall one lit from its foot after dark -------------
@@ -269,7 +278,7 @@ export function layCourt(E) {
     const [x, z] = pw(X, Y); K.model(id, x, z, rot, { y: PAVE - 0.05, scale: sc, collide: true });
     E.perches.push([x, PAVE + (lit ? 2.0 : 1.0), z]);
     if (lit) { const dX = CX - X, dY = CY - Y, l = Math.hypot(dX, dY), [fx, fz] = pw(X + dX / l * 2.0, Y + dY / l * 2.0);
-      K.cyl('c#3a3226/0.4/1', fx, PAVE, PAVE + 0.16, fz, 0.16, 0.14, 10); B.mesh('e#ffe2b4/1.6', new THREE.CylinderGeometry(0.09, 0.09, 0.03, 10).translate(fx, PAVE + 0.17, fz)); K.lamp(fx, PAVE + 1.3, fz, 0.9); }
+      K.cyl('c#3a3226/0.4/1', fx, PAVE, PAVE + 0.16, fz, 0.16, 0.14, 10); B.mesh('e#ffe2b4/1.6', new THREE.CylinderGeometry(0.09, 0.09, 0.03, 10).translate(fx, PAVE + 0.17, fz)); E.S.glow(fx, PAVE + 0.19, fz, 0.8); fixedExteriorLight(fx, PAVE + 0.34, fz, { power: 15, reach: 9, up: 0.3 }); }      // (its light leaves the glass itself: the foot of the stone and the flags beside it are brightest)
   }
 
   // ---- hot tub and timber access stair, clear of the lane along the parapet ----------------------
@@ -318,7 +327,6 @@ export function layCourt(E) {
       },
     };
     for (const d of [-1.1, 1.1]) T.box('c#4a3a2c/0.9', x + d - 0.2, x + d + 0.2, PAVE, PAVE + 0.27, z - 2.4, z + 2.4);
-    B.mesh('water', new THREE.CircleGeometry(TR - 0.197, staves * 2).rotateX(-Math.PI / 2).translate(x, PAVE + 2.45, z));
     E.tub = { x, z, water: PAVE + 2.45, r: TR - 0.3 };
     // Follow the barrel's footprint without blocking the diagonal routes around it: strips across the circle, each as long
     // as the chord at its middle (the landing meets the barrel on a diagonal, so the corners must not stand out into it).
@@ -433,9 +441,9 @@ export function layCourt(E) {
     for (let i=0;i<uv.count;i++) uv.setXY(i,uv.getX(i)*3.62,uv.getY(i)*(y1-y0));
     B.mesh('shade',paper.translate(ax,(y0+y1)/2,az));
     for (let h = y0 + 0.15; h < y1; h += 0.34) put('c#8a7a62/0.9', new THREE.TorusGeometry(0.55 + (h - y0) / (y1 - y0) * 0.075, 0.012, 3, 24).rotateX(Math.PI / 2).translate(ax, h, az));
-    K.lamp(ax, y0 - 0.08, az, 0.52);
+    K.lamp(ax, y0 + 0.45, az, 0.52); E.S.glow(ax, (y0 + y1) / 2, az, 3.4);      // (from within the paper)
     K.collide(ax - 0.6, ax + 0.6, az - 0.6, az + 0.6, y1, PAVE - 0.5);
-    E.perches.push([Y_parapet(CX - 13.5) + 0.75, PAVE + 2.32, CX - 13.5], [Y_parapet(CX + 13.5) + 0.75, PAVE + 2.32, CX + 13.5]);      // (the parapet's top: the robin's)
+    E.perches.push([Y_parapet(CX - 13.5) + 0.75, PAVE + 2.5, CX - 13.5], [Y_parapet(CX + 13.5) + 0.75, PAVE + 2.5, CX + 13.5]);      // (the parapet's coping: the robin's)
   }
 
   // ---- the light: warm lanterns and small floor uplights under the rock --------------------------------------------------
@@ -446,6 +454,7 @@ export function layCourt(E) {
       K.cyl('c#211b14/0.6/0.82', x, y - 0.04 * s, y + 0.048 * s, z, 0.31 * s, 0.29 * s, 20);
       K.lathe(trim, x, y, z, [[0.29 * s, 0.043 * s], [0.27 * s, 0.073 * s], [0.195 * s, 0.073 * s], [0.17 * s, 0.028 * s]], 20);
       K.cyl('e#ffba6c/0.72', x, y + 0.057 * s, y + 0.063 * s, z, 0.175 * s, 0.175 * s, 20);
+      E.S.glow(x, y + 0.1 * s, z, 1.0 * s);
       for (let n = 0; n < 3; n++) {
         const angle = n / 3 * TAU + 0.2;
         K.cyl(IRON, x + Math.cos(angle) * 0.238 * s, y + 0.071 * s, y + 0.082 * s, z + Math.sin(angle) * 0.238 * s, 0.023 * s, 0.023 * s, 6);
@@ -455,9 +464,9 @@ export function layCourt(E) {
     // festoons, properly made: a dark cable in a true catenary from an iron eye-bolt on the stone (above the ground-floor
     // window heads, below the upper sills: no string crosses glass) to an iron ring hung from the vault over the middle;
     // a bulb every foot on a short pigtail from its socket, a small glass globe with a warm filament and a soft halo.
-    // Everything that hangs swings in the wind (grounds.js, swinging()).
+    // Everything that hangs swings in the wind (shared/grounds/hanging.js).
     const HUB = { X: CX - 1, Y: CY + 7, h: PAVE + 20.5 }, [hx, hz] = pw(HUB.X, HUB.Y), hub = new THREE.Vector3(hx, HUB.h, hz);
-    E.swayPart('iron', new THREE.TorusGeometry(0.9, 0.06, 6, 24).rotateX(Math.PI / 2).translate(hx, HUB.h, hz), 0, 0);
+    E.S.add('iron', new THREE.TorusGeometry(0.9, 0.06, 8, 40).rotateX(Math.PI / 2).translate(hx, HUB.h, hz));
     // Extend the anchors into solid rock above the highest part of the uneven soffit.
     const anchorH = 68, hookH = HUB.h + 1.25;
     K.tube(IRON,[hx,hookH,hz],[hx,anchorH,hz],0.034,6);
@@ -465,63 +474,33 @@ export function layCourt(E) {
       const a=i*TAU/3;
       K.tube(IRON,[hx+0.9*Math.cos(a),HUB.h,hz+0.9*Math.sin(a)],[hx,hookH,hz],0.025,5);
     }
-    const globe = new THREE.SphereGeometry(0.11, 8, 4), sock = new THREE.CylinderGeometry(0.035, 0.045, 0.09, 6), pig = new THREE.CylinderGeometry(0.008, 0.008, 0.16, 3);
-    const cosh = x => (Math.exp(x) + Math.exp(-x)) / 2;
     [-12, 18, 42, 66, 114, 138, 162, 194].forEach((brg, si) => {
       const [AX, AY] = polar(brg, RIN - 0.05), [ax, az] = pw(AX, AY), A = new THREE.Vector3(ax, PAVE + 12.3, az);
       const dx = A.x - hub.x, dz = A.z - hub.z, Lh = Math.hypot(dx, dz), ux = dx / Lh, uz = dz / Lh, Cp = new THREE.Vector3(hub.x + ux * 0.9, hub.y, hub.z + uz * 0.9);
       const [sx, sy] = polar(brg, RIN + 0.45), [px, pz] = pw(sx, sy);
       K.tube(IRON, [A.x, A.y, A.z], [px, A.y, pz], 0.035, 6);
-      E.swayPart('iron', new THREE.TorusGeometry(0.095, 0.018, 5, 12).rotateY(-Math.atan2(uz, ux)).translate(A.x, A.y, A.z), 0, 0);
-      const span = Lh - 0.9, n = Math.round(span), ph = si * 1.7;
-      const amplitude = t => 0.6 * Math.sin(Math.PI * THREE.MathUtils.clamp(t, 0, 1));
-      // a catenary between the two ends: y(s) = y lerp + sag shaped by cosh (sag about a tenth of the span)
-      const sag = span * 0.11, yAt = t => Cp.y + (A.y - Cp.y) * t - sag * (1 - (cosh((t - 0.5) * 2.2) - 1) / (cosh(1.1) - 1));
-      let prev = Cp.clone();
-      for (let i = 1; i <= n; i++) {
-        const t = i / n, P = new THREE.Vector3(Cp.x + (A.x - Cp.x) * t, yAt(t), Cp.z + (A.z - Cp.z) * t), amp = amplitude(t);
-        const d = P.clone().sub(prev), len = d.length(), seg = new THREE.CylinderGeometry(0.019, 0.019, len + 0.044, 5); seg.translate(0, len / 2, 0); seg.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); seg.translate(prev.x, prev.y, prev.z);
-        E.swayPart('iron', seg, (x, y, z) => amplitude(((x - Cp.x) * ux + (z - Cp.z) * uz) / span), ph); prev = P;
-        if (i < n) {
-          E.swayPart('iron', pig.clone().translate(P.x, P.y - 0.08, P.z), amp, ph); E.swayPart('iron', sock.clone().translate(P.x, P.y - 0.2, P.z), amp, ph);
-          E.swayPart('bulb', globe.clone().scale(1, 1.15, 1).translate(P.x, P.y - 0.36, P.z), amp, ph);
-          E.sway.halo.push([P.x, P.y - 0.36, P.z, amp, ph, 1.0]);
-          if ((si === 1 || si === 5) && i === Math.floor(n * 0.55)) {
-            fixedExteriorLight(P.x, P.y - 0.36, P.z, { power: 22, reach: 25 });
-          }
-        }
-      }
+      E.S.add('iron', new THREE.TorusGeometry(0.095, 0.018, 6, 16).rotateY(-Math.atan2(uz, ux)).translate(A.x, A.y, A.z));
+      const bulbs = festoon(E.S, [Cp.x, Cp.y, Cp.z], [A.x, A.y, A.z]);
+      if (si === 1 || si === 5) fixedExteriorLight(...bulbs[Math.floor((bulbs.length + 1) * 0.55) - 1], { power: 22, reach: 25 });
     });
     // lanterns from the vault on chains of different lengths, in three sizes of one family (iron frame, glass, a candle):
     // high over the middle, lower over the pots and the seating; none lower than 7.6 ft where anyone walks
-    const hanger = (X, Y, bottom, s, ph) => {
-      const [x, z] = pw(X, Y), top = anchorH, h = s * 1.5, w = s * 0.5, y0 = PAVE + bottom, amp = Math.min(0.7, (top - y0) * 0.022);
-      const ring = y0 + h + s * 0.5, cordEnd = ring + s * 0.095, cordLength = top - cordEnd;
-      E.swayPart('iron', new THREE.CylinderGeometry(0.025, 0.025, cordLength, 5).translate(x, (top + cordEnd) / 2, z), (_, y) => amp * (top - y) / cordLength, ph);
-      for (const [dx, dz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) E.swayPart('iron', new THREE.BoxGeometry(0.05 * s, h, 0.05 * s).translate(x + dx * w, y0 + h / 2, z + dz * w), amp, ph);
-      E.swayPart('iron', new THREE.BoxGeometry(w * 2.2, 0.08 * s, w * 2.2).translate(x, y0, z), amp, ph);
-      E.swayPart('iron', new THREE.ConeGeometry(w * 1.5, s * 0.45, 4).rotateY(Math.PI / 4).translate(x, y0 + h + s * 0.22, z), amp, ph);
-      E.swayPart('iron', new THREE.TorusGeometry(s * 0.12, 0.023, 5, 12).translate(x, ring, z), amp, ph);
-      E.swayPart('glass', new THREE.BoxGeometry(w * 1.94, h * 0.94, w * 1.94).translate(x, y0 + h / 2, z), amp, ph);
-      E.swayPart('candle', new THREE.CylinderGeometry(w * 0.3, w * 0.3, h * 0.35, 8).translate(x, y0 + 0.08 * s + h * 0.175, z), amp, ph);
-      const flameY = y0 + h * 0.35 + 0.14 * s;
-      E.swayPart('bulb', globe.clone().scale(s * 0.38, s * 0.77, s * 0.38).translate(x, flameY, z), amp, ph);
-      E.sway.halo.push([x, flameY, z, amp, ph, 1.45 * s]);
-      if (bottom <= 8) fixedExteriorLight(x, flameY, z, { power: 9 + s * 6, reach: 15 });
+    const hanger = (X, Y, bottom, s) => {
+      const [x, z] = pw(X, Y), { flame } = lanternOn(E.S, [x, anchorH, z], { size: s, tall: 1.5, cord: anchorH - PAVE - bottom - s * 2.26 });
+      if (s > 1) (E.S.flames ??= []).push(flame);      // (moths come to the larger ones: grounds_life.js)
+      if (bottom <= 8) fixedExteriorLight(...flame, { power: 9 + s * 6, reach: 15 });
     };
     [[CX - 6, CY + 2, 11.5, 1.6], [CX + 6, CY - 1, 13.0, 1.6], [CX + 1, CY + 13, 9.5, 1.2], [CX - 9, CY + 12, 12.0, 1.2], [CX + 12, CY + 7, 10.5, 1.2],
      [CX - 15.5, CY + 15.5, 7.8, 0.9], [CX + 17.5, CY + 8.5, 7.8, 0.9], [CX + 15.5, CY - 6.5, 8.0, 0.9], [CX - 17, CY - 3, 8.0, 0.9], [CX - 6.5, CY - 11.5, 8.6, 1.2], [CX + 7.5, CY + 13, 7.9, 0.9]]
-      .forEach(([X, Y, b, s], i) => hanger(X, Y, b, s, 0.9 + i * 2.3));
+      .forEach(a => hanger(...a));
     // wall lanterns on iron brackets beside each of the three doors
     const NB = Math.sqrt(COURT.r ** 2 - 4.45 ** 2) - 0.75;
     for (const a of [180, 90, 0]) for (const sd of [-1, 1]) {
       const c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180), X = CX + c * (NB - 0.05) - s * sd * 3.75, Y = CY + s * (NB - 0.05) + c * sd * 3.75, [x, z] = pw(X, Y), [ox, oz] = pw(-c, -s);
       if (a !== 90 && sd === (a === 180 ? -1 : 1)) continue;      // (the hanging baskets have that side of the west and east doors)
-      const H = PAVE + 7.6, lx = x + ox * 0.75, lz = z + oz * 0.75;
-      K.tube(IRON, [x - ox * 0.2, H, z - oz * 0.2], [lx, H, lz], 0.035, 5);
-      K.tube(IRON, [x - ox * 0.2, H - 0.51, z - oz * 0.2], [x + ox * 0.49, H, z + oz * 0.49], 0.022, 5);
-      E.lantern(lx, H - 1.2, lz, 0.7, 0, H);
-      fixedExteriorLight(lx, H - 0.87, lz, { power: 3.0, reach: 8.0 });
+      const arm = stood(bracket({ reach: 0.78, drop: 0.55 }), x, PAVE + 7.6, z, Math.atan2(c, -s)), { flame } = lanternOn(E.S, arm.hook, { size: 0.62 });
+      E.S.add('iron', arm.geo);
+      fixedExteriorLight(...flame, { power: 3.0, reach: 8.0 });
     }
     // Recessed floor uplights wash the wall between the windows.
     const PIERS = [166, 146, 126, 108, 72, 54, 34, 14];
@@ -529,14 +508,14 @@ export function layCourt(E) {
       const p = wallPt(a, PAVE), c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180), [ox, oz] = pw(-c, -s);
       const x = p.x + ox * 0.7, z = p.z + oz * 0.7;
       uplight(x, PAVE, z);
-      fixedExteriorLight(x, PAVE + 0.08, z, { power: 34, reach: 13, up: 1 });
+      fixedExteriorLight(x, PAVE + 0.16, z, { power: 34, reach: 13, up: 0.9 });
     }
     // Three smaller fixtures set into the pine's bowl.
     { const [x, z] = pw(PINE.X, PINE.Y);
       for (let k = 0; k < 3; k++) {
         const q = k * TAU / 3 + 0.5, lx = x + Math.cos(q) * 1.3, lz = z + Math.sin(q) * 1.3;
         uplight(lx, PAVE + 1.52, lz, 0.55);
-        fixedExteriorLight(lx, PAVE + 1.57, lz, { power: 17, reach: 9, up: 0.8 });
+        fixedExteriorLight(lx, PAVE + 1.6, lz, { power: 17, reach: 9, up: 0.8 });
       }
     }
   }

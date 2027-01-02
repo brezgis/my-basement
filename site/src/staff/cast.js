@@ -1,4 +1,4 @@
-// The staff of Anna's Basement: ten robots, in one place. Who each is, what it looks like, where it is posted and
+// The staff of Anna's Basement: twelve robots, in one place. Who each is, what it looks like, where it is posted and
 // what it does there. Their words are in lines.js, their bodies in bodies.js, their gestures in acts.js, and how
 // they behave in ../staff.js.
 //
@@ -11,7 +11,7 @@
 //
 //   id, name, role       role is shown after the name on the card of things to say
 //   rest                 the expression at rest; speed (feet a second); chirp (the notes of its voice)
-//   look                 bodies.js (hover: the height the house's robots float at, about 3.3 ft, which Anna finds right; the
+//   look                 bodies.js (hover: the height the house's robots float at, about 3.3 ft, near a visitor's own eye; the
 //                        smallest a little higher than they first were. Behind a counter they rise just enough to
 //                        be seen over it: `counter`, below)
 //   room, roam           its own room, and the rooms on its floor it may go into
@@ -25,7 +25,7 @@
 //                        beside it). when: only while the visitor is in the seat of that label (the analyst sits when she
 //                        lies on the couch, talks to her there, and rises when she gets up)
 //   posts                [{ at: [X, Y], faces: [X, Y], acts: [...], secs, w (how often), when: 'empty' (only while the
-//                        guest is not in that room) }]: the rounds
+//                        guest is not in that room), carry: act (what its hands hold on the way there: a basket) }]: the rounds
 //   serve                { machine: [X, Y], pickup: [X, Y, h above the room's floor], from: id, menu: { name: { vessel, liquid,
 //                        note, make: act, from: id, at: [X, Y] } } }: what it makes to order and where that is set down.
 //                        from: it is made by that one, and collected at their counter; at: fetched from there
@@ -48,7 +48,9 @@ const COFFEE = {
 const BAR = {
   ...COFFEE,
   'espresso martini': { vessel: 'wine', liquid: 0x2a1a12, make: 'shake', note: 'Three beans on top. One for each of your better decisions.' },
-  'glass of champagne': { vessel: 'wine', liquid: 0xf1d98a, id: 'sparkling', make: 'pour' },
+  'glass of champagne': { vessel: 'flute', liquid: 0xe6ad3e, id: 'sparkling', make: 'pour', last: 240 },
+  'elderflower fizz': { vessel: 'flute', liquid: 0xe9ecc0, id: 'sparkling', make: 'pour', last: 240, note: 'It was cut from the hedge at the top of the meadow. It tastes of the first warm evening of the year.' },
+  'glass of sour cherry nastoyka': { vessel: 'cordial', liquid: 0x4d0711, make: 'pour', last: 120, note: 'It was sour, then sweet, and then very warm indeed. There is one cherry at the bottom, and it is yours.' },
   'negroni': { vessel: 'rocks', liquid: 0xa8321e, make: 'stir' },
   'sparkling water': { vessel: 'highball', liquid: 0xdfeff2, id: 'sparkling', make: 'pour' },
 };
@@ -98,7 +100,7 @@ export const CAST = [
       { at: [28.2, 21.5], faces: [31, 19], acts: ['tend', 'breathe'], w: 0.8 },                 // the fire
     ],
     // (coffee and champagne she pours at her own desk: a pot and a bottle on ice are kept there; the robe from the pegs)
-    serve: { machine: [19.75, 37.75], pickup: [20.7, 34.8, 3.55], menu: { 'coffee': { vessel: 'latte', liquid: 0xc9a27a, make: 'pull' }, 'glass of champagne': { ...BAR['glass of champagne'], make: 'toast' },
+    serve: { machine: [19.75, 37.75], pickup: [20.7, 34.8, 3.55], menu: { 'coffee': { vessel: 'latte', liquid: 0xc9a27a, make: 'pull' }, 'glass of champagne': { ...BAR['glass of champagne'], make: 'toast' }, 'elderflower fizz': { ...BAR['elderflower fizz'], make: 'toast' }, 'sparkling water': BAR['sparkling water'],
       'robe': { carried: 'robe', wear: 'You put on the robe. It has been warming by the fire since before you thought of it.', make: 'robe', at: [16.6, 21.4] } } } },
 
   // ---- SAZ (Sazerac), behind the bar. A cushion in a black waistcoat over a cream shirt front, a waxed moustache,
@@ -174,15 +176,15 @@ export const CAST = [
       { at: [103.0, 19.9], faces: [103.0, 17.5], acts: ['restock', 'admire'], w: 0.8 },              // the polish shelf
     ] },
 
-  // ---- OPAL, of the Treatment Room: reiki, hot stones, the facial, threading, the shoulders. A smooth pale pebble
+  // ---- OPAL, of the Treatment Room: reiki, hot stones, the facial, threading, the shoulders. A low, wide river stone
   // (a moonstone, it would say) with half-closed eyes and a leaf on top. Bijou's opposite number: where Bijou talks,
   // Opal breathes. Entirely sincere about energy. Lie down on the table and it comes to the head of it, rises over
   // you and does the thing, slowly, where you can watch its hands.
   //   table   { at: [X, Y] where it stands (the head of the table), faces: [X, Y] (the guest's head), when: the label
   //           of the lying-down spot, lift: feet it rises to lean over her }
   { id: 'opal', name: 'Opal', role: 'treatments', rest: 'sleepy', speed: 1.0, chirp: [60, 67], stays: true,
-    look: { lathe: [[0, -0.5], [0.3, -0.48], [0.52, -0.36], [0.62, -0.15], [0.63, 0.05], [0.56, 0.28], [0.42, 0.45], [0.22, 0.55], [0, 0.58]], scale: 0.9, hover: 3.3, colour: '#d6d0e2', colour2: '#bfb6d2', belly: '#efeaf4', shirt: false,
-      apron: '#e9e4da', apronTrim: '#a9b79c', top: 'sprout', capColour: '#a9b79c', blush: 'rgba(200,160,230,.45)', eyeW: 30, eyeH: 22, eyeR: 11, gap: 44, eye: '#efe2ff', faceBg: '#1a1622', ring: 0xc9b8ff, glove: '#efeaf4',
+    look: { lathe: [[0, -0.47], [0.3, -0.445], [0.55, -0.34], [0.68, -0.15], [0.69, 0.04], [0.6, 0.25], [0.44, 0.41], [0.22, 0.49], [0, 0.51]], smooth: 18, scale: 0.9, hover: 3.33, faceY: 0.27, faceH: 0.165, colour: '#d6d0e2', colour2: '#bfb6d2', belly: '#efeaf4', shirt: false,
+      apron: '#e9e4da', apronTrim: '#a9b79c', top: 'sprout', capColour: '#a9b79c', blush: 'rgba(200,160,230,.45)', eyeW: 34, eyeH: 22, eyeR: 11, gap: 56, eye: '#efe2ff', faceBg: '#1a1622', ring: 0xc9b8ff, ringSize: 0.72, glove: '#efeaf4', gloveSize: 0.17, handOut: 0.25, handZ: 0.34, handY: -0.14, palms: '#ffa95c',
       tools: [['stone'], ['stone', 'thread', 'cloth']], tray: 'oak', trayScale: 0.8 },
     room: 'The Treatment Room', roam: [],
     home: [99.3, 64.0], faces: [101, 64.0], homeActs: ['reiki', 'breathe', 'warmStone', 'rest', 'fold'],
@@ -193,19 +195,20 @@ export const CAST = [
       { at: [102.7, 64.0], faces: [101, 64.0], acts: ['reiki', 'straighten'], w: 0.8 },       // the other side of the table
     ] },
 
-  // ---- HUSH, of the quiet rooms: the Quiet Room, the Suite, the candles. A small grey ball in a knitted tea cosy.
+  // ---- HUSH, of the quiet rooms: the Quiet Room, the Suite, the candles. Tall and narrow, a closed bud in a
+  // knitted tea cosy, its two mittens folded in front of it until there is something to do.
   // Says nothing. Brings tea before it is wanted, feeds the fire, turns the bed down, lights what should be lit.
   { id: 'hush', name: 'Hush', role: 'the quiet rooms', rest: 'sleepy', speed: 1.3, quiet: true, chirp: [48],
-    look: { shape: 'round', scale: 0.86, hover: 3.2, colour: '#b9b2a4', colour2: '#a8a092', pattern: 'knit', belly: '#d9d2c2', hat: 'cosy', hatColour: '#8a9a8c', hatTrim: '#d9d2c2', trim: '#8a8478', capColour: '#8a8478',
-      eyeW: 26, eyeH: 22, eyeR: 11, gap: 44, eye: '#f2e6cf', ring: 0xf2d9b0, glove: '#d9d2c2', tools: [['cup'], ['teapot', 'taper', 'duster']], tray: 'oak', trayScale: 0.9 },
+    look: { lathe: [[0, -0.68], [0.24, -0.66], [0.42, -0.56], [0.49, -0.38], [0.48, -0.16], [0.42, 0.08], [0.35, 0.32], [0.29, 0.5], [0.2, 0.63], [0, 0.7]], smooth: 26, scale: 0.9, hover: 3.4, hands: 'folded', faceY: 0.25, faceH: 0.155, colour: '#b9b2a4', colour2: '#a8a092', pattern: 'knit', belly: '#d9d2c2', shirt: false, hat: 'cosy', hatColour: '#8a9a8c', hatTrim: '#d9d2c2', trim: '#8a8478', capColour: '#8a8478',
+      eyeW: 24, eyeH: 20, eyeR: 10, gap: 40, eye: '#f2e6cf', ring: 0xf2d9b0, ringSize: 0.42, glove: '#e6dfd0', tools: [['cup'], ['teapot', 'taper', 'duster']], tray: 'oak', trayScale: 0.9 },
     room: 'The Quiet Room', roam: ['The Gallery', 'The Suite'], brings: true, offers: 'pot of tea',
     home: [63.7, 69.6], faces: [63.7, 72.5], homeActs: ['pourTea', 'rest', 'straighten', 'breathe'],
     posts: [
-      { at: [72.8, 59.4], faces: [75, 61], acts: ['tend', 'breathe'], w: 1 },                   // the fire
-      { at: [47.9, 58.9], faces: [47.9, 56.8], acts: ['plump', 'light'], w: 0.8 },               // the daybeds' tables
-      { at: [53.0, 59.4], faces: [53.0, 57.3], acts: ['plump', 'dust'], w: 0.8 },
-      { at: [72.0, 59.1], faces: [72.0, 57.0], acts: ['light', 'straighten'], w: 0.6 },
-      { at: [34.75, 30.75], faces: [30, 33.5], acts: ['turnDown', 'plump'], w: 0.7, room: 'The Suite', when: 'empty' },      // the bed's foot
+      { at: [72.9, 62.3], faces: [75, 66.3], acts: ['tend', 'breathe'], w: 1 },                   // the fire
+      { at: [57.2, 64.3], faces: [55, 67.6], acts: ['plump', 'light'], w: 0.8 },               // the readers' table, and the daybeds'
+      { at: [53.9, 58.9], faces: [52.9, 56.6], acts: ['plump', 'dust'], w: 0.8 },
+      { at: [71.7, 60.1], faces: [71.0, 58.0], acts: ['light', 'straighten'], w: 0.6 },
+      { at: [26.8, 30.6], faces: [30, 34], acts: ['turnDown', 'plump'], w: 0.7, room: 'The Suite', when: 'empty' },      // the bed's foot
       { at: [18.25, 37.25], faces: [16.5, 37.8], acts: ['tend'], w: 0.4, room: 'The Suite', when: 'empty' },                  // the stove
     ],
     serve: { machine: [63.7, 70.3], pickup: [63.7, 71.7, 2.7], menu: QUIET } },
@@ -242,7 +245,32 @@ export const CAST = [
       { at: [47.75, 57.75], faces: [45, 56], acts: ['plump', 'straighten'], w: 0.6, room: 'The Pool', when: 'empty' },      // the loungers
       { at: [92.0, 30.0], faces: [92, 36], acts: ['plump', 'dust'], w: 0.6, room: 'The Tea Room', when: 'empty' },        // the daybeds
     ],
-    serve: { from: 'saz' } },      // (everything it brings is Saz's: collected at the bar)
+    // (and for whoever comes down the stair first: a glass on the tray, in the open floor, clear of the ways to the desk and to both doors)
+    welcome: { from: 'The Stair', at: [26.8, 33.0], faces: [12.5, 28], item: 'glass of champagne', near: 12, hail: 32 },
+    serve: { from: 'saz', menu: { 'elderflower fizz': { ...BAR['elderflower fizz'], from: 'cosima' } } } },      // (everything it brings is Saz's, collected at the bar, but for the elderflower, which Cosima keeps at the desk)
+
+  // ---- DOLLY, of the Laundry, off the first landing of the stair down. Named for the washing dolly (the wooden posser
+  // that thumped the wash in a dolly tub), for the dolly peg (the old one-piece clothes peg, a row of which it wears),
+  // and for the way it says "hello". Low and wide as a basket of washing, starched white with a ticking stripe, a steel
+  // sole round its foot and a sad iron's walnut grip on its head; a linen apron with a pocket, white cotton gloves.
+  // Everything in the house comes through its door damp in the end: it knows what everybody spilled, and says so.
+  // It keeps to the laundry and the linen closet (never the stair: neither is on the way to anywhere).
+  { id: 'dolly', name: 'Dolly', role: 'the laundry', rest: 'sass', speed: 1.6, chirp: [67, 71, 74],
+    look: { shape: 'squat', scale: 0.92, hover: 3.35, colour: '#f3f1ec', colour2: '#7f9cbc', pattern: 'ticking', belly: LINEN, apron: '#d6c39c', apronTrim: '#7f9cbc', collar: '#ffffff', pegs: '#c49a62', sole: '#c4c8cc',
+      top: 'handle', topColour: '#5a3a26', capColour: '#b9bdc2', lashes: true, brows: -0.3, blush: 'rgba(255,150,150,.4)', eyeW: 32, eyeH: 30, eyeR: 13, gap: 46, eye: '#eef5ff', faceBg: '#141a22', ring: 0xbfe0ff,
+      glove: '#fbfaf6', tools: [[], ['flatiron', 'towels', 'basket', 'cloth']], tray: 'oak' },
+    room: 'The Laundry', roam: ['The Linen Closet'], brings: true, offers: 'warm towel',      // (a while in the room and it brings her a towel off the dryer, unasked)
+    home: [-32.8, 43.5], faces: [-32.8, 41.2], homeActs: ['fold', 'fold', 'stack', 'fold', 'rest'],      // the far side of the folding table, facing the door
+    posts: [
+      { at: [-35.85, 45.6], faces: [-35.85, 49], acts: ['load', 'fold'], w: 1.1 },                    // the dryer, and the washer beside it
+      { at: [-37.0, 38.6], faces: [-39.3, 38.6], acts: ['press'], secs: 18, w: 1.2 },                   // the ironing board (west wall)
+      { at: [-33.0, 45.7], faces: [-33.0, 49], acts: ['wipe'], w: 0.5 },                               // the sink
+      { at: [-28.9, 35.3], faces: [-26.5, 35.3], acts: ['shelve', 'stack'], w: 0.9, carry: 'carryBasket' },      // the towel shelves (east wall)
+      { at: [-23.5, 41.8], faces: [-23.5, 45], acts: ['shelve', 'straighten'], w: 0.8, room: 'The Linen Closet', carry: 'carryBasket' },      // the closet's shelves
+    ],
+    serve: { machine: [-35.85, 45.6], faces: [-35.85, 49], pickup: [-34.1, 41.2, 3.03], menu: {
+      'warm towel': { carried: 'towel', wear: 'A towel straight out of the dryer, round your shoulders. It is warmer than you are, and smells of nothing at all, which is the hardest smell to get.', make: 'fold', at: [-35.85, 47.5] },
+      'pressed robe': { carried: 'robe', wear: 'You put on the robe. It was pressed while you watched; the crease down each sleeve could cut bread.', make: 'press', at: [-38.6, 38.6] } } } },
 ];
 
 export const byId = id => CAST.find(c => c.id === id) ?? null;

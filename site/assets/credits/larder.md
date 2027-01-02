@@ -2,7 +2,7 @@
 
 ## Models (site/assets/models/)
 
-- `croissant`: single butter croissant (photoscan), copied from Anna's House (`~/projects/my_house/site/assets/models/croissant`). Used only as the croissant carried in the hand (f.help); the ones on show are built in larder_parts.js. Poly Haven, https://polyhaven.com/a/croissant. CC0.
+- `croissant`: single butter croissant (photoscan), copied from Anna's House (`my-house/site/assets/models/croissant`). Used only as the croissant carried in the hand (f.help); the ones on show are built in larder_parts.js. Poly Haven, https://polyhaven.com/a/croissant. CC0.
 
 ## Pictures (site/assets/art/)
 
@@ -36,3 +36,5 @@ Twelve record covers, each fetched from its Wikimedia Commons file page (a 500 o
 - `lp_elvis_presley`: *Elvis Presley* (RCA Victor LPM-1254), 1956; photograph William V. Robertson. https://commons.wikimedia.org/wiki/File:Elvis_Presley_-_Elvis_Presley_album_cover.jpg. PD-US-no-notice (lettering PD-textlogo).
 
 `klimt_poppy_field` is no longer hung in my rooms (the file stays in assets/art).
+
+The photographs on the long shelf and on the back bar (`assets/photos/p03`, `p08`, `p11`, `p12`) come from the photographs already on the walls of the house. They are not under a free licence.

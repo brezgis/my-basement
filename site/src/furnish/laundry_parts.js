@@ -3,11 +3,13 @@
 // own box/bev, so it is drawn with the room it stands in. One timber (honey oak), one metal (brass; the Sheila Maid's
 // ends are black cast iron, as they always were), one paint (a soft willow green taken from the wallpaper's leaves).
 import * as THREE from 'three';
+import { folded, heap, hung } from 'shared/kit/linen.js';
+import { band, slab } from 'shared/kit/band.js';
 
 export const M = {
   OAK: 'oak_light#c4a477',                                   // = the kit's HONEY: counters, shelves, the table, frames
   PAINT: 'c#c7d3b8', PAINT_D: 'c#a3b294', GROOVE: 'c#94a386',  // the dado and the cupboards: soft willow green
-  WHITE: 'c#f2eee5/0.5',                                    // the window's casing and bars, the cornice
+  WHITE: 'c#f2eee5/0.5',                                    // the cornice, the upstand's rail
   ENAMEL: 'c#efe9dc/0.28', BRASS: 'c#b08d4a/0.35/1', IRON: 'c#2a2622/0.6/0.4',
   GLASS: 'glass', TILE: 'tile_subway#ebe7de',
   LINEN: 'linen#efe9dc', LINEN2: 'linen#efe9dc', BLUE: 'linen#7a93ad', TICK: 'linen#efe9dc',
@@ -45,19 +47,27 @@ export function machine(K, fr, x, kind) {
   // the door: a brass ring and a domed glass
   K.put(fr, M.BRASS, K.geom.lathe([[R + 0.01, 0], [R + 0.17, 0], [R + 0.19, 0.04], [R + 0.15, 0.11], [R + 0.03, 0.11], [R - 0.01, 0.06]], { seg: 32 }), { ...ROUT, at: [x, 2.0, zc] });
   K.put(fr, M.GLASS, K.geom.lathe([[R + 0.02, 0.05], [R - 0.06, 0.12], [R * 0.6, 0.17], [0, 0.185]], { seg: 24 }), { ...ROUT, at: [x, 2.0, zc] });
-  K.put(fr, M.BRASS, K.geom.sweep([[x + R + 0.12, 2.13, zc - 0.25], [x + R + 0.2, 2.2, zc - 0.2], [x + R + 0.2, 2.2, zc + 0.2], [x + R + 0.12, 2.13, zc + 0.25]], 0.025, { seg: 6 }));     // the handle
+  K.put(fr, M.BRASS, K.geom.sweep([[x + R + 0.12, 2.13, zc - 0.25], [x + R + 0.2, 2.2, zc - 0.2], [x + R + 0.2, 2.2, zc + 0.2], [x + R + 0.12, 2.13, zc + 0.25]], 0.025, { seg: 6, bend: true }));     // the handle
   for (const dz of [-0.35, 0.35]) fr.box(M.BRASS, x - R - 0.24, x - R - 0.12, 2.0, 2.09, zc + dz - 0.08, zc + dz + 0.08);      // hinges
   fr.block(x - 1.1, x + 1.1, 0, 2.1, 0, 2.8);
   return { door: [x, 2.0, zc], r: R - 0.02, lamp: [x + (kind === 'dryer' ? 0.2 : -0.2), 2.07, 2.56] };
 }
 
-// ---- boards round a wall: a tongue-and-groove dado with a skirting and a cap rail --------------------------------
-// on a wall frame from x0 to x1 (x along the wall), to height top
-export function dado(fr, x0, x1, top = 3.45) {
-  fr.box(M.PAINT, x0, x1, 0.005, 0.1, 0.02, top);
-  for (let x = Math.ceil((x0 + 0.08) / 0.3) * 0.3; x < x1 - 0.08; x += 0.3) fr.box(M.GROOVE, x - 0.008, x + 0.008, 0.1, 0.106, 0.45, top - 0.02);
-  fr.bev(M.PAINT_D, x0, x1, 0.005, 0.15, 0.0, 0.42, 0.012, { grain: 'x' });
-  fr.bev(M.PAINT_D, x0, x1, 0.005, 0.17, top, top + 0.14, 0.02, { grain: 'x' });
+// ---- boards round a room: a tongue-and-groove dado with a skirting and a cap rail --------------------------------
+// one run round the walls, mitred at the corners (kit/band.js). fr: a frame that lies in the plan at the floor; path: the
+// walls' line, the room on its right; holes: the doorways, out to the outside of their casings
+export function dadoRound(K, fr, path, holes, { closed = false, top = 3.45 } = {}) {
+  const run = (mat, sec) => K.put(fr, mat, band(path, sec, { closed, holes }));
+  run(M.PAINT, slab(0.02, top + 0.02, 0.1));
+  run(M.PAINT_D, [[-0.02, 0], [0.15, 0], [0.15, 0.385], [0.138, 0.41], [0.118, 0.42], [-0.02, 0.42]]);
+  run(M.PAINT_D, [[-0.02, top], [0.148, top], [0.168, top + 0.022], [0.17, top + 0.1], [0.155, top + 0.132], [0.13, top + 0.14], [-0.02, top + 0.14]]);
+  const cuts = [];      // (the grooves between the boards)
+  path.forEach((a, i) => {
+    if (i === path.length - 1 && !closed) return;
+    const b = path[(i + 1) % path.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(L / 0.3), at = s => [a[0] + (b[0] - a[0]) * s / L, a[1] + (b[1] - a[1]) * s / L];
+    for (let k = 1; k < n; k++) { const m = at(k * L / n); if (!holes.some(h => m[0] > h[0] - 0.05 && m[0] < h[1] + 0.05 && m[1] > h[2] - 0.05 && m[1] < h[3] + 0.05)) cuts.push(band([at(k * L / n - 0.008), at(k * L / n + 0.008)], slab(0.43, top - 0.005, 0.1055, -0.09))); }
+  });
+  K.put(fr, M.GROOVE, K.geom.merge(cuts));
 }
 
 // ---- wicker -------------------------------------------------------------------------------------------------------
@@ -67,8 +77,8 @@ export function basket(K, fr, x, y, z, w, d, h, fill = null, o = {}) {
   const a = w / 2, b = d / 2, k = o.taper ?? 0.9, t = 0.04;
   const rows = [{ a: a * k - 0.04, b: b * k - 0.04, z: 0 }, { a: a * k, b: b * k, z: 0.03 }, { a, b, z: h }, { a: a + 0.02, b: b + 0.02, z: h + 0.03 }, { a: a - t, b: b - t, z: h + 0.04 }, { a: a * k - t, b: b * k - t, z: 0.06 }, { a: 0.001, b: 0.001, z: 0.06 }];
   K.put(fr, M.WICKER, K.geom.loft(rows, { seg: 14, e: 4 }), { at: [x, y, z], rz: o.turn ?? 0 });
-  if (fill) fr.sub(x, y, z, 0).cushion(fill, -a + 0.08, a - 0.08, -b + 0.08, b - 0.08, h - 0.22, h - 0.02 + (o.heap ?? 0.06), 0.06, { crown: 0.05, bulge: 0.02 });
-  if (o.handles !== false) for (const s of [-1, 1]) K.put(fr, M.CORD, K.geom.sweep([[s * (a + 0.01), -0.12, h - 0.12], [s * (a + 0.06), 0, h - 0.04], [s * (a + 0.01), 0.12, h - 0.12]], 0.018, { seg: 5 }), { at: [x, y, z], rz: o.turn ?? 0 });
+  if (fill) K.put(fr, fill, heap(a - 0.05, b - 0.05, 0.16 + (o.heap ?? 0.04), { seed: x * 13 + z * 7 + y, lite: !o.fine }), { at: [x, y, z + h - 0.08], rz: o.turn ?? 0 });
+  if (o.handles !== false) for (const s of [-1, 1]) K.put(fr, M.CORD, K.geom.sweep([[s * (a + 0.01), -0.12, h - 0.12], [s * (a + 0.06), 0, h - 0.04], [s * (a + 0.01), 0.12, h - 0.12]], 0.018, { seg: 6, bend: true }), { at: [x, y, z], rz: o.turn ?? 0 });
 }
 // a tall round lidded hamper
 export function hamper(K, fr, x, y, r = 0.7, h = 2.0) {
@@ -87,7 +97,7 @@ export function jar(K, fr, x, y, z, h, r, fill, level = 0.75) {
 // a stoneware jug
 export function jug(K, fr, x, y, z, h = 0.75, mat = M.CERAM) {
   K.put(fr, mat, K.geom.lathe([[0, 0], [0.2, 0], [0.26, h * 0.35], [0.22, h * 0.75], [0.17, h * 0.9], [0.2, h], [0.17, h], [0.14, h * 0.9], [0, h * 0.85]], { seg: 16 }), { at: [x, y, z] });
-  K.put(fr, mat, K.geom.sweep([[0.2, 0, z + h * 0.82], [0.36, 0, z + h * 0.7], [0.33, 0, z + h * 0.35], [0.24, 0, z + h * 0.25]], 0.03, { seg: 5 }), { at: [x, y, 0] });
+  K.put(fr, mat, K.geom.sweep([[0.2, 0, z + h * 0.82], [0.36, 0, z + h * 0.7], [0.33, 0, z + h * 0.35], [0.24, 0, z + h * 0.25]], 0.03, { seg: 6, bend: true }), { at: [x, y, 0] });
 }
 
 // ---- shelves -------------------------------------------------------------------------------------------------------
@@ -109,11 +119,11 @@ export function pegRail(K, fr, x0, x1, z, pegs) {
 }
 // a linen apron hung by its neck strap from a peg at (x, z): a bib, a full skirt, a pocket, the ties hanging
 export function apron(K, fr, x, z, mat) {
-  const top = z - 0.5, out = [[-0.32, top], [0.32, top], [0.36, top - 0.75], [0.78, top - 0.85], [0.72, top - 2.55], [-0.72, top - 2.55], [-0.78, top - 0.85], [-0.36, top - 0.75]];
-  K.put(fr, mat, K.geom.extrude(out.map(([a, b]) => [x + a, b]), 0.14, 0.17));
-  K.put(fr, mat, K.geom.extrude([[-0.25, top - 1.45], [0.25, top - 1.45], [0.25, top - 1.95], [-0.25, top - 1.95]].map(([a, b]) => [x + 0.1 + a, b]), 0.17, 0.185));      // the pocket
-  K.put(fr, mat, K.geom.sweep([[x - 0.3, 0.155, top], [x - 0.12, 0.2, z + 0.02], [x, 0.26, z + 0.06], [x + 0.12, 0.2, z + 0.02], [x + 0.3, 0.155, top]], 0.018, { seg: 4 }));
-  for (const s of [-1, 1]) K.put(fr, mat, K.geom.sweep([[x + s * 0.76, 0.16, top - 0.9], [x + s * 0.7, 0.2, top - 1.5], [x + s * 0.74, 0.19, top - 2.1]], 0.02, { seg: 4 }));
+  const top = z - 0.5, y = 0.2;
+  K.put(fr, mat, hung([[top, -0.32, 0.32], [top - 0.68, -0.35, 0.35], [top - 0.78, -0.5, 0.5], [top - 0.95, -0.7, 0.7], [top - 2.35, -0.68, 0.68]], { folds: 3, deep: 0.03, lift: 0, nv: 16, seed: 2 }), { at: [x, y, 0] });
+  K.put(fr, mat, hung([[top - 1.2, -0.24, 0.24], [top - 1.68, -0.23, 0.23]], { folds: 1, deep: 0.006, lift: 0.085, nu: 4, nv: 3 }), { at: [x, y, 0] });      // the pocket
+  K.put(fr, mat, K.geom.sweep([[-0.3, y + 0.02, top - 0.03], [-0.23, y + 0.02, top + 0.16], [-0.1, y + 0.03, z - 0.02], [-0.035, y + 0.035, z + 0.05], [0.035, y + 0.035, z + 0.05], [0.1, y + 0.03, z - 0.02], [0.23, y + 0.02, top + 0.16], [0.3, y + 0.02, top - 0.03]].map(([a, b, c]) => [x + a, b, c]), 0.014, { seg: 5 }));
+  for (const s of [-1, 1]) K.put(fr, mat, K.geom.sweep([[x + s * 0.68, y + 0.03, top - 0.95], [x + s * 0.71, y + 0.06, top - 1.15], [x + s * 0.7, y + 0.06, top - 1.6], [x + s * 0.73, y + 0.05, top - 2.0]], 0.014, { seg: 5 }));
 }
 // a string bag on a peg, lemons in it
 export function stringBag(K, fr, x, z) {
@@ -125,7 +135,7 @@ export function stringBag(K, fr, x, z) {
 }
 // an oak washboard hung by its top
 export function washboard(K, fr, x, z) {
-  const w = 1.05, h = 2.1, top = z - 0.12;
+  const w = 1.0, h = 1.82, top = z - 0.1;
   for (const s of [-1, 1]) fr.bev(M.OAK, x + s * w / 2 - 0.05, x + s * w / 2 + 0.05, 0.05, 0.13, top - h, top, 0.01, { grain: 'z' });
   fr.bev(M.OAK, x - w / 2 + 0.05, x + w / 2 - 0.05, 0.06, 0.12, top - 0.42, top, 0.01, { grain: 'x' });
   fr.bev(M.OAK, x - w / 2 + 0.05, x + w / 2 - 0.05, 0.06, 0.12, top - h + 0.25, top - h + 0.4, 0.01, { grain: 'x' });
@@ -145,11 +155,11 @@ export function ironingBoard(K, fr, y, len = 4.2, top = 2.95) {
   legs.push(K.geom.sweep([[-1.25, y - 0.38, 0.03], [-1.25, y + 0.38, 0.03]], 0.035, { seg: 6 }), K.geom.sweep([[0.95, y - 0.38, 0.03], [0.95, y + 0.38, 0.03]], 0.035, { seg: 6 }));
   K.put(fr, M.OAK, K.geom.merge(legs));
   // a pillowcase half pressed, and the iron on its heel
-  fr.cushion(M.LINEN, -0.6, 0.6, y - 0.42, y + 0.36, top - 0.01, top + 0.025, 0.01, { crown: 0.003 });
+  K.put(fr, M.LINEN, K.geom.sheet((u, v) => { const X = -0.55 + 1.15 * u, Y = -0.42 + 1.12 * v, over = Math.max(0, Y - wd - 0.03); return [X, y + Math.min(Y, wd + 0.03) + Math.min(0.03, over * 0.3) + 0.02 * Math.min(1, over * 5) * Math.sin(u * 11), top + 0.028 - Math.max(0, over - 0.02) + 0.006 * Math.sin(u * 7 + v * 5)]; }, 10, 12, { thick: 0.014 }));
   const ix = -1.4, iy = y, s2 = new THREE.Shape(); s2.moveTo(-0.32, -0.19); s2.lineTo(0.12, -0.19); s2.quadraticCurveTo(0.4, -0.08, 0.46, 0); s2.quadraticCurveTo(0.4, 0.08, 0.12, 0.19); s2.lineTo(-0.32, 0.19); s2.lineTo(-0.32, -0.19);
   const sole = new THREE.ExtrudeGeometry(s2, { depth: 0.05, bevelEnabled: false, curveSegments: 6 }); K.put(fr, 'c#bdb8ae/0.3/1', sole.index ? sole.toNonIndexed() : sole, { at: [ix, iy, top + 0.01], rz: Math.PI });
   const body = new THREE.ExtrudeGeometry(s2, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 2, curveSegments: 6 }); body.scale(0.88, 0.85, 1); K.put(fr, M.CREAM, body.index ? body.toNonIndexed() : body, { at: [ix - 0.02, iy, top + 0.06], rz: Math.PI });
-  K.put(fr, M.OAK, K.geom.sweep([[ix + 0.2, iy, top + 0.22], [ix + 0.18, iy, top + 0.42], [ix - 0.15, iy, top + 0.42], [ix - 0.25, iy, top + 0.24]], 0.04, { seg: 6 }));
+  K.put(fr, M.OAK, K.geom.sweep([[ix + 0.2, iy, top + 0.22], [ix + 0.18, iy, top + 0.42], [ix - 0.15, iy, top + 0.42], [ix - 0.25, iy, top + 0.24]], 0.04, { seg: 6, bend: true }));
   fr.block(-half, half, y - wd, y + wd, 0, top);
 }
 
@@ -207,35 +217,10 @@ export function radio(K, fr, x, y, z) {
   for (const s of [-1, 1]) K.put(fr, 'c#5a3f2a/0.4', K.geom.lathe([[0, 0], [0.06, 0], [0.06, 0.05], [0, 0.06]], { seg: 10 }), { ...ROUT, at: [x + s * 0.38, y + d / 2, z + 0.11] });
 }
 
-// ---- the window over the sink: a painted casing, an oak sill, the bars, the blind's rail and cord ----------------------
-// on the wall frame, its middle at x: opening ow by oh with its sill at z0 (the view itself is laundry_fx.js's)
-export function windowFrame(K, fr, x, z0, ow, oh, blindAt) {
-  const c = 0.26, p = 0.08, z1 = z0 + oh;
-  fr.bev(M.WHITE, x - ow / 2 - c, x - ow / 2, 0.0, p, z0 - 0.1, z1 + 0.02, 0.01, { grain: 'z' });
-  fr.bev(M.WHITE, x + ow / 2, x + ow / 2 + c, 0.0, p, z0 - 0.1, z1 + 0.02, 0.01, { grain: 'z' });
-  fr.bev(M.WHITE, x - ow / 2 - c - 0.02, x + ow / 2 + c + 0.02, 0.0, p, z1, z1 + 0.26, 0.01, { grain: 'x' });
-  fr.bev(M.WHITE, x - ow / 2 - c - 0.07, x + ow / 2 + c + 0.07, 0.0, p + 0.06, z1 + 0.26, z1 + 0.34, 0.012, { grain: 'x' });
-  fr.bev(M.OAK, x - ow / 2 - c - 0.06, x + ow / 2 + c + 0.06, 0.0, 0.1, z0 - 0.1, z0, 0.012, { grain: 'x' });      // the sill (shallow: the tap stands just in front of it)
-  fr.bev(M.WHITE, x - ow / 2 - c, x + ow / 2 + c, 0.0, 0.06, z0 - 0.32, z0 - 0.1, 0.008, { grain: 'x' });         // the apron under it
-  // the bars: a mullion and a transom below the blind; the frame's own inner edge
-  const bar = [[x - 0.03, x + 0.03, z0, blindAt], [x - ow / 2, x + ow / 2, z0 + (blindAt - z0) * 0.48 - 0.03, z0 + (blindAt - z0) * 0.48 + 0.03]];
-  for (const [a0, a1, b0, b1] of bar) fr.box(M.WHITE, a0, a1, 0.0, 0.05, b0, b1);
-  for (const [a0, a1, b0, b1] of [[x - ow / 2, x - ow / 2 + 0.07, z0, z1], [x + ow / 2 - 0.07, x + ow / 2, z0, z1], [x - ow / 2, x + ow / 2, z0, z0 + 0.07]]) fr.box(M.WHITE, a0, a1, 0.0, 0.06, b0, b1);
-  // the blind's bottom rail and its cord and ring
-  K.put(fr, M.OAK, K.geom.sweep([[x - ow / 2 + 0.06, 0.07, blindAt], [x + ow / 2 - 0.06, 0.07, blindAt]], 0.025, { seg: 6, caps: true }));
-  K.put(fr, M.CORD, K.geom.sweep([[x + ow / 2 - 0.25, 0.08, blindAt], [x + ow / 2 - 0.25, 0.09, blindAt - 0.75]], 0.008, { seg: 3 }));
-  K.put(fr, M.BRASS, K.geom.sweep(Array.from({ length: 11 }, (_, i) => { const a = i / 10 * TAU; return [x + ow / 2 - 0.25 + Math.sin(a) * 0.06, 0.09, blindAt - 0.81 + Math.cos(a) * 0.06]; }), 0.01, { seg: 4 }));
-}
-
 // ---- a laylight: an oak coffer hung under the boards, glazing bars across it (the glass is laundry_fx.js's) ------------
 // in a plan frame (q 0) at its middle: w by d, the ceiling at ceil; returns the panes [[x0, x1, y0, y1]] and the glass's height
 // Sweep an inset-and-height profile around a rectangular opening with shared mitre coordinates.
-export function miteredTrim(K, fr, mat, x0, x1, y0, y1, profile) {
-  const ring = d => [[x0 + d, y0 + d], [x1 - d, y0 + d], [x1 - d, y1 - d], [x0 + d, y1 - d]];
-  const rings = profile.map(([d, z]) => ring(d).map(([x, y]) => [x, y, z]));
-  const sides = Array.from({ length: 4 }, (_, i) => K.geom.grid(rings.map(r => [r[i], r[(i + 1) % 4]]), { flip: true }));
-  K.put(fr, mat, K.geom.merge(sides));
-}
+export function miteredTrim(K, fr, mat, x0, x1, y0, y1, profile) { K.put(fr, mat, band([[x0, y0], [x0, y1], [x1, y1], [x1, y0]], profile, { closed: true })); }
 
 export function laylightFrame(K, fr, w, d, ceil, nx = 3, ny = 2) {
   const dep = 0.42, b = 0.3, bar = 0.065, hw = w / 2, hd = d / 2, zg = ceil - 0.16;
@@ -296,7 +281,7 @@ export function stack(K, fr, x, y, z, n, mats, o = {}) {
   let h = z, s = Math.round(Math.abs(x * 97 + y * 31 + z * 13)) + 7; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   for (let i = 0; i < n; i++) {
     const tt = t * (0.88 + rnd() * 0.24), dx = (rnd() - 0.5) * 0.06, dy = (rnd() - 0.5) * 0.05;
-    K.put(fr, mats[i % mats.length], K.geom.bev(-w / 2, w / 2, -d / 2, d / 2, 0, tt, Math.min(tt * 0.42, 0.06)), { rz: (rnd() - 0.5) * 0.05, at: [x + dx, y + dy, h] });
+    K.put(fr, mats[i % mats.length], folded(w, d, tt, { plies: o.fine ? 3 : tt > 0.12 ? 2 : 1, lite: !o.fine, seed: i * 7 + x * 3 + z }), { rz: (rnd() - 0.5) * 0.05, at: [x + dx, y + dy, h] });
     h += tt - 0.004;
   }
   return h;

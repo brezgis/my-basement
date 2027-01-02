@@ -10,8 +10,8 @@
 // shelves on the end wall; one print (Hiroshige). Brass rails down the steps. Over the water: ripples, the lanterns
 // broken up in them, steam (pool_chapel_fx.js).
 //
-// THE CHAPEL, in the hand of the chapel in Anna's garden (~/projects/my_house/site/src/garden/chapel.js) and the one
-// on Vesper Street (~/projects/town_walk/site/src/chapel.js): the same glass, the same stone table with candles and a
+// THE CHAPEL, in the hand of the chapel in Anna's garden (house/src/garden/chapel.js) and the one
+// on Vesper Street (town/src/chapel.js): the same glass, the same stone table with candles and a
 // bowl of water, the same lectern open at the end of the Origin of Species, MORE IS DIFFERENT over the door and
 // Piaget's sentence cut in the table. It is inside the rock, so there are no windows: the glass is set in round-headed
 // niches in the walls and lit from behind, as light boxes (the drawing is Vesper Street's, copied into
@@ -34,9 +34,14 @@
 //   The Chapel   X 70.0, Y 106.0, facing west (the table)               the sacristan: trims the candles, lights the incense;
 //                                                                       stands still and says nothing unless spoken to
 //   Things to serve from: the tray of water (The Pool, the robes' bench, west wall), the towel shelves (The Pool, east wall).
+import { bathingWater } from 'shared/water.js';
+import { makeSteam } from 'shared/steam.js';
+import { band, slab as section } from 'shared/kit/band.js';
 import { MAT, leaves, pot, palm, fern, pillar, taper, candleCluster, lounger, drumTable, carafeTray, robes, towelShelves, lantern, stoneBench, poolRail, archOutline, zafu, plankBench, lectern, roll } from './pool_chapel_parts.js';
-import { flames, poolWater, steam, wash, glassBoxes, oculus, bowl } from './pool_chapel_fx.js';
+import { flames, wash, glassBoxes, oculus, bowl } from './pool_chapel_fx.js';
 import * as THREE from 'three';
+import { vessel } from 'shared/kit/vessels.js';
+import { branch, leavesOn } from 'shared/kit/branch.js';
 import { layFrieze, layLife, layRound, layPanel } from './monogram.js';
 
 export default function (f) {
@@ -100,25 +105,14 @@ export default function (f) {
     const BX0 = BASIN.X0, BX1 = BASIN.X1, BY0 = BASIN.Y0, BY1 = BASIN.Y1;
     const fl = (X, Y, q) => f.fr(X, Y, F, q), WL = 43.3, WR = 76.7, WL2 = 43.75, WR2 = 76.25, YN = 84.5;
     const DADO = 'tile_subway#a9c6b6', CAP = 'tile_subway#3f6e69', FRIEZE = 'tile_subway#5e8f86', BORDER = 'tile_hex#2f6a63', TILEB = 'tile_subway#cfd9cf';
-    // the dado: celadon to 3.3 ft, a deep sea-green cap rail on it; the openings and the chapel's doors left clear
-    const dado = (axis, c, out, a0, a1, holes) => {
-      const t = out * 0.06, k = out * 0.1;
-      if (axis === 'Y') { for (const [s0, s1, h0, h1] of around(a0, a1, F + 0.02, F + 3.3, holes)) f.box(DADO, Math.min(c, c + t), Math.max(c, c + t), s0, s1, h0, h1); for (const [s0, s1] of around(a0, a1, F + 3.3, F + 3.42, holes).map(r => [r[0], r[1]])) f.box(CAP, Math.min(c, c + k), Math.max(c, c + k), s0, s1, F + 3.3, F + 3.42); }
-      else { for (const [s0, s1, h0, h1] of around(a0, a1, F + 0.02, F + 3.3, holes)) f.box(DADO, s0, s1, Math.min(c, c + t), Math.max(c, c + t), h0, h1); for (const [s0, s1] of around(a0, a1, F + 3.3, F + 3.42, holes).map(r => [r[0], r[1]])) f.box(CAP, s0, s1, Math.min(c, c + k), Math.max(c, c + k), F + 3.3, F + 3.42); }
-    };
-    const OPEN = [[61.15, 66.45, F - 1, F + 8.5]];
-    dado('Y', WL + 0.02, 1, 46.4, 72.5, OPEN); dado('Y', WR - 0.02, -1, 46.4, 72.5, OPEN);
-    const bayY = 28 + Math.sqrt(24 ** 2 - 4.45 ** 2) + 0.75;
-    dado('X', bayY, 1, 55.55, 64.45, [[56.66, 63.34, F - 1, F + 10]]);
-    // The hall narrows here. Cover each short return as well as its long face.
-    dado('X', 72.5, -1, WL, WL2 + 0.02, []);
-    dado('X', 72.5, -1, WR2 - 0.02, WR, []);
-    dado('Y', WL2 + 0.02, 1, 72.5, YN - 0.05, []); dado('Y', WR2 - 0.02, -1, 72.5, YN - 0.05, []);
-    dado('X', YN - 0.02, -1, WL2 + 0.08, WR2 - 0.08, [[57.4, 62.6, F - 1, F + 9.0]]);
-    // the frieze high in the tall part
-    const FZ = F + 13.4;
-    f.box(FRIEZE, WL2 + 0.02, WL2 + 0.08, 74.05, YN - 0.05, FZ, FZ + 0.6); f.box(FRIEZE, WR2 - 0.08, WR2 - 0.02, 74.05, YN - 0.05, FZ, FZ + 0.6);
-    f.box(FRIEZE, WL2 + 0.08, WR2 - 0.08, YN - 0.08, YN - 0.02, FZ, FZ + 0.6);
+    // The dado: celadon to 3.3 ft, a deep sea-green cap rail on it, and the frieze high in the tall part. Each is one band
+    // that goes round the walls and turns their corners (kit/band.js), broken only by the openings and the chapel's doors.
+    const PLAN = f.fr(0, 0, 0, 0), HOLES = [[40, 80, 61.15, 66.45, F - 1, F + 8.5], [57.4, 62.6, 80, 90, F - 1, F + 9], [56.66, 63.34, 50, 54, F - 1, F + 10]];
+    const walls = [[WL + 0.02, 46.4], [WL + 0.02, 72.5], [WL2 + 0.02, 72.5], [WL2 + 0.02, YN - 0.02], [WR2 - 0.02, YN - 0.02], [WR2 - 0.02, 72.5], [WR - 0.02, 72.5], [WR - 0.02, 46.4]];
+    // (the strips either side of the courtyard's doors: they meet the round wall's own band on the line through its centre)
+    const bayY = 28 + Math.sqrt(24 ** 2 - 4.45 ** 2) + 0.75, k = 4.45 / Math.sqrt(24 ** 2 - 4.45 ** 2), bx = (bayY - 28) * k, bay = [[60 + bx, bayY], [60 - bx, bayY]], ends = [[k, 1], [-k, 1]];
+    for (const [mat, sec] of [[DADO, section(F + 0.02, F + 3.3, 0.06)], [CAP, section(F + 3.3, F + 3.42, 0.1)]]) { K.put(PLAN, mat, band(walls, sec, { holes: HOLES })); K.put(PLAN, mat, band(bay, sec, { holes: HOLES, ends })); }
+    K.put(PLAN, FRIEZE, band([[WL2 + 0.02, 74.05], ...walls.slice(3, 5), [WR2 - 0.02, 74.05]], section(F + 13.4, F + 14, 0.06)));
     // a mosaic border round the water, just proud of the floor
     for (const [x0, x1, y0, y1] of [[BX0 - 1.1, BX1 + 1.1, BY0 - 1.1, BY0 - 0.5], [BX0 - 1.1, BX1 + 1.1, BY1 + 0.5, BY1 + 1.1], [BX0 - 1.1, BX0 - 0.5, BY0 - 0.5, BY1 + 0.5], [BX1 + 0.5, BX1 + 1.1, BY0 - 0.5, BY1 + 0.5]]) f.box(BORDER, x0, x1, y0, y1, F - 0.05, F + 0.014);
 
@@ -157,31 +151,38 @@ export default function (f) {
       for (const [a, b] of [[x0 - 0.04, x0 + 0.1], [x1 - 0.1, x1 + 0.04]]) fr.box(CAP, a, b, 0.1, 1.15, 1.35, 1.43);
       fr.box('soilbed', x0 + 0.1, x1 - 0.1, 0.1, 1.15, 1.35, 1.38);
       fr.block(x0, x1, 0, 1.31, 0, 1.6);
-      const m = (id, x, sc, turn) => f.model(id, fr, x, 0.62, 1.37, 0, { scale: sc, turn });
-      m('fern_clump_b', x0 + 1.0, 0.95, 0.3); m('fern_clump_c', x1 - 1.0, 0.95, 2.0); m('mossy_rock_03', (x0 + x1) / 2 - 0.9, 0.13, 0.7); m('st_river_stone', (x0 + x1) / 2 + 1.1, 1.2, 0.4);
-      palm(K, L, fr, palmX, 0.62, 1.37, 1.1, Math.round(palmX * 10));
+      const m = (id, x, sc, turn, y = 0.62) => f.model(id, fr, x, y, 1.37, 0, { scale: sc, turn });
+      m('fern_clump_b', x0 + 0.95, 0.72, 0.3, 0.72); m('fern_clump_c', x1 - 0.95, 0.72, 2.0, 0.72); m('mossy_rock_03', (x0 + x1) / 2 - 0.9, 0.13, 0.7); m('st_river_stone', (x0 + x1) / 2 + 1.1, 1.2, 0.4);
+      palm(K, L, fr, palmX, 0.62, 1.37, 1.15, Math.round(palmX * -10), { back: 0.44 });
       poolWash.push([...fr.map(x0 + 0.1, 1.32), ...fr.map(x1 - 0.1, 1.32), F, 1.3, 1.1, 1.3]);
     };
     // (frames on the wall at the middle of the tall part, Y 79.25: x is 79.25 - Y on the west, Y - 79.25 on the east)
     const tW = wW(79.25, WL2), tE = wE(79.25, WR2);
     bench(tW, 0.25, 5.0);  planter(tW, -5.0, -0.3, -2.6);            // west: the bench Y 74.25..79, the planter Y 79.55..84.25
     planter(tE, -5.0, -0.25, -2.4); bench(tE, 0.3, 5.0, { c1: 'linen#3f5a44', c2: 'linen#ddd2bb' });      // east: the planter to the south, the bench by the north wall
-    // (A Roman mosaic of a boat on the Nile hung here, and a Hiroshige over the west lounger. Anna: they go against the
+    // (A Roman mosaic of a boat on the Nile hung here, and a Hiroshige over the west lounger. Both went against the
     // room. The walls carry the house's A instead, in the frieze: monogram.js, laid in setup below.)
-    // the north wall, either side of the chapel's doors: lit shelves above head height with jars, a fern in a vase, rolled towels
-    for (const [x0, x1] of [[46.4, 55.4], [64.6, 73.6]]) {
-      const zs = F + 6.3, sh2 = 'tile_hex#e7e1d3';
-      f.box(sh2, x0, x1, YN - 0.62, YN - 0.03, zs - 0.14, zs);
-      f.box('e#ffb060/1.8', x0 + 0.2, x1 - 0.2, YN - 0.58, YN - 0.54, zs - 0.18, zs - 0.15);
+    // the north wall, either side of the chapel's doors: a lit shelf above head height on each, and five things in all, with
+    // room round them. West: an olive branch in a tall dark vase, and a wide dish. East: a white moon jar, a slim bottle
+    // beside it, and a plant that hangs down over the edge. (The two shelves were twins, each with six small pots and rolls.)
+    for (const [x0, x1, west] of [[46.4, 55.4, 1], [64.6, 73.6, 0]]) {
+      const zs = F + 6.3, D2 = 1.02;
+      const s2 = f.fr(x1, YN - 0.03, zs, 2);      // x runs from the east end to the west, y out from the wall
+      s2.bev('tile_hex#e7e1d3', 0, x1 - x0, 0, D2, -0.14, 0, 0.02);
+      f.box('e#ffb060/1.8', x0 + 0.2, x1 - 0.2, YN - 0.16, YN - 0.12, zs - 0.18, zs - 0.145);
       poolWash.push([x1 - 0.1, YN - 0.035, x0 + 0.1, YN - 0.035, zs, 2.4, 0, 0.9], [x1 - 0.1, YN - 0.035, x0 + 0.1, YN - 0.035, zs - 0.18, -2.6, 0, 0.6]);
-      const s2 = f.fr(x0, YN - 0.33, zs, 0);
-      // Build the wall shelf as one room furnishing. Each fern grows from its pot's soil.
-      s2.lathe(MAT.CLAY, 1, 0, [[0,0],[0.18,0],[0.27,0.19],[0.24,0.45],[0.13,0.56],[0.14,0.61],[0.11,0.61],[0.1,0.49]], { seg: 20 });
-      for (const [x,r,h,glaze] of [[2.25,0.23,0.42,MAT.GLAZE],[4.5,0.27,0.68,MAT.GLAZE2]]) {
-        const soil = pot(K,s2,x,0,r,h,glaze);
-        fern(K,L,s2,x,0,soil,0.32,h*100);
+      const y = 0.52;
+      if (west) {
+        K.put(s2, 'c#34504c/0.35', vessel('olive', 1.45), { at: [7.3, y, 0] });
+        const b = branch({ long: 3.1, r: 0.036, forks: 5, seed: 12, rise: -0.55, wander: 0.2, flat: 0.25 }), up = { rx: 0, ry: -1.02, rz: Math.PI + 0.06, at: [7.34, y, 1.3] };
+        K.put(s2, 'c#5f4f3c/0.9', b.wood, up);
+        K.put(s2, 'c#75855a/0.6', leavesOn(b.along, L1 => K.leafGeo(L1, L1 * 0.17, () => 0.5, 0.25), { size: 0.36, every: 0.16, from: 0.3, hang: 0.25, seed: 8 }), up);
+        K.put(s2, 'c#9db3a6/0.3', vessel('dish', 0.25), { at: [2.9, y, 0] });
+      } else {
+        K.put(s2, 'c#efece2/0.3', vessel('moon', 0.92), { at: [1.55, y, 0] });
+        K.put(s2, 'c#a9603f/0.45', vessel('bud', 1.3), { at: [2.75, y - 0.05, 0] });
+        K.pottedPlant(s2, 7.1, y, 0, 'trailing', { size: 0.95, pot: 'c#55706a/0.4', wall: true, block: false });
       }
-      for (let k = 0; k < 5; k++) roll(K, s2, [MAT.TERRY, MAT.TERRY2, MAT.TERRY3, MAT.TERRY, MAT.TERRY4][k], 6.4 + (k % 3) * 0.32 + (k > 2 ? 0.16 : 0), 0, 0.16 + (k > 2 ? 0.28 : 0), 0.15, 0.5, { rz: Math.PI / 2 });
     }
     // light: up the tiles from the foot of the low walls; down the tiles of the tall part from a cove under its ceiling
     poolWash.push([WL + 0.08, 72.4, WL + 0.08, 66.7, F, 4, 1.2, 0.7], [WL + 0.08, 60.9, WL + 0.08, 53.1, F, 4, 1.2, 0.7], [WR - 0.08, 53.1, WR - 0.08, 60.9, F, 4, 1.2, 0.7], [WR - 0.08, 66.7, WR - 0.08, 72.4, F, 4, 1.2, 0.7]);
@@ -203,7 +204,7 @@ export default function (f) {
   const OCULUS = { X: CH.cx, Y: CH.Y0 + 13.5, r: 3 }, MEADOW = 30;
   const panes = [], DX = -15, DY = -10, cfr = (X, Y, h, q) => f.fr(X + DX, Y + DY, h, q), sh = ([X, Y]) => [X + DX, Y + DY];
   {
-    const ROCK = 'slate#8a7a68', top = CH.ceil - 0.06;
+    const ROCK = 'slate#dccbb2', top = CH.ceil - 0.06;
     flat('limestone#5a5248', [[61.2, 96.2], [88.8, 96.2], [88.8, 122.8], [61.2, 122.8]].map(sh), CH.ceil - 0.04, false, [circ(OCULUS.X, OCULUS.Y, OCULUS.r, 28)]);      // (the hole cut as the shell cuts its own: 28 sides, the shaft's radius)
     // a bronze collar where the rock meets the shaft: a flange on the ceiling round the opening and a sleeve a foot up
     // the throat, so that the junction is a made thing
@@ -218,7 +219,7 @@ export default function (f) {
       const ccw = P => { let A = 0; for (let i = 0; i < P.length; i++) { const [x0, y0] = P[i], [x1, y1] = P[(i + 1) % P.length]; A += x0 * y1 - x1 * y0; } return A > 0 ? P : P.slice().reverse(); };
       const sh = new THREE.Shape(ccw(outer).map(([u, v]) => new THREE.Vector2(u, v)));
       for (const h of holes) sh.holes.push(new THREE.Path(ccw(h).reverse().map(([u, v]) => new THREE.Vector2(u, v))));
-      const g = new THREE.ExtrudeGeometry(sh, { depth: thick, bevelEnabled: false, curveSegments: 2 }).toNonIndexed(), P = g.attributes.position, n = P.count;
+      const g = new THREE.ExtrudeGeometry(sh, { depth: thick, bevelEnabled: false, curveSegments: 2 }), P = g.attributes.position, n = P.count;
       const B = (u, e, v) => { const [X, Y] = map(u, e); return [X, v, -Y]; }, o0 = B(0, 0, 0), da = B(1, 0, 0).map((c, i) => c - o0[i]), de = B(0, 1, 0).map((c, i) => c - o0[i]), dh = [0, 1, 0];
       const det = da[0] * (de[1] * dh[2] - de[2] * dh[1]) - da[1] * (de[0] * dh[2] - de[2] * dh[0]) + da[2] * (de[0] * dh[1] - de[1] * dh[0]);
       const src = [], uv = [];
@@ -253,8 +254,8 @@ export default function (f) {
     // the glass, 0.12 out from the wall at the back of each opening; a candle on each lancet's sill
     const E = 0.12, pane = (id, kind, map, a, zc, w, ht, back) => { const [X, Y] = map(a, E), [X1, Y1] = map(a + 1, E), [Xs, Ys] = map(a, 1); const sx = X1 - X, sy = Y1 - Y, nx = Xs - X, ny = Ys - Y; const right = (nx * sy - ny * sx) > 0 ? [sx, sy] : [-sx, -sy];
       panes.push({ id, kind, X, Y, h: zc, w, ht, ux: right[0], uy: right[1], back }); };
-    WEST.forEach((l, i) => { pane(west[i], 'lancet', mW, l.a, l.zc, LW, LHt, T1 - E); const [X, Y] = mW(l.a, 0.6); pillar(K, f.fr(X, Y, l.sill, 0), 0, 0, 0.01, 0.4 + (i % 3 === 1 ? 0.2 : 0), 0.12, chapelFlames); });
-    EAST.forEach((l, i) => { pane(east[i], 'lancet', mE, l.a, l.zc, LW, LHt, T1 - E); const [X, Y] = mE(l.a, 0.6); pillar(K, f.fr(X, Y, l.sill, 0), 0, 0, 0.01, 0.4 + (i % 3 === 1 ? 0.2 : 0), 0.12, chapelFlames); });
+    WEST.forEach((l, i) => { pane(west[i], 'lancet', mW, l.a, l.zc, LW, LHt, T1 - E); const [X, Y] = mW(l.a, 0.6); pillar(K, f.fr(X, Y, l.sill, 0), 0, 0, 0.01, 0.4 + (i % 3 === 1 ? 0.2 : 0), 0.12, chapelFlames, { r0: 1.3, halo: 0.5 }); });
+    EAST.forEach((l, i) => { pane(east[i], 'lancet', mE, l.a, l.zc, LW, LHt, T1 - E); const [X, Y] = mE(l.a, 0.6); pillar(K, f.fr(X, Y, l.sill, 0), 0, 0, 0.01, 0.4 + (i % 3 === 1 ? 0.2 : 0), 0.12, chapelFlames, { r0: 1.3, halo: 0.5 }); });
     const [shelfX, shelfY] = mN(75, 0);
     const ledge = f.fr(shelfX, shelfY, F, 2);
     ledge.bev('oak_light#795c41', -3.1, 3.1, -0.03, 1.38, 2.65, 2.80, 0.035);
@@ -322,7 +323,7 @@ export default function (f) {
     K.foldedStack(cfr(81.6, 100.7, F, 0), -2.4, 0.6, 1.5, 2, ['wool#c9b48e', 'wool#5a3b34'], { w: 1.2, d: 0.9, t: 0.12 });
     { const s = cfr(86.6, 98.6, F, 1); for (let i = 0; i < 3; i++) { s.cushion(i % 2 ? 'linen#3c3a36' : 'linen#4a3f38', -1.1, 1.1, -1.1, 1.1, 0.02 + i * 0.19, 0.2 + i * 0.19, 0.07, { k: 3, n: [6, 6, 1], crown: 0.025, bulge: 0.015, welt: 0.01 }); }
       K.put(s, 'wool#33464a', K.geom.lathe([[0, 0], [0.55, 0], [0.62, 0.2], [0.55, 0.42], [0, 0.45]], { seg: 20 }), { at: [0.1, 0, 0.6] }); s.block(-1.1, 1.1, -1.1, 1.1, 0, 1.5); }
-    { const p = cfr(86.9, 121.0, F, 0), h = pot(K, p, 0, 0, 0.75, 1.3, 'limestone_smooth#857a6c', 'bowl'); fern(K, L, p, 0, 0, h, 1.15, 77); p.block(-0.75, 0.75, -0.75, 0.75, 0, 1.5); }
+    { const p = cfr(86.3, 120.3, F, 0), h = pot(K, p, 0, 0, 0.75, 1.3, 'limestone_smooth#857a6c', 'bowl'); fern(K, L, p, 0, 0, h, 1.15, 77); p.block(-0.75, 0.75, -0.75, 0.75, 0, 1.5); }
     // the lectern, beyond the table: the last paragraph of the Origin of Species (first edition, 1859), its first
     // sentence and its last, set as Vesper Street sets them (checked against the first edition there)
     lectern(K, cfr(75, 115.2, F, 2), 0, 0, (g, w, h) => {
@@ -345,8 +346,6 @@ export default function (f) {
       S.block(-0.95, 0.95, -0.95, 0.95, 0, 3.4);
       f.label(S, 0, 0, 3.4, { label: 'look at the candles', note: 'Someone has lit every one of them.' });
     }
-    // the one lamp the engine lights here: the table's candles
-    f.lamp(75 + DX, 109 + DY, F + TH2 + 2.6, { power: 0.7, kind: 'candle' });
     f.later(ctx => {
       const Wp = (X, Y, h) => f.world(X, Y, h);
       bowl(ctx, Wp, { X: OCULUS.X, Y: OCULUS.Y, h: waterH, r: 1.22 }, { X: OCULUS.X - 1.45, Y: OCULUS.Y + 1.4, h: F + TH2 + 0.2 }, { flames: chapelFlames.filter(c => Math.hypot(c.X - OCULUS.X, c.Y - OCULUS.Y) < 2.6), X: OCULUS.X, Y: OCULUS.Y, r: OCULUS.r, ceil: CH.ceil, top: MEADOW + 2.2 });
@@ -364,11 +363,15 @@ export default function (f) {
     // the head of the steps; and running round the tall part as the frieze. And Conway's game in a few odd tiles.
     { const WL2 = 43.75, WR2 = 76.25, YN = 84.5, FZ = F + 13.4, bedH = F - BASIN.deep;
       layRound(ctx, 'emblem', 63.0, 68.75, bedH, 9.9, [1, 0]); layRound(ctx, 'bee', 46.85, 68.75, F, 2.8, [1, 0]);      // (the A in its wreath, wave and vine on the bed; at the head of the steps not the letter again but the bee from the house's medallion)
-      layPanel(ctx, ['starling', 'bee'], WL2 + 0.035, 79.25, 1, F + 8.3, 8.4, 4.4); layPanel(ctx, ['kitten', 'moth'], WR2 - 0.035, 79.25, -1, F + 8.3, 8.4, 4.4);      // (and in the tall part's side walls, a panel of small tiles set in the large: the medallion's vine and its creatures)
+      layPanel(ctx, ['starling', 'bee'], WL2 + 0.035, 79.25, 1, F + 8.3, 8.4, 4.4); layPanel(ctx, ['kitten', 'moth'], 76.665, 53.9, -1, F + 7.0, 8.4, 4.4);      // (and in the tall part's side walls, a panel of small tiles set in the large: the medallion's vine and its creatures)
       layFrieze(ctx, WL2 + 0.085, YN - 0.05, WL2 + 0.085, 74.05, FZ); layFrieze(ctx, WR2 - 0.085, 74.05, WR2 - 0.085, YN - 0.05, FZ); layFrieze(ctx, WL2 + 0.08, YN - 0.085, WR2 - 0.08, YN - 0.085, FZ);
       layLife(ctx, 'glider', 72.6, 62.3, F, 0.1, 0); layLife(ctx, 'glider', 66.4, 61.2, bedH, 0.14, 1); layLife(ctx, 'glider', 46.2, 80.6, F, 0.1, 2); layLife(ctx, 'pulsar', 60, 81.6, F, 0.085, 0); }
-    poolWater(ctx, Wp, [BASIN.X0 - 0.05, BASIN.X1 + 0.05, BASIN.Y0 - 0.05, BASIN.Y1 + 0.05], F - 0.42, poolLamps);      // (as the water under it: a little into the walls)
-    steam(ctx, Wp, [BASIN.X0, BASIN.X1, BASIN.Y0, BASIN.Y1], F - 0.45, 480, { tall: [73.5, 90] });
+    // the water, with six round lamps set in the basin's sides under it, its net of light on the tile and the ceiling, and its steam
+    { const q = (X, Y, h) => Wp(X, Y, h), lv = q(0, 0, F - 0.42).y, a = q(BASIN.X0 - 0.05, BASIN.Y0 - 0.05, 0), c = q(BASIN.X1 + 0.05, BASIN.Y1 + 0.05, 0), R = [Math.min(a.x, c.x), Math.max(a.x, c.x), Math.min(a.z, c.z), Math.max(a.z, c.z)];
+      const lampAt = (X, Y, nX, nY) => { const p = q(X, Y, F - 1.75), e = q(X + nX, Y + nY, F - 1.75); return { ...p, n: [e.x - p.x, 0, e.z - p.z], k: 0.6 }; }, { X0, X1, Y0, Y1 } = BASIN;
+      bathingWater(ctx, { rect: R, level: lv, bed: q(0, 0, F - BASIN.deep).y, sun: 0.4, net: 0.4, glow: 0.7, under: [lampAt(X1, Y0 + 4, -1, 0), lampAt(X1, Y1 - 4, -1, 0), lampAt(X0 + 8.5, Y0, 0, 1), lampAt(X0 + 8.5, Y1, 0, -1)] });
+      const A = q(43.9, 52, 0), C = q(76.1, 84.4, 0);
+      makeSteam(ctx, { at: R, y: lv, within: [Math.min(A.x, C.x), Math.max(A.x, C.x), Math.min(A.z, C.z), Math.max(A.z, C.z), q(0, 0, F + 9.5).y], tall: 5.5, lean: [0.5, 0.25] }); }
     wash(ctx, Wp, poolWash, Wp(60, 68, F + 5)); wash(ctx, Wp, chapelWash, Wp(OCULUS.X, OCULUS.Y, F + 6));
     glassBoxes(ctx, Wp, panes, CH);
   });

@@ -8,10 +8,10 @@ Each building of the school is one file in this folder:
 It is called once at start-up with `b`, which has everything a building is made with. Nothing in a building
 file runs per frame unless you ask for it with `b.later`. The file to start from is the placeholder that
 already has your building's name (`snow.js`, `library.js`, `stone.js`): replace it whole. It is already
-wired in; you edit nothing else. `example.js` is a small complete building (brick, two storeys, a stair, a
+wired in; you edit nothing else. `example.js` (kept in `lab/src/buildings/`) is a small complete building (brick, two storeys, a stair, a
 gable roof) and `selftest.js` a second (stone, a round end under a half cone, a porch tower under a
 pyramid, paired glazed doors): read `example.js` first. The best large example of the same way of working
-is `~/projects/my_house/site/src/house.js` (a real house from drawings); what it does with its own
+is `my-house/site/src/house.js` (a real house from drawings); what it does with its own
 `wall`, `surf`, `room` and `B.pbox` you do here with `b.wall`, `b.surface`, `b.room` and `b.box`.
 
 Units are feet throughout.
@@ -182,7 +182,7 @@ wall's middle line begins (see `selftest.js`).
   landings are several flights with `b.floor` or `b.box` + `b.surface` between them. **Winders, curved and
   spiral stairs do not exist**: build the treads from geometry and give the walker a series of small
   `b.surface` steps (each no more than 1.3 ft above the last).
-- `b.rail({ ax, from, to, at, h0, h1, steps, mat, height, ends, foot, string, bal, per, w, d, newel, bw, block })`
+- `b.rail({ ax, from, to, at, h0, h1, steps, mat, height, ends, foot, string, until, boards, bal, per, w, d, newel, bw, block })`
   a handrail that meets what carries it, level (leave `h1` out) or raking: along `ax` from `from` (where the
   floor, or the pitch line of a flight, is at `h0`) to `to` (`h1`), at `at` across. Give it the same `from`,
   `to`, `h0`, `h1` and `steps` as the flight it serves. It is cut to the true length of the slope, runs into a
@@ -193,7 +193,9 @@ wall's middle line begins (see `selftest.js`).
   newel at `from` goes down below `h0` (outside: 1.5, into the ground). `string: true` adds a string board
   closing the ends of the treads of an open flight; it is centred on the rail and `sw` thick (0.11), and must take
   in the treads' ends: with the rail set 0.07 in from the flight's edge, give `sw: 0.2`, or the ends of the treads
-  stand out through its face. It stops the walker (`block: false` if something else
+  stand out through its face. `until: u` ends the balusters and the string at
+  `u` while the rail runs on (a flight coming up inside a level railing). `boards: true` gives flat sawn boards
+  with a small pierced diamond in place of square balusters. It stops the walker (`block: false` if something else
   does). **Use it instead of turning boxes by hand**: every hand-made rail in the first three buildings was the
   wrong length for its slope, or stopped short of its posts, or stood on nothing.
 - `b.surface(X0, X1, Y0, Y1, h)` somewhere to stand at height `h` (a stoop, a landing, a gallery).
@@ -337,14 +339,14 @@ a request, not a local invention: materials live in `../materials.js`.
 
 ## Testing your building
 
-From the project root (`~/projects/school`). The page is served at
+From the project root (`cloud-spring-harbor`). The page is served at
 `http://localhost:5190/site/`; never restart the server.
 
-- `tools/check.sh` first: every module must parse.
+- `engine/tools/check.py --static` first: every module must parse.
 - `?only=<your id>` builds only your building (the others are skipped: faster, and their mistakes are not
   yours). `?at=<your id>` stands you 14 ft in front of your door, facing it. Together:
 
-      tools/tryshot.sh shots/snow_01.png "only=snow&at=snow&time=13&fps"
+      python3 engine/tools/shot.py basement shots/snow_01.png "only=snow&at=snow&time=13&fps"
 
   Use your own prefix for file names in `shots/`. `&open` opens the doors, `&sites` pegs out the allowance,
   `&time=21` is night (check that every room has light), `&time=dusk` the golden hour.
@@ -353,11 +355,11 @@ From the project root (`~/projects/school`). The page is served at
   `b.world(X, Y, h)`. Easier: walk there.
 - Walk it, in real time, with the real walker:
 
-      python3 tools/drive.py "only=snow&at=snow&time=13" "(async () => { const H = window.__house; \
+      python3 engine/tools/drive.py "only=snow&at=snow&time=13" "(async () => { const H = window.__house; \
         H.walker.pitch = -0.3; H.use(); await new Promise(r => setTimeout(r, 1200)); \
         return [await H.walkTo(60, 30, { near: 0.6 }), H.lastCalls, H.lastTris]; })()"
 
-  (`walkTo` takes world x, z: see `tools/walk_test.js` for a helper that turns your X, Y into them.)
+  (`walkTo` takes world x, z: see `engine/tools/walk.js` for a helper that turns your X, Y into them.)
   `SHOT=shots/snow_02.png` before the command takes a picture at the end. A leg that returns
   `arrived: false` hit something: a door too narrow, a step too high, a missing floor.
 - **Look at every picture** (read the PNG) before believing it. Look from outside at each corner, from
@@ -374,7 +376,7 @@ For the bare building (no furniture):
   share of five meshes that hold the glass and the metal of every door on the island). `&fps` shows the totals for
   the view; this prints your building's own:
 
-      python3 tools/drive.py "only=snow&at=snow" "(() => { let n = 0, t = 0; window.__house.scene.traverse(o => { \
+      python3 engine/tools/drive.py "only=snow&at=snow" "(() => { let n = 0, t = 0; window.__house.scene.traverse(o => { \
         if (o.isMesh && (o.userData.zone ?? '').startsWith('shell:snow')) { n++; t += (o.geometry.index ? \
         o.geometry.index.count : o.geometry.attributes.position.count) / 3; } }); return [n, Math.round(t)]; })()"
 
@@ -393,7 +395,7 @@ For the bare building (no furniture):
   material, a kind of opening, a roof helper, more room on your site, your door moved, a bug fixed in
   `building.js`), **ask for it**: say exactly what, and why, to whoever gave you the work, and meanwhile
   build it by hand in your own file with `b.mesh`. Do not work round a shared file by copying it.
-- Do not touch `~/projects/my_house` or `~/projects/town_walk` (read them freely).
+- Do not touch `my-house` or `my-town` (read them freely).
 - Scratch files go in your own scratchpad with names that begin with your building's id; pictures go in
   `shots/` with the same prefix.
 - No commits, no pushes, no publishing; do not restart the server.

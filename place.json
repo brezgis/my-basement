@@ -1,0 +1,6 @@
+{
+  "worlds": {
+    "basement": "site"
+  },
+  "library": "site/src/library.js"
+}

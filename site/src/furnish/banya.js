@@ -7,7 +7,7 @@
 // BANYA (the moechnaya, the wash room: wash, plunge, a bucket of cold water over the head), into the PARNAYA (the
 // steam room: heat, a ladle of water on the stones, the venik), back out to the cold, round again, and at the end to
 // tea. THE TREATMENT ROOM is where the robots do the rest; and in a corner of the Tea Room one technician does nails
-// (nails being, as Anna says, a totally Russian thing too).
+// (nails being a thoroughly Russian thing too).
 //
 // The look is the house's one language (notes/STYLE.md): walnut and honey timber, slate, pale hinoki in the wet rooms,
 // cream linen, wool and sheepskin, amber light hidden in coves and under benches; low Scandinavian furniture of the
@@ -53,10 +53,14 @@
 //     [104.6, 57.2] facing east, the console of herbs [97.8, 63.9] facing west, the shelves [104.6, 64.5] facing east.
 //   Things to serve from: the samovar and the fruit (the Tea Room's table), the linen shelves (the Banya's passage), the
 //   trolley of oils (Treatment Room), the warm towels (Treatment Room, north-east corner).
+import { bathingWater } from 'shared/water.js';
+import { rock } from 'shared/kit/geom.js';
+import { nailShip } from 'shared/kit/nail_ship.js';
+import { flatweave } from 'shared/kit/flatweave.js';
 import { MAT, leaves, pot, fern, orchid, candleCluster, samovar, teaGlass, jamJar, rosette, honeyPot, plate, sushkiHeap, tulaPryanik, pryanikiHeap, lemons, fruitBowl,
   watermelon, hatOnPeg, venik, shayka, bucket, kovsh, taps, linenShelves, robeRail, duckboard, massageTable, trolley, towelWarmer, basinStand, vessel, tube, ball,
-  EAT, lowDaybed, ovalTable, slabTable, slabBench, drumStove, akari, cove, slatScreen, cedarTub, COVES, floorLantern, litShelves, mossBed, hangingLantern, floorCandleLantern, sconce, feltHat } from './banya_parts.js';
-import { flames, steam, glow, noise, bucketTip, clockHands, rings, lieSpots, walkOn, wash, stoveFire } from './banya_fx.js';
+  headrest, benchBoards, tubSteps, cuppingHorn, EAT, lowDaybed, ovalTable, slabTable, slabBench, drumStove, akari, cove, slatScreen, cedarTub, COVES, floorLantern, litShelves, mossBed, hangingLantern, floorCandleLantern, sconce, feltHat } from './banya_parts.js';
+import { flames, steam, glow, noise, bucketTip, clockHands, layRug, rings, lieSpots, walkOn, wash, stoveFire } from './banya_fx.js';
 import { parts as nailParts, C as NC, BOUCLE, OCHRE, prettyShelf } from './banya_nails_parts.js';
 import { polishBottles, bells } from './banya_nails_fx.js';
 import * as NTX from './banya_nails_text.js';
@@ -90,7 +94,12 @@ export default function (f) {
     { const [a, b] = K.world(S, 0, 0); K.steam.push({ x: a, y: S.h + sv.top + 0.42 + 0.35, z: b }); }
     help(S, 0, 0.75, 0.45, { name: 'glass of tea', drink: { vessel: 'tumbler', liquid: 0x6e2a0a }, label: 'pour yourself a glass of tea from the samovar', note: 'You finish the glass of tea: strong from the teapot, topped up from the samovar, drunk through a lump of sugar held in the teeth, as the merchants drank it.' });
     help(S, 0, 0, sv.top + 0.25, { name: 'tea', drink: { vessel: 'teacup', liquid: 0x8a3a10 }, label: 'pour yourself a cup of tea with lemon', note: 'You finish the tea. Strong, a little sweet, the lemon at the bottom of the cup.' });
-    [[-2.6, -1.0, 0.4], [-1.0, -1.05, 1.2], [0.9, -1.0, 2.2], [-2.0, 1.0, 3.4], [-0.2, 1.05, 4.1], [1.0, 1.05, 5.0]].forEach(([x, y, a], i) => { teaGlass(K, T, x, y, z, a, i === 2 ? 0.3 : 0.75); plate(K, T, x, y, z - 0.003, 0.22); });
+    [[-2.6, -1.0, 0.4], [-1.0, -1.05, 1.2], [0.9, -1.0, 2.2], [-2.0, 1.0, 3.4], [1.0, 1.05, 5.0]].forEach(([x, y, a], i) => { teaGlass(K, T, x, y, z, a, i === 2 ? 0.3 : 0.75); plate(K, T, x, y, z - 0.003, 0.22); });
+    // the sixth glass, turned over on its saucer with the last of the sugar on it: that guest has had enough
+    { const x = -0.2, y = 1.05; plate(K, T, x, y, z - 0.003, 0.26);
+      vessel(K, T, MAT.GLASS, x, y, z + 0.035, [[0.098, 0], [0.085, 0.33], [0.06, 0.34], [0, 0.34], [0, 0.325], [0.078, 0.315], [0.092, 0]], 20);
+      K.put(T, 'c#f6f1e6/0.9', K.geom.softBox(-0.045, 0.045, -0.035, 0.035, 0, 0.055, 0.014, { k: 2 }), { rz: 0.5, at: [x + 0.01, y, z + 0.376] });
+      f.label(T, x, y, z + 0.35, { label: 'look at the glass turned over', title: 'Enough, thank you', kicker: 'Tea in Moscow, nineteenth century', text: 'A glass that was only pushed aside was filled again. A guest who had really finished turned the glass upside down, put the last of the sugar on top of it, and said thank you.' }); }
     const fb = fruitBowl(K, T, -0.4, 0.0, top + 0.02, 6);
     const fruitNotes = { apple: 'You finish the apple. An Antonovka, sharp and white: the apple of every Russian autumn.', mandarin: 'You finish the mandarin. It smells of New Year.', pear: 'You finish the pear. Butter-soft, and it drips.', pomegranate: 'You finish the pomegranate, seed by seed. Your fingers are red to the knuckle.', grapes: 'You finish the grapes. Black and sweet, from the south.' };
     for (const [kind, list] of Object.entries(fb)) { const [x, y, zz] = list[0]; help(T, x, y, zz + 0.05, { name: kind === 'grapes' ? 'bunch of grapes' : kind, build: EAT[kind], bites: kind === 'grapes' ? 4 : 3, note: fruitNotes[kind] }); }
@@ -111,29 +120,32 @@ export default function (f) {
     // two lanterns with candles hung over the table; candles on it; the room's one lamp is their light
     for (const dx of [-1.8, 1.0]) hangingLantern(K, fr(C[0] + dx, C[1]), 0, 0, CL, 4.4, teaFlames);
     candleCluster(K, T, -1.0, 0.45, z + 0.02, teaFlames, 3, 1);
-    f.lamp(C[0] - 0.4, C[1], F + 6.4, { power: 1.1, kind: 'candle' });
 
     // ---- the two daybeds: one by the courtyard glass (south-west), one along the north wall under the picture
     const beds = [
       [fr(86.6, 21.0, 1), { len: 6.6, wood: MAT.OAK, futon: 'linen#e4dccb', bolster: 'wool#6a6a4a', blanket: 'wool#8a5a2a', cushion: 'wool#b0782e', head: -1 }, 6, 1, 'You lie back on the daybed by the courtyard glass. The pine moves. Nobody needs you anywhere.'],
       [fr(98.0, 38.6, 0), { len: 6.6, wood: MAT.OAK, futon: 'linen#ddd3c0', bolster: 'wool#7a5226', blanket: 'wool#8a8a6a', cushion: 'linen#c9b89a', head: -1 }, 6, -1, 'You stretch out on the sheepskin. The stove talks to itself. Somewhere a robot is folding towels very quietly.'],
     ];
-    // a tatami mat under each daybed, edged in dark cloth (the floor is slate)
-    for (const [X0, X1, Y0, Y1] of [[84.6, 88.6, 17.6, 24.4], [94.3, 101.7, 36.4, 40.15]]) { f.box('tatami', X0, X1, Y0, Y1, F + 0.0, F + 0.09); for (const [a0, a1, b0, b1] of [[X0, X1, Y0, Y0 + 0.12], [X0, X1, Y1 - 0.12, Y1]]) f.box('c#2c2a24/0.8', a0, a1, b0, b1, F + 0.0, F + 0.12); }
+    // one worn flat-woven rug under the table, its benches and the daybed behind them, so that they are one place to sit; a small
+    // one of the same wools by the glass
+    later.push(ctx => {
+      layRug(ctx, W, [94.15, 102.15, 27.5, 39.95], F, flatweave({ w: 8.0, d: 12.3, seed: 5, ground: '#a08a66', field: 0.5, bands: [], border: [1.15, 1, 0], pale: 0.24, worn: [[-3.4, 2.2, 1.5], [-3.5, -3.2, 1.6], [0.5, 2.4, 1.3]] }));
+      layRug(ctx, W, [84.75, 89.35, 17.75, 24.6], F, flatweave({ w: 4.6, d: 6.5, seed: 9, field: 0, bands: [[0.03, 0.08, 'plain', 1], [0.11, 0.2, 'stripes', 0], [0.24, 0.27, 'plain', 3], [0.5, 0.54, 'plain', 2], [0.62, 0.66, 'plain', 0]], worn: [[1.5, 0.4, 1.2]] }));
+    });
     beds.forEach(([d, o, look, sitSide, line]) => {
       const l = lowDaybed(K, d, o), [X, Y] = d.map(l.x, 0), [LX, LY] = d.map(l.x + look, 0);
       lies.push({ at: [X, Y, F + 2.0], eye: [X, Y, F + l.z], look: [LX, LY, F + 3.4], label: 'lie down on the daybed', then: c => c.flash?.(line) });
       const [SX, SY] = d.map(0.8, sitSide * ((o.w ?? 3) / 2 - 0.7)); K.seat(f.fr(SX, SY, F, sitSide > 0 ? d.q : (d.q + 2) % 4), 0, 0, 1.25, 'sit on the daybed');
     });
-    f.framed(fr(98.0, 40.23, 2), 0, 5.2, 2.4, 2.41, 'kustodiev_merchant_wife_tea', { frame: 'oak_light#9a7448', mat: 0, border: 0.12, title: "Merchant's Wife at Tea", kicker: 'Boris Kustodiev, 1918',
+    f.framed(fr(98.0, 40.23, 2), 0, 5.2, 2.4, 2.41, 'kustodiev_merchant_wife_tea', { frame: 'wood_plain#7d664c', mat: 0, border: 0.12, title: "Merchant's Wife at Tea", kicker: 'Boris Kustodiev, 1918',
       text: 'A merchant\'s wife of the Volga takes her tea on the balcony: the samovar, the watermelon cut open, the grapes, the jam and the pastries, the town and its white church behind her, and the cat, rubbing its head on her shoulder and plainly hoping for something off the table. Kustodiev painted it in Petrograd in 1918, ill and in a wheelchair, in a year of hunger: a picture of plenty out of memory.\nThe tea table under it is laid after hers.', foot: 'State Russian Museum, St Petersburg. Public domain.' });
     for (const x of [-1.85, 1.85]) sconce(K, fr(98.0, 40.23, 2), x, 4.9, teaFlames);
     for (const x of [-1.6, 1.6]) sconce(K, fr(86.6, 17.52, 0), x, 4.9, teaFlames);
-    f.framed(fr(86.6, 17.52, 0), 0, 5.2, 2.0, 2.31, 'kustodiev_russian_venus', { frame: 'oak_light#9a7448', mat: 0, border: 0.12, title: 'Russian Venus', kicker: 'Boris Kustodiev, 1925-26',
+    f.framed(fr(86.6, 17.52, 0), 0, 5.2, 2.0, 2.31, 'kustodiev_russian_venus', { frame: 'wood_plain#7d664c', mat: 0, border: 0.12, title: 'Russian Venus', kicker: 'Boris Kustodiev, 1925-26',
       text: 'Venus born not from the sea but from the steam of a banya: a woman of Kustodiev\'s Volga stands on the bench with a birch venik, the soap foam on the boards at her feet like the foam of the sea. He painted it a year before he died, paralysed, on the back of one of his own canvases.', foot: 'Nizhny Novgorod State Art Museum. Public domain.' });
 
     // by the nail corner, on the east wall: Serov's girl with peaches, between two candles
-    f.framed(fr(106.48, 22.0, 1), 0, 5.3, 2.2, 2.48, 'serov_girl_with_peaches', { frame: 'oak_light#9a7448', mat: 0, border: 0.12, title: 'Girl with Peaches', kicker: 'Valentin Serov, 1887', text: 'Vera Mamontova, twelve, at the table in her father\'s house at Abramtsevo, in a pink blouse with a black bow, peaches and a knife before her, the summer light coming in through the window behind. Serov was twenty-two; he kept her sitting for weeks, and she was paid in peaches.', foot: 'State Tretyakov Gallery, Moscow. Public domain.' });
+    f.framed(fr(106.48, 22.0, 1), 0, 5.3, 2.2, 2.48, 'serov_girl_with_peaches', { frame: 'wood_plain#7d664c', mat: 0, border: 0.12, title: 'Girl with Peaches', kicker: 'Valentin Serov, 1887', text: 'Vera Mamontova, twelve, at the table in her father\'s house at Abramtsevo, in a pink blouse with a black bow, peaches and a knife before her, the summer light coming in through the window behind. Serov was twenty-two; he kept her sitting for weeks, and she was paid in peaches.', foot: 'State Tretyakov Gallery, Moscow. Public domain.' });
     for (const x of [-1.75, 1.75]) sconce(K, fr(106.48, 22.0, 1), x, 5.0, teaFlames);
     // ---- the stove in the north-east corner, its window to the room
     { const St = fr(104.3, 38.0, 1), s = drumStove(K, St, { ceil: CL });
@@ -141,18 +153,26 @@ export default function (f) {
       later.push(ctx => stoveFire(ctx, W, { c: [CX, CY, F + s.box.z], n: [NX - CX, NY - CY], w: s.box.w, d: s.box.d, tall: 1.45, floor: F }));
       f.label(St, 0, 1.2, 2.2, { label: 'warm your hands at the stove', note: 'Birch logs, and the glass gone amber with the heat.' }); }
     // ---- the east wall: lit shelves of books, stoneware, linen and candles behind the samovar
-    litShelves(K, fr(106.48, 31.4, 1), 8.6, [0.9, 2.3, 3.7, 5.1, 6.5], teaFlames, { glow: false, back: MAT.OAK, wood: MAT.OAK, d: 1.1, items: ['books', 'jar', 'bowls', 'linen', 'candle', 'books', 'stones', 'plant', 'jar'], subject: 'literature', seed: 4 });
+    litShelves(K, fr(106.48, 31.4, 1), 8.6, [0.9, 2.3, 3.7, 5.1, 6.5], teaFlames, { glow: false, back: MAT.OAK, wood: MAT.OAK, d: 1.1, items: ['books', 'jar', 'bowls', 'linen', 'candle', 'books', 'stones', 'plant', 'jar'], subject: 'literature', seed: 4, bare: [2, 11, 15, 24, 32] });
     // ---- green things and light: a fern by the courtyard doors, a paper lantern by the glass, coves
-    { const p = fr(85.3, 37.6), h = pot(K, p, 0, 0, 0.6, 1.2, MAT.GZHEL, 'tall'); fern(K, L, p, 0, 0, h, 0.95, 31); p.block(-0.6, 0.6, -0.6, 0.6, 0, 1.4); }
+    { const p = fr(85.3, 37.6), h = pot(K, p, 0, 0, 0.6, 1.2, MAT.GZHEL, 'tall'); fern(K, L, p, 0, 0, h, 0.95, 31); p.block(-0.6, 0.6, -0.6, 0.6, 0, 1.4, { low: true }); }
     floorCandleLantern(K, fr(91.0, 18.3), 0, 0, teaFlames);
 
     // ---- THE NAIL CORNER, at the cloud window, set off from the tea table by a slatted screen: one throne (Wegner's
     // Papa Bear, grown into a throne) turned to the window, a copper foot basin before it, the technician's low stool,
     // a small manicure table at its right with a lamp and the gel lamp, and a short lit shelf of polishes with glitter
+    // on the sill of the cloud window, sailing east: the ship that is made of nails
+    { const Sh = fr(98.9, 17.16, 0, 1.235), g = nailShip({ long: 0.95 }), cols = ['c#e3d3bd/0.3', 'c#d9c0a8/0.3', 'c#cdb79b/0.32'];
+      for (const sx of [-0.2, 0.2]) Sh.bev(MAT.OAKD, sx - 0.02, sx + 0.02, -0.1, 0.1, 0, 0.085, 0.006); Sh.bev(MAT.OAKD, -0.34, 0.34, -0.035, 0.035, 0, 0.025, 0.006);
+      g.nails.forEach((n, i) => K.put(Sh, cols[i], n, { rz: 0.06, at: [0, 0, 0.095] })); K.put(Sh, MAT.OAKD, g.wood, { rz: 0.06, at: [0, 0, 0.095] });
+      f.label(Sh, 0, 0.1, 0.3, { label: 'look at the little ship', title: 'Naglfar', kicker: 'Iceland, thirteenth century, in the telling', text: 'Snorri Sturluson says that the ship which sails at the end of the world is built from the nails of the dead. Anyone who dies with untrimmed nails gives it more timber, so he advises everybody to keep them short. Every manicure puts it off a little.', foot: 'After Snorri Sturluson, Gylfaginning.' }); }
     { const NP = nailParts(K), N = NC;
       slatScreen(K, fr(95.6, 26.2, 0), { pw: 1.9, tall: 6.4, wood: MAT.OAK });
       const TH = fr(96.5, 24.4, 2), t = NP.throne(TH, { fabric: BOUCLE, cushion: OCHRE });
       f.seat(TH, ...t.seat, 'sit in the nail throne');
+      // a towel over its arm for the feet, and a thick cotton mat under the basin
+      K.hangingTowel(fr(97.58, 22.95, 3), 0, 0, 1.94, 0.95, 0.95, 'wool#c9b795', { rail: 0.2, back: 0.34 });
+      fr(0, 0).cushion('linen#cdbf9f', 95.1, 97.9, 19.25, 21.75, 0.003, 0.055, 0.025, { k: 2, n: [6, 6, 1], crown: 0.012, bulge: 0.01 });
       const bx = 1.08, by = 2.5, bz = t.paw + 0.02;
       TH.cyl(N.BRASS, bx, by, bz - 0.01, bz + 0.04, 0.085, 0.075, 12); TH.cyl('c#efe6d4/0.25', bx, by, bz + 0.04, bz + 0.075, 0.035, 0.03, 10);
       const [BX, BY] = TH.map(bx, by);
@@ -208,10 +228,10 @@ export default function (f) {
     // ---- the cold plunge: a round cedar tub, raised, bronze hoops, hinoki steps up its east side
     const PX = 101.8, PY = 46.4, R = 2.6, PH = 3.0, P = fr(PX, PY, 2);
     cedarTub(K, P, R, PH);
-    vessel(K, P, MAT.WATERD, 0, 0, 0, [[0, PH - 0.45], [R - 0.23, PH - 0.45], [0, PH - 0.44]], 40);
-    vessel(K, P, 'c#9ac4c4/0.05', 0, 0, 0, [[0, PH - 0.38], [R - 0.23, PH - 0.38], [0, PH - 0.375]], 40);
-    for (let i = 0; i < 3; i++) P.bev(MAT.HINOKI, R - 0.1 + (2 - i) * 0.66, R + 0.56 + (2 - i) * 0.66, -1.5, 1.5, 0, (i + 1) * PH / 3 - 0.04, 0.02);
-    tube(K, P, MAT.BRONZE, [[R + 1.85, 1.6, 0], [R + 1.85, 1.6, 3.0], [R + 1.3, 1.6, 3.9], [R + 0.4, 1.6, 4.2], [R - 0.3, 1.6, 3.9], [R - 0.6, 1.6, PH - 0.5]], 0.05, 10);
+    vessel(K, P, 'c#1f3a38/0.5', 0, 0, 0, [[0, PH - 1.5], [R - 0.23, PH - 1.5], [0, PH - 1.49]], 40);      // (the dark of it, a foot down; its surface is the engine's water, below)
+    { const St = fr(PX - R + 0.1, PY, 1), s = tubSteps(3.0, PH - 0.04, 3); s.treads.forEach((g, i) => K.put(St, MAT.WET[2 - i], g)); K.put(St, MAT.CEDAR, K.geom.merge(s.sides)); }
+    { const y = 1.68, a = R + 1.72; tube(K, P, MAT.BRONZE, [[a, y, 0.02], [a, y, 1.6], [a, y, 2.9], [a - 0.35, y, 3.75], [a - 1.1, y, 4.2], [R - 0.1, y, 4.2], [R - 0.5, y, 3.9], [R - 0.62, y, 3.3], [R - 0.62, y, PH - 1.2]], 0.036, 12);
+      vessel(K, P, MAT.BRONZE, a, y, 0.01, [[0, 0], [0.1, 0], [0.1, 0.02], [0.05, 0.035], [0.045, 0.06], [0, 0.06]], 20); }
     for (const [a, b] of [[R, R * 0.6], [R * 0.6, R]]) P.block(-a, a, -b, b, 0, PH + 0.1);
     for (let i=0;i<3;i++) {
       const edge = PX-R+0.1-(2-i)*0.66;
@@ -219,6 +239,7 @@ export default function (f) {
     }
     const waterH = F + PH - 0.38;
     later.push(ctx => {
+      { const c = W(PX, PY, waterH); bathingWater(ctx, { outline: Array.from({ length: 32 }, (_, i) => [c.x + Math.cos(i / 16 * Math.PI) * (R - 0.23), c.z + Math.sin(i / 16 * Math.PI) * (R - 0.23)]), level: c.y - 0.01, bed: c.y - 1, net: false }); }
       const ring = rings(ctx, W, [PX, PY, waterH], R - 0.3);
       lieSpots(ctx, W, [{ at: [PX - R + 0.6, PY, F + PH + 0.5], eye: [PX + 0.6, PY, waterH + 0.85], look: [PX - 9, PY - 1, waterH + 1.4], label: 'step into the cold plunge', reach: 7, size: 2.2, then: c => { ring(); noise(c, 'splash'); c.flash?.(['It is twelve degrees. Your whole body says one word, and it is not a polite one. Then it is wonderful.', 'In to the neck. The heat goes out of you like a held breath. You have never been so awake.', 'Cold. Cold. COLD. And then, somehow, warm.'][Math.floor(Math.random() * 3)]); } }]);
     });
@@ -227,20 +248,28 @@ export default function (f) {
     floorLantern(K, fr(105.9, 41.4), 0, 0, 4.0, 0.45); floorLantern(K, fr(105.9, 54.4), 0, 0, 4.0, 0.45); floorLantern(K, fr(84.9, 54.4), 0, 0, 4.0, 0.45);
 
     { const SG = fr(106.46, PY, 1), w = 5.0, tall = 1.58, sz = 6.25;
-      SG.bev('oak_light#9a7448', -w / 2 - 0.12, w / 2 + 0.12, 0.02, 0.1, sz - tall / 2 - 0.12, sz + tall / 2 + 0.12, 0.02);
+      SG.bev('wood_plain#7d664c', -w / 2 - 0.12, w / 2 + 0.12, 0.02, 0.1, sz - tall / 2 - 0.12, sz + tall / 2 + 0.12, 0.02);
       f.sign(SG, 0, sz, w, tall, drawSpanya, { y: 0.13, rough: 0.6 });
-      f.sign(SG, 0, sz - tall / 2 - 0.42, 2.5, 0.3, drawSpanyaPlate, { y: 0.04, rough: 0.3 });      // (a small silver plate under it, in brackets: Anna's words)
+      f.sign(SG, 0, sz - tall / 2 - 0.42, 2.5, 0.3, drawSpanyaPlate, { y: 0.04, rough: 0.3 });      // (a small silver plate under it, in brackets)
       f.label(SG, 0, 0.2, sz, { label: 'read the sign', title: 'СПАНЬЯ', kicker: 'Spanya: the banya of Anna\'s Basement',
         text: 'Spa and banya, for Anya. Lettered by the robots as a scribe of the Moscow Printing Yard would have lettered the heading of a psalter in 1650: tall ustav capitals, the first one a great cinnabar initial with a sprig growing out of it, the Н and the Ь sharing a stem, the я written the old way as ꙗ, a titlo over the whole and stops of four red dots either side.\nThe robots wished it noted that it took them eleven days, and that a psalter would have been quicker.' }); }
 
     for (const x of [-3.15, 3.15]) sconce(K, fr(106.48, PY, 1), x, 5.8, banyaFlames);
+    // boards to stand on with wet feet: at the foot of the steps, and from there to the bench
+    duckboard(K, fr(95.55, PY), -1.6, 1.6, -1.55, 1.55, MAT.WET); duckboard(K, fr(95.2, 50.65, 1), -2.6, 2.6, -1.1, 1.1, MAT.WET);
     // ---- the north wall between the two doors: a slate bench with a glow under it, bronze taps, wooden basins; the
     // clock above it; a cove of light
     { const B = fr(94.6, 55.03, 2), hw = 2.4, d = 1.5, h = 1.6;
       B.bev(MAT.SLATE, -hw, hw, 0.05, d, h - 0.25, h, 0.03); B.bev(MAT.SLATED, -hw + 0.15, hw - 0.15, 0.05, d - 0.35, 0, h - 0.25, 0.02);
       B.box('e#ff9440/1.1', -hw + 0.2, hw - 0.2, d - 0.42, d - 0.36, 0.03, 0.08); B.block(-hw, hw, 0, d, 0, h);
       taps(K, B, 0, 3.35); shayka(K, B, -1.0, 0.8, h, { mat: MAT.HINOKI }); shayka(K, B, 1.3, 0.8, h, { mat: MAT.HINOKI, r: 0.45 }); kovsh(K, B, -0.7, 0.8, h + 0.2, { rz: 2.4, tilt: 0.45, len: 1.1, mat: MAT.HINOKI });
-      for (let i = 0; i < 6; i++) tube(K, B, 'c#c8b07a/0.9', [[0.0 + i * 0.04, 0.5, h + 0.05], [0.5, 0.6 + (i % 3) * 0.08, h + 0.08]], 0.03, 4);
+      { const x = 0.2, y = 0.82; vessel(K, B, MAT.COPPER, x, y, h, [[0, 0], [0.24, 0], [0.34, 0.05], [0.42, 0.17], [0.46, 0.27], [0.475, 0.275], [0.47, 0.285], [0.44, 0.275], [0.4, 0.18], [0.32, 0.065], [0, 0.03]], 34);
+        vessel(K, B, 'c#6f6a3a/0.06', x, y, h + 0.19, [[0, 0], [0.4, 0], [0, 0.002]], 30);
+        for (const [a, q, c] of [[0.4, 0.2, 0], [2.3, 0.27, 1], [4.4, 0.12, 2]]) L.leaf(B, ['c#5f7540/0.8', 'c#8d8350/0.85', 'c#4f6636/0.8'][c], [x + Math.cos(a) * q, y + Math.sin(a) * q, h + 0.2], a * 2, 0.02, 0.17, 0.06, { shape: 'heart', fold: 0.1, droop: 0.03 });
+        f.label(B, x, y, h + 0.35, { label: 'look at the copper basin', title: 'Birch water', kicker: 'for the last rinse', text: 'The water a birch venik has soaked in is not thrown away. People keep it to rinse their hair with when everything else is done. It is the colour of weak tea and it smells of June.' }); }
+      // two long linen towels on a brass rail, by the door to the treatment room
+      { const x0 = 2.95, x1 = 4.55, z = 5.5; tube(K, B, MAT.BRASS, [[-x0, 0.02, z], [-x0, 0.24, z], [-x1, 0.24, z], [-x1, 0.02, z]], 0.024, 8);
+        K.hangingTowel(B, -3.38, 0.24, z, 0.62, 2.5, 'linen#d9cfba', { rail: 0.024, back: 0.6 }); K.hangingTowel(B, -4.08, 0.24, z, 0.62, 1.95, 'linen#c6b899', { rail: 0.024, back: 0.8 }); }
       K.seat(B, -1.6, 0.8, h, 'sit on the slate bench'); K.seat(B, 1.6, 0.8, h, 'sit on the slate bench');
       cove(K, B, -hw - 0.6, hw + 0.6, CL - 0.8);
       const CZ = 7.0, CR = 1.1;
@@ -248,7 +277,7 @@ export default function (f) {
       for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; B.box(MAT.BRASS, Math.sin(a) * CR * 0.92 - 0.025, Math.sin(a) * CR * 0.92 + 0.025, 0.24, 0.27, CZ + Math.cos(a) * CR * 0.92 - 0.025, CZ + Math.cos(a) * CR * 0.92 + 0.025); }
       later.push(ctx => clockHands(ctx, W, { X: 94.6, Y: 55.03 - 0.24, h: F + CZ, ux: 0, uy: -1, r: CR }));
       f.label(B, 0, 0.4, CZ, { label: 'look at the clock', note: 'In a banya nobody hurries. The clock is there to say that it does not matter what time it is.' });
-      later.push(ctx => steam(ctx, W, { rect: [92.6, 96.6, 52.4, 54.4], h: F + 2.2, n: 14, alpha: 0.05, size: 2.0, rise: 1.2, spread: 1.0 }));
+      later.push(ctx => steam(ctx, W, { rect: [92.6, 96.6, 52.4, 54.4], h: F + 2.2, veil: 3, wisps: 7, tall: 3.2, amount: 0.8, lean: [0.1, 0.3] }));
     }
     // ---- the long south wall: a rail of oak pegs with veniks hung to dry along it (birch, oak, juniper, some fresh,
     // some gone gold), felt hats at its ends; under it, a little shelf of soaps, brushes and bast, lit by a candle
@@ -258,14 +287,14 @@ export default function (f) {
       const n = kinds.length;
       for (let i = 0; i < n + 2; i++) { const x = x0 + 0.5 + i * (x1 - x0 - 1.0) / (n + 1);
         K.put(S, MAT.OAK, K.geom.lathe([[0.04, 0], [0.035, 0.28], [0.05, 0.3], [0, 0.32]], { seg: 6 }), { rx: -Math.PI / 2 - 0.3, at: [x, 0.14, PZ] });
-        if (i === 0 || i === n + 1) { hatOnPeg(K, S, x, PZ, i ? MAT.FELT2 : MAT.FELT, null); continue; }
+        if (i === 0 || i === n + 1) { hatOnPeg(K, S, x, PZ, i ? MAT.FELT2 : MAT.FELT, i + 2); continue; }
         const [kind, col] = kinds[i - 1];
-        tube(K, S, 'c#c8b07a/0.9', [[x, 0.4, PZ - 0.05], [x, 0.42, PZ - 0.3]], 0.01, 3);
-        venik(K, L, S, x, 0.42, PZ - 0.3, { rx: Math.PI - 0.1, rz: (i % 3 - 1) * 0.08, kind, col, col2: MAT.DRY, seed: 80 + i, leaves: 6, len: 1.9 }); }
+        tube(K, S, 'c#cdb98c/0.9', [[x - 0.05, 0.3, PZ - 0.25], [x - 0.02, 0.27, PZ + 0.05], [x + 0.02, 0.27, PZ + 0.05], [x + 0.05, 0.3, PZ - 0.25]], 0.01, 4);
+        venik(K, L, S, x, 0.3, PZ - 0.16, { rx: Math.PI - 0.05, rz: (i % 3 - 1) * 0.07, kind, dry: col === MAT.DRY, seed: 80 + i, len: 1.9 + (i * 5 % 3) * 0.12 }); }
       // the soap shelf, with a nosing and brackets
       const sx0 = -6.0, sx1 = -2.4, SZ = 4.6;
       S.bev(MAT.OAK, sx0, sx1, 0.02, 0.62, SZ - 0.1, SZ, 0.015); S.bev(MAT.OAK, sx0 - 0.03, sx1 + 0.03, 0.5, 0.66, SZ - 0.13, SZ + 0.015, 0.02);
-      for (const x of [sx0 + 0.3, sx1 - 0.3]) K.put(S, MAT.OAK, K.geom.bev(x - 0.05, x + 0.05, 0.02, 0.5, SZ - 0.7, SZ - 0.1, 0.01), {});
+      for (const x of [sx0 + 0.3, sx1 - 0.3]) K.put(S, MAT.OAK, K.geom.sweep([[x, 0.03, SZ - 0.62], [x, 0.2, SZ - 0.52], [x, 0.4, SZ - 0.3], [x, 0.5, SZ - 0.1]], 0.035, { seg: 8, bend: true, caps: true }), {}), S.bev(MAT.OAK, x - 0.05, x + 0.05, 0.02, 0.07, SZ - 0.72, SZ - 0.1, 0.012);
       const sz = SZ + 0.005;
       for (const [x, c] of [[-5.7, 'c#e8dcc0/0.6'], [-5.4, 'c#c8d0a8/0.6'], [-5.1, 'c#f0e6e0/0.6']]) K.put(S, c, K.geom.softBox(x - 0.12, x + 0.12, 0.22, 0.4, sz, sz + 0.08, 0.035, { k: 3, crown: 0.01 }), {});
       for (const [x, a] of [[-4.6, 0.2], [-4.25, -0.15]]) { K.put(S, MAT.OAK, K.geom.softBox(-0.05, 0.05, -0.18, 0.18, 0, 0.05, 0.02, { k: 2 }), { rz: a, at: [x, 0.32, sz] }); K.put(S, 'c#d8c8a0/0.95', K.geom.softBox(-0.045, 0.045, -0.12, 0.12, 0, 0.05, 0.015, { k: 2 }), { rz: a, at: [x, 0.32, sz + 0.05] }); }
@@ -278,14 +307,24 @@ export default function (f) {
     { const T = fr(79.6, 48.6), r = 1.2, h = 2.0;
       bucket(K, T, 0, 0, 0, { r, h, wood: MAT.CEDAR });
       [[-0.45, -0.3, 0.15, 0.1, 'birch'], [0.4, -0.35, -0.12, 0.2, 'oak'], [0.1, 0.4, 0.1, -0.15, 'birch'], [-0.45, 0.3, -0.15, -0.1, 'birch'], [0.45, 0.2, 0.18, 0.05, 'juniper']].forEach(([x, y, a, b, kind], i) =>
-        venik(K, L, T, x, y, h + 0.65, { rx: Math.PI + a, rz: b, kind, col: kind === 'oak' ? MAT.OAKLEAF : kind === 'juniper' ? MAT.JUNIPER : MAT.BIRCH, seed: i + 1, leaves: 5 }));
+        venik(K, L, T, x, y, h + 0.5, { rx: Math.PI + a, ry: b, rz: i, kind, wet: true, seed: i + 1, len: 1.9 }));
       f.label(T, 0, 0, h + 0.4, { label: 'look at the veniks', title: 'Veniks', kicker: 'soaking', text: 'Bundles of birch, oak and juniper, cut in June when the leaves are strongest, dried in the shade, and soaked here in warm water until they are soft. Birch for everyone; oak for those with oily skin and strong nerves; juniper only for the brave.\nIn the parnaya the banshchik fans the heat down onto you with two of them and then beats you, gently, from head to foot.' });
     }
     mossBed(K, L, fr(82.6, 44.2), 0, 0, 1.0, 9);
+    // ... and a low bench against the wall under a lantern: a ladle that somebody is carving, the knife, and the curls of wood
+    { const Q = fr(77.27, 53.2, 3), h = 1.5, x = 0.5, y = 0.72; slabBench(K, fr(77.27 + 0.68, 53.2, 3), 3.4, { wood: MAT.OAKP, skins: [-0.95] });
+      const A = fr(78.5, 52.1); hangingLantern(K, A, 0, 0, CL, 4.5, banyaFlames); f.lamp(78.5, 52.1, F + CL - 5.2, { power: 1.3, kind: 'candle' });
+      K.foldedStack(Q, x, y, h + 0.005, 1, ['linen#b8ab90'], { w: 1.15, d: 0.8, t: 0.05 });
+      const z = h + 0.058, W1 = MAT.SEAT[0];
+      vessel(K, Q, W1, x - 0.12, y, z, [[0, 0], [0.09, 0], [0.155, 0.05], [0.19, 0.12], [0.195, 0.165], [0.17, 0.168], [0.145, 0.1], [0.08, 0.055], [0, 0.05]], 16, {});      // (its bowl, still in facets from the knife)
+      K.put(Q, W1, K.geom.sweep([[x + 0.05, y, z + 0.12], [x + 0.26, y + 0.03, z + 0.13], [x + 0.46, y + 0.07, z + 0.2]], t => 0.042 - 0.012 * t, { seg: 7, bend: true, caps: true }));
+      K.put(Q, MAT.OAKD, K.geom.sweep([[x - 0.34, y + 0.3, z + 0.03], [x - 0.1, y + 0.34, z + 0.03]], t => 0.028 + 0.008 * Math.sin(t * 3.1), { seg: 10, caps: true })); K.put(Q, 'c#c4c6c4/0.3/0.8', K.geom.bev(-0.005, 0.21, -0.018, 0.018, -0.004, 0.004, 0.002), { rz: 0.17, at: [x - 0.1, y + 0.34, z + 0.03] });
+      for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.24 + (i % 4) * 0.06, n = 1.1 + (i % 3) * 0.5; K.put(Q, MAT.SEAT[i % 2], K.geom.sheet((u, v) => { const q = v * n * Math.PI * 2, R = 0.022 + 0.012 * v; return [(u - 0.5) * 0.05 + v * 0.06, Math.cos(q) * R, R + Math.sin(q) * R]; }, 1, 16, { thick: 0.003 }), { rz: a, at: [x + Math.cos(a) * r * 1.2, y + Math.sin(a) * r * 0.75, z + 0.014] }); }
+      f.label(Q, x, y, z + 0.3, { label: 'look at the carving', title: 'A ladle, nearly', text: 'Somebody is carving a new ladle out of linden in the quiet hours. The bowl is done and the handle is still thinking about it. Please leave the shavings, because they go into the stove.' }); }
     // ---- the passage: robes on pegs over a bench, linen shelves (east wall, the parnaya's); the tipping bucket on the
     // end wall over a duckboard; a fern in the corner
     // the passage's west wall, before the Pool's opening: Cassatt's child's bath
-    f.framed(fr(77.27, 58.3, 3), 0, 5.3, 1.6, 2.43, 'cassatt_childs_bath', { frame: 'oak_light#9a7448', mat: 0, border: 0.12, title: "The Child's Bath", kicker: 'Mary Cassatt, 1893', text: 'A mother washing her child\'s feet in a basin, seen from above as in a Japanese print: stripes, flowers and warm skin.', foot: 'Art Institute of Chicago. Public domain (CC0).' });
+    f.framed(fr(77.27, 58.3, 3), 0, 5.3, 1.6, 2.43, 'cassatt_childs_bath', { frame: 'wood_plain#7d664c', mat: 0, border: 0.12, title: "The Child's Bath", kicker: 'Mary Cassatt, 1893', text: 'A mother washing her child\'s feet in a basin, seen from above as in a Japanese print: stripes, flowers and warm skin.', foot: 'Art Institute of Chicago. Public domain (CC0).' });
     for (const x of [-1.25, 1.25]) sconce(K, fr(77.27, 58.3, 3), x, 5.0, banyaFlames);
     robeRail(K, fr(84.23, 58.6, 1), -2.4, 2.4, { n: 3, z: 6.0, cols: ['wool#ece6da', 'wool#b98a6a', 'wool#d8c3a8'] });
     linenShelves(K, fr(84.23, 64.8, 1), 5.2, { d: 1.3, tall: 6.8 });
@@ -295,7 +334,13 @@ export default function (f) {
       tube(K, B, 'c#c8b07a/0.9', [[0.95, 1.32, 8.6], [1.15, 1.32, 9.0], [0.98, 1.35, 6.2], [0.98, 1.38, 5.0]], 0.025, 4);
       K.put(B, MAT.OAKD, K.geom.lathe([[0, 0], [0.06, 0], [0.07, 0.2], [0.06, 0.4], [0, 0.4]], { seg: 8 }), { at: [0.98, 1.38, 4.6] });
       B.box(MAT.SLATED, -2.2, 2.2, 0.02, 3.4, 0.0, 0.03);
-      duckboard(K, fr(BXc, 70.7), -2.0, 2.0, -1.6, 1.6, MAT.HINOKI);
+      duckboard(K, fr(BXc, 70.7), -2.0, 2.0, -1.6, 1.6, ['wood_wet#7f7566', 'wood_wet#71685a', 'wood_wet#655c50']);
+      // a lantern on an iron arm beside the bucket, out of the water's way, over the plant; and one on the floor past the
+      // linen shelves, so that the light does not stop between the robes and the bucket
+      { const x = 2.35, y = 0.72, z = 7.75; B.bev(MAT.IRON, x - 0.06, x + 0.06, 0.02, 0.07, z - 0.75, z + 0.15, 0.015);
+        tube(K, B, MAT.IRON, [[x, 0.05, z], [x, y + 0.12, z]], 0.028, 8); tube(K, B, MAT.IRON, [[x, 0.05, z - 0.62], [x, 0.3, z - 0.5], [x, 0.52, z - 0.05]], 0.02, 8);
+        const at = hangingLantern(K, B, x, y, z, 0.42, banyaFlames, { size: 0.58, h: 1.15 }); f.lamp(BXc - x, 72.48 - y - 0.25, F + at + 0.35, { power: 1.5, kind: 'candle' }); }
+      { const X = 83.15, Y = 68.45; floorCandleLantern(K, fr(X, Y), 0, 0, banyaFlames, { size: 0.8, h: 1.9 }); f.lamp(X - 0.3, Y, F + 1.4, { power: 0.6, kind: 'candle' }); }
       later.push(ctx => bucketTip(ctx, W, { X: BXc, Y: 72.48 - 1.35, h: F + 7.7, ux: 0, uy: -1, r: 1.0, tall: 1.55, floor: F, handle: [BXc - 0.98, 72.48 - 1.38, F + 4.8] },
         ['A bucket of ice water over the head. You make a noise you did not know you could make.', 'Whoosh. Cold to the soles of your feet.', 'The bucket swings, the water falls, you are reborn, slightly against your will.']));
     }
@@ -318,7 +363,7 @@ export default function (f) {
       const STONES = ['c#5a5450/0.85', 'c#6e6258/0.85', 'c#4a4644/0.85', 'c#7a6e62/0.85'];
       for (let i = 0; i < 60; i++) { const X = cX0 + 0.22 + rnd() * (cX1 - cX0 - 0.44), Y = cY0 + 0.22 + rnd() * (cY1 - cY0 - 0.44), dx = (X - (cX0 + cX1) / 2) / ((cX1 - cX0) / 2), dy = (Y - (cY0 + cY1) / 2) / ((cY1 - cY0) / 2), mound = 1 - 0.4 * (dx * dx + dy * dy), r = 0.18 + rnd() * 0.14;
         if (Math.hypot(X - 94.3, Y - 56.4) < 0.7) continue;
-        K.put(S, STONES[i % 4], new THREE_ICO(r), { rx: rnd() * 3, rz: rnd() * 3, s: [1, 0.85 + rnd() * 0.3, 0.7], at: [X, Y, SH + 0.3 + mound * 0.9 + rnd() * 0.2] }); }
+        K.put(S, STONES[i % 4], rock(r, i + 1), { rx: rnd() * 3, rz: rnd() * 3, s: [1, 0.85 + rnd() * 0.3, 0.7], at: [X, Y, SH + 0.3 + mound * 0.9 + rnd() * 0.2] }); }
     }
     const SC = [(cX0 + cX1) / 2, (cY0 + cY1) / 2], parnaya = { dim: null };
     later.push(ctx => { const g = glow(ctx, W, [{ X0: cX0 + 0.2, X1: cX1 - 0.2, Y0: cY0 + 0.2, Y1: cY1 - 0.2, h0: F + SH + 0.3, h1: F + SH + 0.62, k: 1.0 }], W(SC[0], SC[1], F + 5)); parnaya.dim = g.dim; stoveFire(ctx, W, { c: [FX, SY1 + 0.3, F + 1.02], n: [0, 1], w: 1.1, d: 0.42, floor: F }); });
@@ -339,7 +384,7 @@ export default function (f) {
     const throwLines = ['You throw a ladle of water on the stones. They answer with a crack and a roar, and the heat comes down over you like a blanket from the ceiling.', 'Psssshhh. The steam rolls up to the ceiling and falls on your shoulders. The thermometer pretends not to notice.', 'Another ladle. The air turns to velvet. Your ears are hot through the felt hat.', 'The banshchik would have thrown a little mint water on. You threw the whole ladle. Bold.', 'The stones hiss and the steam is soft, light, exactly right: lyogky par.'];
     let throws = 0;
     later.push(ctx => {
-      const st = steam(ctx, W, { rect: [86.4, 93.7, 61.2, 70.5], h: F + 3.8, n: 28, alpha: 0.087, size: 3.7, rise: 0.8, spread: 3.15, warm: 1, burstN: 32, top: 3.45, seed: 5 });
+      const st = steam(ctx, W, { rect: [86.4, 93.7, 61.2, 70.5], h: F + 2.2, veil: 9, wisps: 10, tall: 5, amount: 0.8, burst: 26, lean: [0.2, -0.3], seed: 5 });
       const pour = () => { st.burst(SC[0], SC[1], F + SH + 1.2); noise(ctx, 'hiss'); parnaya.dim?.(); ctx.flash?.(throws >= 5 ? 'The thermometer has started reading in Fahrenheit out of spite.' : throwLines[throws % throwLines.length]); throws++; };
       const q = W(BX, BY, F + 1.2); ctx.interact.push({ x: q.x, y: q.y, z: q.z, reach: 6, size: 1.0, label: () => 'take the ladle and throw water on the stones', act: pour });
       const p = W(SC[0] - 0.6, SC[1] + 0.8, F + SH + 1.3); ctx.interact.push({ x: p.x, y: p.y, z: p.z, reach: 9, size: 1.8, label: () => 'throw a ladle of water on the stones', act: pour });
@@ -349,33 +394,43 @@ export default function (f) {
     // ---- the polok: three tiers of linden along the north wall, amber light hidden under the nose of each
     const tiers = [[65.6, 67.6, 1.25], [67.6, 69.8, 2.5], [69.8, 72.45, 3.75]], PX0 = 85.1, PX1 = 94.95;
     tiers.forEach(([y0, y1, h], i) => {
-      const n = Math.round((y1 - y0) / 0.36);
-      for (let k = 0; k < n; k++) { const a = y0 + k * (y1 - y0) / n + 0.03, b = a + (y1 - y0) / n - 0.06; S.bev(i === 2 ? MAT.LIME : MAT.LIMED, PX0, PX1, a, b, h - 0.12, h, 0.012); }
+      // (each board by what has happened to it: the low bench silvered where wet feet go, the top one browned by the heat)
+      benchBoards(PX0, PX1, y0 + 0.03, y1 - 0.03, h, { seed: i + 2 }).forEach((g, k) => K.put(S, (i === 0 ? (k < 3 ? MAT.WET : MAT.SEAT) : i === 1 ? (k < 1 ? MAT.HOT : MAT.SEAT) : k < 2 ? MAT.SEAT : MAT.HOT)[(k * 2 + i) % 3], g));
       for (let X = PX0 + 0.4; X < PX1; X += 3.2) { S.bev(MAT.LIMED, X - 0.08, X + 0.08, y0 + 0.05, y1 - 0.05, h - 0.4, h - 0.12, 0.01); S.bev(MAT.LIMED, X - 0.08, X + 0.08, y0 + 0.05, y0 + 0.25, 0, h - 0.4, 0.01); }
       for (let X = PX0; X < PX1 - 0.1; X += 0.4) S.bev(MAT.LIMED, X + 0.03, X + 0.33, y0 + 0.3, y0 + 0.37, (i ? tiers[i - 1][2] : 0) + 0.02, h - 0.14, 0.008);
       S.box('e#ff9440/1.1', PX0 + 0.2, PX1 - 0.2, y0 + 0.08, y0 + 0.22, h - 0.2, h - 0.16);
       S.block(PX0, PX1, y0, y1, 0, h);
     });
-    for (const [x0, x1] of [[PX0 + 0.1, PX0 + 1.1], [PX1 - 1.1, PX1 - 0.1]]) K.put(S, MAT.LIME, K.geom.bev(x0, x1, 70.1, 72.3, 0, 0.45, 0.04), { at: [0, 0, 3.75] });
+    for (const [X, q] of [[PX0 + 1.2, 1], [PX1 - 1.2, 3]]) { const h = headrest(2.0), H = fr(X, 71.15, q, 3.75); h.slats.forEach((g, k) => K.put(H, MAT.SEAT[k % 2], g)); K.put(H, MAT.LIMED, K.geom.merge(h.ribs)); }
+    // a linen sheet on the top tier where the next guest will lie, hanging over the edge, and a venik laid ready on it
+    K.cloth(S, 'wool#ddd2bc', { cx: 88.9, cy: 71.05, z: 3.77, a: 2.3, b: 1.2, l: 0, r: 0, fr: 0.06, bk: 0.55, rho: 0.05, folds: 0.05, freq: 1.4, lumps: 0.012, wrinkle: 0.02, thick: 0.02, res: 0.16, ph: 1.3 });
+    venik(K, L, S, 90.5, 70.75, 3.95, { rx: -Math.PI / 2 + 0.05, rz: 1.25, kind: 'birch', seed: 33 });
+    // on the lowest bench, out of the way: what is left for the bannik
+    { const Q = fr(94.1, 66.45, 2), z = 1.255;
+      vessel(K, Q, MAT.WET[1], 0, 0, z, [[0, 0], [0.24, 0], [0.34, 0.06], [0.42, 0.19], [0.435, 0.235], [0.405, 0.24], [0.32, 0.1], [0.2, 0.045], [0, 0.04]], 30);
+      vessel(K, Q, 'c#4a4638/0.06', 0, 0, z + 0.14, [[0, 0], [0.345, 0], [0, 0.002]], 26);
+      K.put(Q, 'c#d9cba6/0.55', K.geom.softBox(-0.14, 0.14, -0.09, 0.09, 0, 0.085, 0.04, { k: 3, crown: 0.012 }), { rz: 0.35, at: [0.66, 0.12, z] });
+      venik(K, L, Q, 0.62, -0.42, z + 0.16, { rx: -Math.PI / 2 + 0.04, rz: -1.35, kind: 'birch', seed: 12, len: 1.35, leaves: 90 });
+      f.label(Q, 0.3, 0, z + 0.25, { label: 'look at what has been left here', title: 'For the bannik', kicker: 'The fourth steam', text: 'In many villages of the Russian North three parties might steam in one evening, and the fourth steam belonged to the bannik, the spirit of the bathhouse. Warm water and a venik were left for him, and nobody made a noise.', foot: 'After M. Vadeysha, "The Russian Bathhouse", Folklorica.' }); }
     later.push(ctx => walkOn(ctx, W, tiers.map(([y0, y1, h]) => [PX0, PX1, y0, y1, F + h])));
     for (const X of [87.0, 90.0, 93.0]) { K.seat(fr(X, 66.6, 2), 0, 0, 1.25, 'sit on the lower bench'); K.seat(fr(X, 68.7, 2), 0, 0, 2.5, 'sit on the middle bench'); }
     for (const [X, dx] of [[86.3, 1], [93.7, -1]]) lies.push({ at: [X + dx * 1.2, 71.1, F + 4.2], eye: [X, 71.1, F + 3.75 + 0.62], look: [X + dx * 4, 70.9, F + CP], label: 'lie down on the top tier', reach: 9, then: c => c.flash?.('You lie on the top tier, where the heat lives. The wood smells of linden and honey. The banshchik flexes his veniks.') });
-    duckboard(K, fr(91.0, 63.6), -3.0, 3.0, -1.8, 1.8);
+    duckboard(K, fr(91.0, 63.6), -3.0, 3.0, -1.8, 1.8, MAT.SEAT);
     // ---- the west wall: a bench for cooling down, felt hats on pegs over it, veniks hanging further on; the venik tub
     { const S2 = fr(84.82, 59.5, 3);
       S2.bev(MAT.LIMED, -2.5, 2.5, 0.05, 1.4, 1.35, 1.5, 0.02); for (const x of [-2.1, 2.1]) S2.bev(MAT.LIMED, x - 0.12, x + 0.12, 0.15, 1.3, 0, 1.35, 0.02);
       S2.block(-2.5, 2.5, 0, 1.4, 0, 1.5); for (const x of [-1.2, 1.2]) K.seat(S2, x, 0.8, 1.5, 'sit on the bench and cool down');
       S2.bev(MAT.LIMED, -2.0, 2.0, 0.02, 0.12, 5.25, 5.55, 0.012);
-      [MAT.FELT, MAT.FELT2, MAT.FELT3].forEach((c, i) => hatOnPeg(K, S2, -1.3 + i * 1.3, 5.4, c, null));
+      [MAT.FELT, MAT.FELT2, MAT.FELT3].forEach((c, i) => hatOnPeg(K, S2, -1.35 + i * 1.3 + (i === 1 ? 0.12 : 0), 5.4, c, i + 1));
       f.label(S2, 0, 0.6, 5.6, { label: 'look at the felt hats', title: 'Felt hats', kicker: 'banya shapki', text: 'Felted sheep\'s wool, worn in the steam room to keep the head from cooking while the rest of you does.' }); }
     { const W0 = fr(84.82, 63.6, 3);
       W0.bev(MAT.LIMED, -1.6, 1.6, 0.02, 0.14, 7.0, 7.35, 0.012);
       [['birch', MAT.BIRCH], ['oak', MAT.OAKLEAF], ['juniper', MAT.JUNIPER]].forEach(([kind, col], i) => {
         const x = -1.1 + i * 1.1; K.put(W0, MAT.LIMED, K.geom.lathe([[0.04, 0], [0.035, 0.3], [0.05, 0.32], [0, 0.34]], { seg: 6 }), { rx: -Math.PI / 2 - 0.3, at: [x, 0.14, 7.2] });
-        venik(K, L, W0, x, 0.42, 7.15, { rx: Math.PI - 0.12, kind, col, col2: MAT.DRY, seed: 60 + i, leaves: 5, len: 1.8 }); });
+        venik(K, L, W0, x, 0.3, 7.02, { rx: Math.PI - 0.06, kind, seed: 60 + i, len: 1.85 }); });
       f.label(W0, 0, 0.5, 6.1, { label: 'look at the veniks', title: 'Veniks', kicker: 'birch, oak, juniper', text: 'Birch (beryozovy) is the venik of every banya: soft, it opens the skin and smells of summer. Oak (dubovy) is broad-leaved and heavy, for a stronger heat. Juniper (mozhzhevelovy) prickles and is for the hardened. The banshchik keeps a pair of each soaking, and knows which you need before you do.' }); }
     { const T = fr(87.4, 63.4); bucket(K, T, 0, 0, 0, { r: 0.7, h: 1.2, wood: MAT.LIMED });
-      venik(K, L, T, -0.15, 0, 1.85, { rx: Math.PI + 0.15, kind: 'birch', seed: 51, leaves: 6 }); venik(K, L, T, 0.2, 0.1, 1.85, { rx: Math.PI - 0.2, rz: 0.4, kind: 'oak', col: MAT.OAKLEAF, seed: 52, leaves: 6 });
+      venik(K, L, T, -0.22, 0.05, 1.72, { rx: Math.PI + 0.1, ry: -0.12, kind: 'birch', wet: true, seed: 51, len: 1.5 }); venik(K, L, T, 0.22, 0.05, 1.68, { rx: Math.PI - 0.08, ry: 0.2, rz: 0.9, kind: 'oak', wet: true, seed: 52, len: 1.5 });
       T.block(-0.75, 0.75, -0.75, 0.75, 0, 1.5); }
     // ---- the east wall: the thermometer and the hourglass
     { const E0 = fr(95.03, 62.6, 1), TZ = 5.8;
@@ -398,7 +453,7 @@ export default function (f) {
       vessel(K, E0, 'c#d8b880/0.9', hgx, 0.28, hz - 0.44, [[0, 0], [0.15, 0], [0.16, 0.08], [0, 0.2]], 10);
       vessel(K, E0, 'c#d8b880/0.9', hgx, 0.28, hz + 0.08, [[0, 0], [0.09, 0.1], [0.06, 0.18], [0, 0.18]], 10); }
     // its own ceiling, lower than the shell's, of the same hinoki as its walls: the heat stays down where the people are
-    S.box('hinoki', 84.82, 95.03, 55.57, 72.48, CP, CP + 0.12);
+    S.box('wood_boards#c2b397', 84.82, 95.03, 55.57, 72.48, CP, CP + 0.12);
     // the dim golden light: a linden lattice lantern high in the north-west corner, glowing (not one of the lamps)
     { const G = fr(85.5, 72.0);
       G.box('e#ffb060/0.9', -0.4, 0.4, -0.4, 0.4, 8.2, 9.1);
@@ -410,7 +465,7 @@ export default function (f) {
   // along its west side). One table, its head to the north; the walls lined with what the work needs.
   // =================================================================================================================
   {
-    const TX = 101.0, TY = 61.0, T = fr(TX, TY, 0), t = massageTable(K, T, { sheet: MAT.LINEN, bolster: 'linen#a8b39c' });
+    const TX = 101.0, TY = 61.0, T = fr(TX, TY, 0), t = massageTable(K, T, { sheet: 'wool#ddd2bc', bolster: 'linen#a8b39c' });
     lies.push({ at: [TX, TY + 3.0, F + t.top + 0.4], eye: [TX, TY + t.head, F + t.top + 0.55], look: [TX, TY + t.head + 3.7, F + CL], label: 'lie down on the table', size: 2.0, roll: Math.PI, then: c => !c.staff?.who?.opal && c.flash?.(['You lie down on the warm linen. "Relax, darling," says somebody with eight fingers on each hand. "We are professionals."', 'You lie back. The candles flicker. A robot warms the oil in its palms and hums something by Glinka.', 'Face up, eyes closed. Somewhere honey is being warmed, which can only mean one thing.'][Math.floor(Math.random() * 3)]) });
     { const G = fr(TX, TY + 3.2); glowOnly(() => akari(K, G, 0, 0, CL, 3.2, 0.7, 1.2));
       for (let i = 0; i < 9; i++) { const a = i * 0.7; tube(K, G, i % 3 ? 'c#7a8a5a/0.8' : 'c#8a6aa8/0.8', [[0.15, 0, CL - 2.3], [0.15 + Math.cos(a) * 0.18, Math.sin(a) * 0.18, CL - 3.4]], 0.012, 3); }
@@ -430,12 +485,15 @@ export default function (f) {
       C.bev(MAT.OAK, -w / 2 + 0.1, w / 2 - 0.1, 0.1, d - 0.1, 0.5, 0.58, 0.01);
       C.block(-w / 2, w / 2, 0, d, 0, h);
       candleCluster(K, C, -1.5, 0.65, h, treatFlames, 3, 2); candleCluster(K, C, 1.75, 0.6, h, treatFlames, 2, 4);
-      for (const [x, c] of [[-0.9, 'c#e8d88a/0.9'], [-0.4, 'c#9aa87a/0.9'], [0.1, 'c#c8a8d8/0.9']]) { vessel(K, C, 'plaster#d8cbb0', x, 0.6, h, [[0, 0], [0.12, 0], [0.24, 0.12], [0.26, 0.18], [0.22, 0.18], [0, 0.05]], 14); vessel(K, C, c, x, 0.6, h + 0.04, [[0, 0], [0.22, 0.1], [0, 0.16]], 12); }
+      for (const [x, c] of [[-0.9, 'c#e8d88a/0.9']]) { vessel(K, C, 'plaster#d8cbb0', x, 0.6, h, [[0, 0], [0.12, 0], [0.24, 0.12], [0.26, 0.18], [0.22, 0.18], [0, 0.05]], 14); vessel(K, C, c, x, 0.6, h + 0.04, [[0, 0], [0.22, 0.1], [0, 0.16]], 12); }
+      // three cupping horns on a folded cloth
+      K.foldedStack(C, -0.1, 0.5, h, 1, ['linen#cfc3aa'], { w: 0.78, d: 0.6, t: 0.06 });
+      for (const [x, y, c, s, t] of [[-0.27, 0.45, 'c#4a3b30/0.35', 1, 0.3], [-0.03, 0.6, 'c#b39a72/0.35', 0.92, 2.2], [0.14, 0.38, 'c#7a6248/0.35', 1.08, 4]]) { const g = cuppingHorn({ long: 0.28 * s }); K.put(C, c, g.horn, { rz: t, at: [x, y, h + 0.066] }); K.put(C, 'c#d6c8a4/0.7', g.skin, { rz: t, at: [x, y, h + 0.066] }); }
+      f.label(C, 0, 0.5, h + 0.25, { label: 'look at the horns', title: 'Cupping horns', kicker: 'Finland', text: 'Cattle horn, cut short and hollowed out, with a scrap of bladder tied over the narrow end. In Finland the cupper set them on a back that the sauna had already warmed. She was nearly always a woman, and she had usually learned it from her mother. Ours are only here to be looked at.', foot: 'After the Finnish wiki-inventory for living heritage.' });
       for (const zz of [4.6, 5.9]) { C.bev(MAT.OAK, -w / 2 + 0.2, w / 2 - 0.2, 0.02, 0.75, zz - 0.08, zz, 0.012); C.box('e#ff9440/1.1', -w / 2 + 0.3, w / 2 - 0.3, 0.55, 0.65, zz - 0.11, zz - 0.08);
-        for (let i = 0; i < 6; i++) { const x = -1.7 + i * 0.68, c = ['c#e8d88a/0.95', 'c#7a9a5a/0.95', 'c#b07a5a/0.95', 'c#c8a8d8/0.95', 'c#8a6a3a/0.95', 'c#d8c8a0/0.95', 'c#5a7a4a/0.95'][(i + (zz > 5 ? 3 : 0)) % 7];
+        for (const i of zz > 5 ? [0, 1, 4] : [0, 1, 2, 5]) { const x = -1.7 + i * 0.68 + (i * 7 % 3) * 0.04, c = ['c#e8d88a/0.95', 'c#7a9a5a/0.95', 'c#b07a5a/0.95', 'c#c8a8d8/0.95', 'c#8a6a3a/0.95', 'c#d8c8a0/0.95', 'c#5a7a4a/0.95'][(i + (zz > 5 ? 3 : 0)) % 7];
           vessel(K, C, MAT.GLASS, x, 0.38, zz, [[0, 0], [0.18, 0], [0.19, 0.6], [0.12, 0.65], [0.12, 0.7], [0, 0.7]], 10); vessel(K, C, c, x, 0.38, zz + 0.01, [[0, 0], [0.17, 0], [0.17, 0.45], [0, 0.45]], 8); vessel(K, C, MAT.OAK, x, 0.38, zz + 0.68, [[0, 0], [0.13, 0], [0.13, 0.08], [0, 0.08]], 8); } }
       f.label(C, 0, 0.4, 5.2, { label: 'read the jars', title: 'The herbs', kicker: 'for the steam and the tea', text: 'Chamomile, linden blossom, mint, St John\'s wort, thyme, fireweed, nettle, sea buckthorn: dried in the summer, steeped for the tea after, or a pinch in the water that goes on the stones.' });
-      f.lamp(96.4, 63.9, F + 3.6, { power: 0.8, kind: 'candle' });      // (the room's one lamp: the candles on the console)
       const ITEMS = [['Parenie', 'the venik: birch, oak or juniper'], ['Honey and salt scrub', 'buckwheat honey, White Sea salt'], ['Clay wrap', 'blue clay of Baikal'], ['Four-hands massage', 'two of us, one rhythm'], ['Hot stones', 'basalt, along the spine'], ['Tea afterwards', '']];
       f.sign(C, 0.9, h + 0.62, 0.95, 1.25, (g, Wd, H) => {
         g.fillStyle = '#efe6d2'; g.fillRect(0, 0, Wd, H); g.textAlign = 'center'; g.fillStyle = '#2a2018';
@@ -447,13 +505,13 @@ export default function (f) {
       f.label(C, 0.9, 0.75, h + 0.6, { label: 'read the card', title: 'Treatments', kicker: 'by the hands of the house',
         text: 'Parenie with the venik. Birch, oak or juniper, by a banshchik who knows which you need before you do.\nHoney and salt scrub. Buckwheat honey and coarse White Sea salt; you come out shining.\nClay wrap. Blue clay of Baikal, green of the Crimea, and an hour to think.\nThe shoulders. Cedar oil, and no hurry.\nHot stones. Basalt, warmed in water, along the spine.\nA facial. Warm cloth, blue clay, rose water.\nThreading. Kindly.\nReiki. Opal will not touch you, on purpose.\nTea afterwards.', foot: 'There are no prices.' });
     }
-    // over the table's head: Monet's stacks of wheat at the end of summer, between two candles
-    f.framed(fr(101.0, 72.48, 2), 0, 5.4, 3.0, 1.77, 'monet_wheatstacks', { frame: 'oak_light#9a7448', mat: 0, border: 0.12, title: 'Stacks of Wheat (End of Summer)', kicker: 'Claude Monet, 1890-91', text: 'Two stacks of wheat in a field at Giverny in the last warm light of summer: one of the series he painted over and over, in every season and at every hour, to catch how the light changed them.', foot: 'Art Institute of Chicago. Public domain (CC0).' });
+    // over the table's head: Hiroshige's travellers setting out in the mist, between two candles
+    f.framed(fr(101.0, 72.48, 2), 0, 5.4, 3.0, 1.92, 'hiroshige_mishima_mist', { frame: 'wood_plain#7d664c', mat: 0, border: 0.12, title: 'Mishima: Morning Mist', kicker: 'Utagawa Hiroshige, about 1833', text: 'Travellers set out from Mishima before the sun is up, one on a horse and one in a basket chair, still half asleep. Behind them the shrine gate, the trees and the other walkers are only shapes in the mist. It is one of his views of the stations on the Tōkaidō road.', foot: 'Art Institute of Chicago. Public domain (CC0).' });
     for (const x of [-1.95, 1.95]) sconce(K, fr(101.0, 72.48, 2), x, 5.1, treatFlames);
-    litShelves(K, fr(106.48, 64.5, 1), 7.0, [1.0, 2.4, 3.8, 5.2, 6.6], treatFlames, { d: 1.1, items: ['linen', 'stones', 'jar', 'candle', 'bowls', 'plant', 'linen', 'jar'], seed: 9 });
+    litShelves(K, fr(106.48, 64.5, 1), 7.0, [1.0, 2.4, 3.8, 5.2, 6.6], treatFlames, { d: 1.1, items: ['linen', 'stones', 'jar', 'candle', 'bowls', 'plant', 'linen', 'jar'], seed: 9, bare: [1, 12, 20, 24, 33] });
     { const Lg = fr(100.2, 72.48, 2), hw = 3.1, d = 0.9, h = 1.3;
       Lg.bev(MAT.OAKD, -hw, hw, 0.02, d, h - 0.15, h, 0.02); Lg.box(MAT.SLATED, -hw + 0.1, hw - 0.1, 0.02, d - 0.2, 0, h - 0.15);
-      Lg.box('e#ff9440/1.1', -hw + 0.2, hw - 0.2, d - 0.27, d - 0.21, h - 0.2, h - 0.16); Lg.block(-hw, hw, 0, d, 0, h);
+      Lg.box('e#ff9440/1.1', -hw + 0.2, hw - 0.2, d - 0.27, d - 0.21, h - 0.2, h - 0.16); Lg.block(-hw, hw, 0, d, 0, h, { low: true });
       for (const x of [-2.3, 2.3]) candleCluster(K, Lg, x, 0.45, h, treatFlames, 3, Math.abs(Math.round(x * 2)));
       for (let j = 0; j < 4; j++) ball(K, Lg, 'c#3a3836/0.3', -0.9 + j * 0.2, 0.45 + (j % 2) * 0.1, h + 0.06, 0.09 + (j % 2) * 0.03, [1.3, 1, 0.55], 8);
       vessel(K, Lg, MAT.CLAY, 0.9, 0.45, h, [[0, 0], [0.22, 0], [0.26, 0.4], [0, 0.38]], 12); fern(K, L, Lg, 0.9, 0.45, h + 0.38, 0.5, 71);
@@ -476,9 +534,3 @@ export default function (f) {
   });
 }
 
-// a rough stone for the heap on the stove: an icosahedron, its corners knocked about a little
-function THREE_ICO(r) {
-  const g = new THREE.IcosahedronGeometry(r, 0), P = g.attributes.position;
-  for (let i = 0; i < P.count; i++) { const k = 0.85 + 0.3 * Math.abs(Math.sin(i * 12.9898 + r * 78.233)); P.setXYZ(i, P.getX(i) * k, P.getY(i) * k, P.getZ(i) * k); }
-  g.computeVertexNormals(); return g;
-}

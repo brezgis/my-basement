@@ -1,95 +1,217 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-world="basement">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Anna's Basement</title>
 <meta name="description" content="Under the cellar doors of Anna's House: a stair down to rooms cut into the rock round a courtyard in a grotto, open to the clouds.">
 <meta name="theme-color" content="#0f0c0a">
-<meta name="color-scheme" content="dark light">
+<meta name="color-scheme" content="dark">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Anna's Basement">
 <meta property="og:description" content="Under the cellar doors of Anna's House: a stair down to rooms cut into the rock round a courtyard in a grotto, open to the clouds.">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="assets/fonts/goudy-regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/goudy-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../engine/assets/fonts/goudy-regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../engine/assets/fonts/goudy-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../engine/src/ui.css">
 <link rel="stylesheet" href="src/ui.css">
 <script type="importmap">
-{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
+{ "imports": { "three": "../engine/vendor/three/three.module.min.js", "three/addons/": "../engine/vendor/three/addons/", "shared/": "../engine/src/" } }
 </script>
 <!-- preload: tools/preload.py writes this list -->
+<link rel="modulepreload" href="../engine/src/builder.js">
+<link rel="modulepreload" href="../engine/src/curios.js">
+<link rel="modulepreload" href="../engine/src/engine/frame.js">
+<link rel="modulepreload" href="../engine/src/engine/frame_clock.js">
+<link rel="modulepreload" href="../engine/src/engine/marks.js">
+<link rel="modulepreload" href="../engine/src/engine/opening.js">
+<link rel="modulepreload" href="../engine/src/engine/picinfo.js">
+<link rel="modulepreload" href="../engine/src/engine/post.js">
+<link rel="modulepreload" href="../engine/src/engine/ready.js">
+<link rel="modulepreload" href="../engine/src/engine/sharpness.js">
+<link rel="modulepreload" href="../engine/src/engine/stage.js">
+<link rel="modulepreload" href="../engine/src/engine/store.js">
+<link rel="modulepreload" href="../engine/src/engine/warm.js">
+<link rel="modulepreload" href="../engine/src/fonts.js">
+<link rel="modulepreload" href="../engine/src/island.js">
+<link rel="modulepreload" href="../engine/src/life.js">
+<link rel="modulepreload" href="../engine/src/lighting.js">
+<link rel="modulepreload" href="../engine/src/quality.js">
+<link rel="modulepreload" href="../engine/src/roomlight.js">
+<link rel="modulepreload" href="../engine/src/shade.js">
+<link rel="modulepreload" href="../engine/src/sky.js">
+<link rel="modulepreload" href="../engine/src/sound.js">
+<link rel="modulepreload" href="../engine/src/textures.js">
+<link rel="modulepreload" href="../engine/src/trees.js">
+<link rel="modulepreload" href="../engine/src/visibility.js">
+<link rel="modulepreload" href="../engine/src/walk.js">
+<link rel="modulepreload" href="../engine/src/water.js">
+<link rel="modulepreload" href="../engine/vendor/three/addons/controls/OrbitControls.js">
+<link rel="modulepreload" href="../engine/vendor/three/three.module.min.js">
 <link rel="modulepreload" href="src/about.js">
-<link rel="modulepreload" href="src/builder.js">
 <link rel="modulepreload" href="src/campus.js">
-<link rel="modulepreload" href="src/engine/frame.js">
-<link rel="modulepreload" href="src/engine/picinfo.js">
-<link rel="modulepreload" href="src/engine/stage.js">
-<link rel="modulepreload" href="src/fonts.js">
+<link rel="modulepreload" href="src/curios.js">
 <link rel="modulepreload" href="src/grounds.js">
-<link rel="modulepreload" href="src/island.js">
-<link rel="modulepreload" href="src/life.js">
-<link rel="modulepreload" href="src/lighting.js">
 <link rel="modulepreload" href="src/materials.js">
+<link rel="modulepreload" href="src/options.js">
 <link rel="modulepreload" href="src/perf.js">
-<link rel="modulepreload" href="src/post.js">
-<link rel="modulepreload" href="src/quality.js">
-<link rel="modulepreload" href="src/shade.js">
-<link rel="modulepreload" href="src/sky.js">
-<link rel="modulepreload" href="src/sound.js">
-<link rel="modulepreload" href="src/trees.js">
-<link rel="modulepreload" href="src/visibility.js">
-<link rel="modulepreload" href="src/walk.js">
-<link rel="modulepreload" href="src/warm.js">
-<link rel="modulepreload" href="vendor/three/addons/controls/OrbitControls.js">
-<link rel="modulepreload" href="vendor/three/three.module.js">
-<link rel="modulepreload" href="src/building.js">
+<link rel="modulepreload" href="../engine/src/books/kit_books.js">
+<link rel="modulepreload" href="../engine/src/building.js">
+<link rel="modulepreload" href="../engine/src/doors.js">
+<link rel="modulepreload" href="../engine/src/engine/art.js">
+<link rel="modulepreload" href="../engine/src/engine/card.js">
+<link rel="modulepreload" href="../engine/src/engine/journey.js">
+<link rel="modulepreload" href="../engine/src/engine/load.js">
+<link rel="modulepreload" href="../engine/src/engine/shuffle.js">
+<link rel="modulepreload" href="../engine/src/fills.js">
+<link rel="modulepreload" href="../engine/src/flame.js">
+<link rel="modulepreload" href="../engine/src/grounds/cards.js">
+<link rel="modulepreload" href="../engine/src/grounds/hanging.js">
+<link rel="modulepreload" href="../engine/src/grounds/leaves.js">
+<link rel="modulepreload" href="../engine/src/grounds/paint.js">
+<link rel="modulepreload" href="../engine/src/grounds/tools.js">
+<link rel="modulepreload" href="../engine/src/halos.js">
+<link rel="modulepreload" href="../engine/src/here.js">
+<link rel="modulepreload" href="../engine/src/kit/firewood.js">
+<link rel="modulepreload" href="../engine/src/kit/geom.js">
+<link rel="modulepreload" href="../engine/src/kit/rush.js">
+<link rel="modulepreload" href="../engine/src/lamp_grid.js">
+<link rel="modulepreload" href="../engine/src/measure.js">
+<link rel="modulepreload" href="../engine/src/models.js">
+<link rel="modulepreload" href="../engine/src/open_air.js">
+<link rel="modulepreload" href="../engine/src/places.js">
+<link rel="modulepreload" href="../engine/src/rock/material.js">
+<link rel="modulepreload" href="../engine/src/shadow_filter.js">
+<link rel="modulepreload" href="../engine/src/sheets.js">
+<link rel="modulepreload" href="../engine/src/steam.js">
+<link rel="modulepreload" href="../engine/src/wind.js">
+<link rel="modulepreload" href="../engine/vendor/three/addons/geometries/RoundedBoxGeometry.js">
+<link rel="modulepreload" href="../engine/vendor/three/addons/objects/Sky.js">
+<link rel="modulepreload" href="../engine/vendor/three/addons/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="src/buildings/cliff-walks.js">
 <link rel="modulepreload" href="src/buildings/index.js">
-<link rel="modulepreload" href="src/doors.js">
-<link rel="modulepreload" href="src/engine/load.js">
-<link rel="modulepreload" href="src/flame.js">
 <link rel="modulepreload" href="src/furnish.js">
 <link rel="modulepreload" href="src/furnish/monogram.js">
-<link rel="modulepreload" href="src/furnish/pool_chapel_fx.js">
-<link rel="modulepreload" href="src/grounds/cards.js">
 <link rel="modulepreload" href="src/grounds/grounds_court.js">
 <link rel="modulepreload" href="src/grounds/grounds_edges.js">
 <link rel="modulepreload" href="src/grounds/grounds_flora.js">
 <link rel="modulepreload" href="src/grounds/grounds_meadow.js">
-<link rel="modulepreload" href="src/grounds/paint.js">
-<link rel="modulepreload" href="src/grounds/tools.js">
-<link rel="modulepreload" href="src/kit/firewood.js">
-<link rel="modulepreload" href="src/shuffle.js">
-<link rel="modulepreload" href="vendor/three/addons/geometries/RoundedBoxGeometry.js">
-<link rel="modulepreload" href="vendor/three/addons/loaders/GLTFLoader.js">
-<link rel="modulepreload" href="vendor/three/addons/objects/Sky.js">
-<link rel="modulepreload" href="vendor/three/addons/utils/BufferGeometryUtils.js">
-<link rel="modulepreload" href="src/boards.js">
-<link rel="modulepreload" href="src/buildings/cliff-walks.js">
+<link rel="modulepreload" href="../engine/src/books/shelves.js">
+<link rel="modulepreload" href="../engine/src/contact.js">
+<link rel="modulepreload" href="../engine/src/furnish.js">
+<link rel="modulepreload" href="../engine/src/grounds/flora.js">
+<link rel="modulepreload" href="../engine/src/grounds/ground.js">
+<link rel="modulepreload" href="../engine/src/grounds/plants.js">
+<link rel="modulepreload" href="../engine/src/grounds/shrub.js">
+<link rel="modulepreload" href="../engine/src/grounds/vine.js">
+<link rel="modulepreload" href="../engine/src/kit.js">
+<link rel="modulepreload" href="../engine/src/kit/fire_bowl.js">
+<link rel="modulepreload" href="../engine/src/kit/iron.js">
+<link rel="modulepreload" href="../engine/src/kit/linen.js">
+<link rel="modulepreload" href="../engine/src/kit/telescope.js">
+<link rel="modulepreload" href="../engine/src/rings.js">
+<link rel="modulepreload" href="../engine/src/rock/field.js">
+<link rel="modulepreload" href="../engine/src/stargazing.js">
+<link rel="modulepreload" href="../engine/vendor/three/addons/loaders/GLTFLoader.js">
+<link rel="modulepreload" href="src/buildings/cliff-creatures.js">
+<link rel="modulepreload" href="src/buildings/cliff-plan.js">
+<link rel="modulepreload" href="src/buildings/cliff-rock.js">
+<link rel="modulepreload" href="src/buildings/old-cave-shell.js">
 <link rel="modulepreload" href="src/buildings/spanya.js">
-<link rel="modulepreload" href="src/faculty/roster.js">
 <link rel="modulepreload" href="src/furnish/index.js">
-<link rel="modulepreload" href="src/furnish/pool_chapel_glass.js">
-<link rel="modulepreload" href="src/furnish/pool_chapel_glass2.js">
-<link rel="modulepreload" href="src/furnish/skylight_glass.js">
-<link rel="modulepreload" href="src/grounds/flora.js">
-<link rel="modulepreload" href="src/grounds/ground.js">
+<link rel="modulepreload" href="src/grounds/court_wall.js">
 <link rel="modulepreload" href="src/grounds/grounds_cave_forms.js">
 <link rel="modulepreload" href="src/grounds/grounds_cave_paint.js">
-<link rel="modulepreload" href="src/kit.js">
-<link rel="modulepreload" href="src/kit/geom.js">
-<link rel="modulepreload" href="src/record.js">
-<link rel="modulepreload" href="vendor/three/addons/utils/BufferGeometryUtils.js">
-<link rel="modulepreload" href="src/books/shelves.js">
-<link rel="modulepreload" href="src/buildings/carved-rock.js">
-<link rel="modulepreload" href="src/kit/bath.js">
-<link rel="modulepreload" href="src/kit/light.js">
-<link rel="modulepreload" href="src/kit/mats.js">
-<link rel="modulepreload" href="src/kit/props.js">
-<link rel="modulepreload" href="src/kit/showroom.js">
-<link rel="modulepreload" href="src/kit/soft.js">
-<link rel="modulepreload" href="src/kit/wood.js">
-<link rel="modulepreload" href="src/books/catalogue.js">
-<link rel="modulepreload" href="src/kit/chairs.js">
+<link rel="modulepreload" href="../engine/src/boards.js">
+<link rel="modulepreload" href="../engine/src/books/catalogue.js">
+<link rel="modulepreload" href="../engine/src/faculty/roster.js">
+<link rel="modulepreload" href="../engine/src/hatch.js">
+<link rel="modulepreload" href="../engine/src/kit/bath.js">
+<link rel="modulepreload" href="../engine/src/kit/bedding.js">
+<link rel="modulepreload" href="../engine/src/kit/belongings.js">
+<link rel="modulepreload" href="../engine/src/kit/branch.js">
+<link rel="modulepreload" href="../engine/src/kit/food.js">
+<link rel="modulepreload" href="../engine/src/kit/light.js">
+<link rel="modulepreload" href="../engine/src/kit/mats.js">
+<link rel="modulepreload" href="../engine/src/kit/plain_books.js">
+<link rel="modulepreload" href="../engine/src/kit/props.js">
+<link rel="modulepreload" href="../engine/src/kit/showroom.js">
+<link rel="modulepreload" href="../engine/src/kit/soft.js">
+<link rel="modulepreload" href="../engine/src/kit/wood.js">
+<link rel="modulepreload" href="../engine/src/rock/quarry.js">
+<link rel="modulepreload" href="../engine/src/rock/round.js">
+<link rel="modulepreload" href="../engine/src/round_room.js">
+<link rel="modulepreload" href="../engine/src/swim.js">
+<link rel="modulepreload" href="../engine/src/toys/record.js">
+<link rel="modulepreload" href="src/furnish/banya.js">
+<link rel="modulepreload" href="src/furnish/larder.js">
+<link rel="modulepreload" href="src/furnish/laundry.js">
+<link rel="modulepreload" href="src/furnish/pool_chapel.js">
+<link rel="modulepreload" href="src/furnish/stair_hall.js">
+<link rel="modulepreload" href="src/furnish/tree.js">
+<link rel="modulepreload" href="src/furnish/up_east.js">
+<link rel="modulepreload" href="src/furnish/up_west.js">
+<link rel="modulepreload" href="src/grounds/old_cave.js">
+<link rel="modulepreload" href="src/grounds/old_cave_form.js">
+<link rel="modulepreload" href="src/grounds/old_cave_panels.js">
+<link rel="modulepreload" href="../engine/src/concealed.js">
+<link rel="modulepreload" href="../engine/src/kit/band.js">
+<link rel="modulepreload" href="../engine/src/kit/carved_hearth.js">
+<link rel="modulepreload" href="../engine/src/kit/chairs.js">
+<link rel="modulepreload" href="../engine/src/kit/curved_seat.js">
+<link rel="modulepreload" href="../engine/src/kit/document.js">
+<link rel="modulepreload" href="../engine/src/kit/flatweave.js">
+<link rel="modulepreload" href="../engine/src/kit/knitted.js">
+<link rel="modulepreload" href="../engine/src/kit/leaves.js">
+<link rel="modulepreload" href="../engine/src/kit/letters.js">
+<link rel="modulepreload" href="../engine/src/kit/lit_bottle.js">
+<link rel="modulepreload" href="../engine/src/kit/nail_ship.js">
+<link rel="modulepreload" href="../engine/src/kit/planter.js">
+<link rel="modulepreload" href="../engine/src/kit/vessels.js">
+<link rel="modulepreload" href="../engine/src/kit/woven_cushion.js">
+<link rel="modulepreload" href="../engine/src/picture_light.js">
+<link rel="modulepreload" href="../engine/src/rock/store.js">
+<link rel="modulepreload" href="../engine/src/tree/bulbs.js">
+<link rel="modulepreload" href="../engine/src/tree/fir.js">
+<link rel="modulepreload" href="../engine/src/tree/music_box.js">
+<link rel="modulepreload" href="../engine/src/tree/ornaments.js">
+<link rel="modulepreload" href="../engine/src/tree/skirt.js">
+<link rel="modulepreload" href="../engine/src/tree/stand.js">
+<link rel="modulepreload" href="src/furnish/banya_fx.js">
+<link rel="modulepreload" href="src/furnish/banya_nails_fx.js">
+<link rel="modulepreload" href="src/furnish/banya_nails_parts.js">
+<link rel="modulepreload" href="src/furnish/banya_nails_text.js">
+<link rel="modulepreload" href="src/furnish/banya_parts.js">
+<link rel="modulepreload" href="src/furnish/banya_sign.js">
+<link rel="modulepreload" href="src/furnish/larder_fx.js">
+<link rel="modulepreload" href="src/furnish/larder_goods.js">
+<link rel="modulepreload" href="src/furnish/larder_parts.js">
+<link rel="modulepreload" href="src/furnish/laundry_fx.js">
+<link rel="modulepreload" href="src/furnish/laundry_parts.js">
+<link rel="modulepreload" href="src/furnish/pool_chapel_fx.js">
+<link rel="modulepreload" href="src/furnish/pool_chapel_parts.js">
+<link rel="modulepreload" href="src/furnish/stair_hall_drawings.js">
+<link rel="modulepreload" href="src/furnish/stair_hall_fx.js">
+<link rel="modulepreload" href="src/furnish/stair_hall_parts.js">
+<link rel="modulepreload" href="src/furnish/tree_text.js">
+<link rel="modulepreload" href="src/furnish/up_east_parts.js">
+<link rel="modulepreload" href="src/furnish/up_west_parts.js">
+<link rel="modulepreload" href="src/grounds/old_cave_motifs.js">
+<link rel="modulepreload" href="../engine/src/chapel_glass.js">
+<link rel="modulepreload" href="../engine/src/draughting.js">
+<link rel="modulepreload" href="../engine/src/engine/away.js">
+<link rel="modulepreload" href="../engine/src/faculty/drinks.js">
+<link rel="modulepreload" href="../engine/src/faculty/models.js">
+<link rel="modulepreload" href="../engine/src/kit/bathhouse.js">
+<link rel="modulepreload" href="../engine/src/kit/houseplants.js">
+<link rel="modulepreload" href="../engine/src/skylight_glass.js">
+<link rel="modulepreload" href="src/furnish/pool_chapel_glass2.js">
+<link rel="modulepreload" href="../engine/src/robokit/face.js">
+<link rel="modulepreload" href="../engine/src/robokit/parts.js">
+<link rel="modulepreload" fetchpriority="low" href="../engine/src/engine/reticle.js">
+<link rel="modulepreload" fetchpriority="low" href="../engine/src/guestbook.js">
+<link rel="modulepreload" fetchpriority="low" href="../engine/src/ui.js">
+<link rel="modulepreload" fetchpriority="low" href="src/ui.js">
 <!-- /preload -->
 </head>
 <body>
@@ -132,7 +254,7 @@
     <p class="name">Anna’s Basement</p>
     <svg class="rule" viewBox="0 0 240 12" aria-hidden="true">
       <path class="track" d="M2 9H96c5 0 5-5 10-5h28c5 0 5 5 10 5H238" pathLength="100"/>
-      <path id="ruleFill" class="fill" d="M2 9H96c5 0 5-5 10-5h28c5 0 5 5 10 5H238" pathLength="100"/>
+      <path class="fill" d="M2 9H96c5 0 5-5 10-5h28c5 0 5 5 10 5H238" pathLength="100"/>
     </svg>
     <p id="loadCount" class="count">Opening the cellar doors</p>
     <div class="lines" aria-hidden="true">
@@ -145,6 +267,8 @@
     </div>
   </div>
 </div>
+<!-- opening times: engine/tools/opening_times.py writes this --><script type="application/json" id="openingTimes">{"plain":{"bytes":13800381,"steps":[["start",1193],["house",158],["finalize",199],["trees",125],["furnished",1031],["gardenSetup",462],["later",439],["arrived",645,1],["prepared",344],["lettering",35,1],["sent",632],["drawn",289],["open",223]]},"arrival":{"bytes":13800381,"steps":[["start",976],["house",144],["finalize",194],["trees",120],["furnished",1084],["gardenSetup",466],["later",456],["arrived",676,1],["lettering",421,1],["sent",734],["drawn",370],["open",223]]}}</script>
+<script src="../engine/src/engine/bar.js"></script>
 
 <!-- The invitation -->
 <div id="welcome">

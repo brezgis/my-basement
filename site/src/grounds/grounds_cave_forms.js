@@ -1,4 +1,4 @@
-// (grounds) the Lascaux painters' forms, copied from Anna's ~/projects/lascaux/src/forms.js (MIT, Anna Brežġis), for the Old Cave's frieze.
+// (grounds) the Lascaux painters' forms, copied from Anna's Grotte du Calcul, src/forms.js (MIT, Anna Brežġis), for the Old Cave's frieze.
 // forms.js — the shared vocabulary of the painters: spirals, beasts, stick
 // figures, hand silhouettes, and the small furniture of computation (gears,
 // cards, pots, huts) that recur across panels and lesser figures.

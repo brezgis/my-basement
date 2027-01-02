@@ -11,10 +11,12 @@
 // face its open side from the south, Y back (north) into the rock. This file is the only place that knows
 // where it stands.
 
-import { makeSite } from './building.js';
+import { placeUrl } from 'shared/places.js';
+import { makeSite } from 'shared/building.js';
 import { BUILDINGS } from './buildings/index.js';
+import { FIT } from './buildings/cliff-walks.js';
 import { furnish, furnishSteps, furnishHook } from './furnish.js';
-import { wind } from './grounds/cards.js';
+import { wind } from 'shared/grounds/cards.js';
 import { VIEWS } from './perf.js';
 
 const TURNS = { east: 0, north: 1, west: 2, south: 3 };
@@ -34,12 +36,11 @@ export const EDGE_POOL = {
   brink:poolBrink, coping:poolBrink.map(([x,y],i)=>[x,y+7.7*Math.sin(i*Math.PI/8)]),
   bed:-2.26, water:0.76,
 };
+// three lamps in the pool's lowest riser, in the world: where the glass is, and the way it faces
+export const EDGE_POOL_LAMPS = [2, 4, 6].map(i => { const a = EDGE_POOL.brink[i], c = EDGE_POOL.coping[i]; return { x: (a[1] + c[1]) / 2, y: EDGE_POOL.bed + 0.36, z: a[0], n: [-1, 0, 0], k: 0.8 }; });
 export const DOORS = { X: -57.2, Y: 28 };
-// Each preview has its own port on the same Tailscale machine.
-export function houseAddress() {
-  const local = location.port === '5193' && /^(localhost|\[::1\]|[\d.]+|.+\.ts\.net)$/.test(location.hostname);
-  return local ? location.protocol + '//' + location.hostname + ':8791/' : 'https://house.brezgis.com/site/';
-}
+// The house has an address of its own, shared/places.js (the stair up: buildings/spanya.js).
+export const houseAddress = () => placeUrl('house');
 export const SITES = [
   { id: 'spanya', name: 'Anna’s Basement', origin: [0, 0], facing: 'south', W: 120, D: 125, ground: 0, door: [60, 0], note: 'after Villa Vals' },
 ];
@@ -98,7 +99,9 @@ export const WALKS = [], PATHS = [];
 export function placeName(x, z) {
   const dx = x - W(COURT.X, COURT.Y)[0], dz = z - W(COURT.X, COURT.Y)[1];
   if (Math.hypot(dx, dz) < COURT.r + 1) return 'The Courtyard';
-  if (x < 17 && x > 2) return z < 28 ? 'The Lookout' : z < 109 ? 'The Courtyard' : '';      // (the walks along the front; x is the plan's Y, z its X)
+  const L = FIT.lookout;      // (x is the plan's Y, z its X)
+  if (L && Math.hypot(z - L.X, x - L.Y) < L.r + 3) return 'The Lookout';
+  if (x < 17 && x > 0 && z > 12 && z < 109) return 'The Courtyard';      // (the walks along the front)
   return '';
 }
 
@@ -115,19 +118,23 @@ Object.assign(VIEWS, {
 });
 
 // ---- building it ---------------------------------------------------------------------------------------
-export function buildCampus(B, { only = null, defer = false } = {}) {
+// (pause: stage.js's, awaited between one building and the next)
+export async function buildCampus(B, { only = null, defer = false, pause = () => {} } = {}) {
   const pending = [];
   const lists = { surfaces: [], rooms: [], lamps: [], doors: [], windows: [], portals: [], boxes: [], footprints: [], later: [], kits: [] };
   const built = {};
   for (const s of SITES) {
     const make = BUILDINGS[s.id];
     if (typeof make === 'function' && (!only || only.includes(s.id))) {
+      await pause();
       const b = makeSite(B, s, lists), was = B.zone;
       B.zone = 'shell:' + s.id;
       try { make(b); if (defer) { furnishHook(lists); void b.kit; pending.push({ s, b }); } else furnish(B, s, b, lists); b.finish(); built[s.id] = true; } catch (e) { console.error('building ' + s.id + ' failed:', e); }
       B.zone = was;
     }
   }
+  // (what workers are still making for the shells, the cliff: put in with them)
+  for (const p of lists.awaits ?? []) { const was = B.zone; try { const put = await p; B.zone = 'shell:spanya'; put(); } catch (e) { console.error('a part of the building never came', e); } B.zone = was; }
   const items = { lamps: [], seats: [], candles: [], models: [], extras: [], books: [], steam: [], hinged: [], spots: [], later: lists.later };
   const taken = new Map();
   const gather = () => { for (const k of lists.kits) { const t = taken.get(k) ?? {}; taken.set(k, t); for (const n of ['lamps', 'seats', 'candles', 'models', 'extras', 'books', 'steam', 'hinged']) { const l = k[n] ?? []; for (let i = t[n] ?? 0; i < l.length; i++) items[n].push(l[i]); t[n] = l.length; } } };

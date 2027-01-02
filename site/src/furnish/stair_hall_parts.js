@@ -4,7 +4,8 @@
 // again here in this file. Every piece is in a kit frame: x along it, y out toward its front, z up.
 
 import * as THREE from 'three';
-import { bev, lathe, sweep, softBox, merge, pillow } from '../kit/geom.js';
+import { leafKit, fountainFern, fiddleFig as bigFig } from 'shared/kit/houseplants.js';
+import { bev, lathe, sweep, softBox, merge, pillow } from 'shared/kit/geom.js';
 
 export const MAT = {
   OAK: 'oak_light', OAKD: 'oak_light#6b4e36',                                    // the house's one oak, and one darker accent (frames)
@@ -14,23 +15,21 @@ export const MAT = {
   LINEN: 'linen#ddd2bb', LINEN2: 'linen#c8b99c', WOOL: 'wool#eee8dc', OAT: 'wool#d8ccb4',
   CLAY: 'plaster#c07a58', SOIL: 'plaster#3a2214',
 };
-const LEAF = ['c#3f6233/0.55', 'c#4d7339/0.55', 'c#365a30/0.5'];
-const FIG = ['c#2f5226/0.45', 'c#3b6230/0.45', 'c#4a7436/0.45', 'c#5f8a3e/0.5'];
 
 // ---- candles ---------------------------------------------------------------------------------------------------
 // A pillar candle at (x, y, z) of a frame; its flame (plan X, Y, h) goes on `flames` (stair_hall_fx.js draws them)
 export function pillar(K, f, x, y, z, tall, r, flames, o = {}) {
   K.put(f, o.wax ?? MAT.WAX, lathe([[0, 0], [r, 0], [r, tall], [r - 0.02, tall + 0.008], [r * 0.55, tall - 0.025], [0, tall - 0.03]], { seg: r > 0.15 ? 16 : 12 }), { at: [x, y, z] });
   K.put(f, MAT.WICK, lathe([[0.006, tall - 0.03], [0.005, tall + 0.03], [0, tall + 0.03]], { seg: 4 }), { at: [x, y, z] });
-  const [X, Y] = f.map(x, y); flames.push({ X, Y, h: f.h + z + tall + 0.02, s: o.s ?? (r > 0.15 ? 1.15 : 0.9) });
+  const [X, Y] = f.map(x, y); flames.push({ X, Y, h: f.h + z + tall + 0.02, s: o.s ?? (r > 0.15 ? 1.15 : 0.9), r0: o.r0, halo: o.halo });
 }
 // A small hand lantern: a bronze base and cap round a glass chimney, a candle inside (stands on a sill or a table)
 export function handLantern(K, f, x, y, z, flames, s = 1) {
   const r = 0.2 * s, h = 0.75 * s;
-  K.put(f, MAT.BRONZE, lathe([[0, 0], [r + 0.03, 0], [r + 0.03, 0.05], [r, 0.07], [0, 0.07]], { seg: 12 }), { at: [x, y, z] });
-  K.put(f, MAT.LIT, lathe([[r * 0.85, 0.07], [r, h * 0.45], [r * 0.85, h - 0.05]], { seg: 12 }), { at: [x, y, z] });
-  K.put(f, MAT.BRONZE, lathe([[r * 0.95, h - 0.06], [r + 0.02, h - 0.02], [r * 0.5, h + 0.08], [0.04, h + 0.12], [0, h + 0.13]], { seg: 12 }), { at: [x, y, z] });
-  K.put(f, MAT.BRONZE, sweep([[x - r * 0.7, y, z + h + 0.1], [x, y, z + h + 0.34], [x + r * 0.7, y, z + h + 0.1]], 0.012, { seg: 4 }));
+  K.put(f, MAT.BRONZE, lathe([[0, 0], [r + 0.03, 0], [r + 0.03, 0.05], [r, 0.07], [0, 0.07]], { seg: 28 }), { at: [x, y, z] });
+  K.put(f, MAT.LIT, lathe([[r * 0.85, 0.07], [r, h * 0.45], [r * 0.85, h - 0.05]], { seg: 28 }), { at: [x, y, z] });
+  K.put(f, MAT.BRONZE, lathe([[r * 0.95, h - 0.06], [r + 0.02, h - 0.02], [r * 0.5, h + 0.08], [0.04, h + 0.12], [0, h + 0.13]], { seg: 28 }), { at: [x, y, z] });
+  K.put(f, MAT.BRONZE, sweep([[x - r * 0.7, y, z + h + 0.1], [x, y, z + h + 0.34], [x + r * 0.7, y, z + h + 0.1]], 0.012, { seg: 6, bend: true }));
   pillar(K, f, x, y, z + 0.07, 0.32 * s, 0.08 * s, flames, { s: 0.85 });
 }
 // A big standing lantern: a bronze frame round glass, a pillar candle inside
@@ -70,33 +69,6 @@ export function archNiche(K, f, x, z, w, h, o = {}) {
 }
 
 // ---- plants ----------------------------------------------------------------------------------------------------
-// leaves collected per frame and colour, both faces, one mesh each (as the Pool's)
-const SHAPES = { oval: [[0, 0], [0.35, 1], [0.72, 0.78], [1, 0]], fiddle: [[0, 0.15], [0.2, 0.55], [0.45, 0.7], [0.7, 1], [0.88, 0.85], [1, 0]], round: [[0, 0], [0.2, 0.8], [0.5, 1], [0.8, 0.8], [1, 0]] };
-export function leaves(K) {
-  const B = new Map();
-  const add = (f, col, list) => { let m = B.get(f); if (!m) B.set(f, (m = {})); (m[col] ??= []).push(...list); };
-  function leaf(f, col, base, az, pitch, L, W, o = {}) {
-    const st = SHAPES[o.shape ?? 'oval'], fold = o.fold ?? 0.2, droop = o.droop ?? 0.3, out = [];
-    const ca = Math.cos(az), sa = Math.sin(az), cp = Math.cos(pitch), sp = Math.sin(pitch);
-    const P = (u, s, lift) => { const up = lift - droop * u * u / L, al = u * cp - up * sp; return [base[0] + ca * al - sa * s, base[1] + sa * al + ca * s, base[2] + u * sp + up * cp]; };
-    const rows = st.map(([t, w]) => { if (!w) { const p = P(t * L, 0, 0); return [p, p, p]; } return [P(t * L, -w * W, w * W * fold), P(t * L, 0, 0), P(t * L, w * W, w * W * fold)]; });
-    const tri = (a, b, c) => { if (a !== b && b !== c && a !== c) out.push(a, b, c, a, c, b); };
-    for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < 2; i++) { const a = rows[j][i], b = rows[j][i + 1], c = rows[j + 1][i + 1], d = rows[j + 1][i]; tri(a, b, c); tri(a, c, d); }
-    add(f, col, out);
-  }
-  const flush = () => { for (const [f, m] of B) for (const [col, list] of Object.entries(m)) if (list.length) K.put(f, col, K.geom.tris(list)); B.clear(); };
-  return { leaf, flush };
-}
-// A fern: a fountain of arching fronds with leaflets down both sides
-export function fern(K, L, f, x, y, z, s = 1, seed = 2) {
-  let k = seed * 7919 + 13; const rnd = () => ((k = (k * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < 18; i++) {
-    const az = i * 2.4 + rnd() * 0.4, ll = (1.2 + rnd() * 0.8) * s, up = 0.7 + rnd() * 0.9, c = Math.cos(az), sn = Math.sin(az), col = LEAF[i % 3];
-    const pt = t => [x + c * ll * t * 0.95, y + sn * ll * t * 0.95, z + ll * (up * t - (up + 0.55) * t * t)];
-    K.put(f, col, K.geom.sweep([0,0.16,0.3,0.44,0.58,0.72,0.86,1].map(pt), 0.014*s, {seg: 4}));
-    for (let j = 1; j <= 7; j++) { const t = 0.08 + 0.9 * j / 7, p = pt(t), q = 0.26 * s * Math.sin(Math.PI * Math.min(1, 0.15 + t)); for (const sd of [-1, 1]) L.leaf(f, col, p, az + sd * 1.25, -0.2, q, 0.045 * s); }
-  }
-}
 // A big clay jar at (x, y) of a floor frame; returns the height of its soil
 export function jar(K, f, x, y, r, h, mat = MAT.CLAY) {
   K.put(f, mat, lathe([[0, 0], [r * 0.55, 0], [r * 0.6, h * 0.06], [r * 0.82, h * 0.35], [r, h * 0.7], [r * 0.95, h * 0.88], [r * 1.06, h * 0.92], [r * 1.06, h], [r * 0.96, h], [r * 0.94, h * 0.93], [0, h * 0.88]], { seg: 20 }), { at: [x, y, 0] });
@@ -129,24 +101,9 @@ export function easyChair(K, fr, o = {}) {
 
 // A fiddle-leaf fig, 6 to 7 ft, in a jar whose soil is at z: a slender trunk branching twice, big wavy leaves held out
 // and up along the top two thirds, darker and older below, a few fresh pale ones at the tips
-export function fiddleFig(K, L, f, x, y, z, s = 1, seed = 5) {
-  let k = seed * 7919 + 101; const rnd = () => ((k = (k * 16807) % 2147483647) / 2147483647);
-  const wood = [], H = 4.4 * s;
-  const stems = [[0, 0, H], [0.5, 0.6, H * 0.85], [-0.55, 0.3, H * 0.75]].map(([dx, dy, h], i) => {
-    const P = [[x, y, z], [x + dx * 0.2, y + dy * 0.2, z + h * 0.4], [x + dx * 0.7, y + dy * 0.7, z + h * 0.8], [x + dx, y + dy, z + h]];
-    wood.push(sweep(i ? P.slice(1) : P, (t) => 0.05 * s * (1 - 0.6 * t), { seg: 5 }));
-    return P;
-  });
-  K.put(f, 'c#5a4a36/0.9', merge(wood));
-  for (const P of stems) {
-    const [a, b] = [P[1], P[3]];
-    for (let i = 0; i < 16; i++) {
-      const t = 0.15 + 0.85 * (i / 15), p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-      const az = i * 2.4 + rnd() * 0.6, young = t > 0.9, len = (young ? 0.6 : 0.95 + rnd() * 0.25) * s;
-      L.leaf(f, young ? FIG[3] : FIG[i % 3], p, az, 0.35 + rnd() * 0.5 - (t < 0.4 ? 0.3 : 0), len, len * 0.36, { shape: 'fiddle', fold: 0.12, droop: 0.15 });
-    }
-  }
-}
+export const leaves = K => leafKit(K, { fold: 0.2, droop: 0.3, shapes: { round: [[0, 0], [0.2, 0.8], [0.5, 1], [0.8, 0.8], [1, 0]] } });
+export const fern = (K, L, f, x, y, z, s = 1, seed = 2) => fountainFern(K, L, f, x, y, z, s, { seed, fronds: 18, leaflets: 7, long: [1.2, 0.8] });
+export const fiddleFig = (K, L, f, x, y, z, s = 1, seed = 5) => bigFig(K, L, f, x, y, z, s, { seed });
 // A generous vase of flowers: peonies and ranunculus in cream, blush and deep pink with eucalyptus, in a cream
 // stoneware vase at (x, y, z) of a frame; its reach about 1.2 * s across and 2 * s high
 export function bouquet(K, L, f, x, y, z, s = 1, seed = 9) {

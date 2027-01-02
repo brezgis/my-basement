@@ -4,8 +4,8 @@
 // THE STAIR. Three flights and two landings down from the closed cellar doors, between walls of pale coursed stone
 // under a honey board ceiling: the way down into a bath-house. Its floor is clear wall to wall. A runner of madder
 // red wool with a cream border laid down it like cloth, held by bronze rods; a round oak handrail on iron brackets on the south wall; small arched niches in
-// the stone down both walls, each with a hand lantern and a lit candle in it. On the walls: the place's own plan and
-// section (drawn in code from spanya.js's figures, plainly framed), and five pictures of colour down the way (Klimt's birches, two Kandinskys, Franz Marc's mill, Van Gogh's almond blossom); on
+// the stone down both walls, each with a hand lantern and a lit candle in it. On the walls: the place's own two plans
+// and a section (three sheets, drawn from the building as it was built, each under a brass lamp), and five pictures of colour down the way (Klimt's birches, two Kandinskys, Franz Marc's mill, Van Gogh's almond blossom); on
 // the first landing one larger stone niche with three things in it.
 //
 // THE HALL. A stone room with a fire. North of the axis (the stair's doorway to the courtyard's glazed doors), the
@@ -26,12 +26,13 @@
 //              Serves from: the desk top (pickup X 20.7, Y 34.8, h 3.95), the robes.
 //   The Stair  none: nothing may stand in it.
 
-import { burningLogs, storedLogs } from '../kit/firewood.js';
+import { burningLogs, storedLogs } from 'shared/kit/firewood.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { makeFlames, NOISE } from '../flame.js';
-import { bev, lathe, sweep, softBox, merge, pillow } from '../kit/geom.js';
-import { drawPlan, drawSection } from './stair_hall_drawings.js';
+import { makeFlames, NOISE } from 'shared/flame.js';
+import { bev, lathe, sweep, softBox, merge, pillow } from 'shared/kit/geom.js';
+import { groundPlan, longSection, upperPlan } from './stair_hall_drawings.js';
+import { stoneBowl } from 'shared/kit/planter.js';
 import { MAT, pillar, handLantern, floorLantern, archNiche, leaves, fern, easyChair, jar, fiddleFig } from './stair_hall_parts.js';
 import { flames, wash } from './stair_hall_fx.js';
 
@@ -50,14 +51,19 @@ export default function (f) {
     F([x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1], [1, 0, 0], p => [p[1], p[2]]); F([x0, y1, z0], [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [-1, 0, 0], p => [p[1], p[2]]);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return g;
   };
-  // a drawing on paper in a plain oak frame, on a wall frame (centre x, z; the paper w by tall)
-  const drawing = (fr, x, z, w, tall, draw, label) => {
-    const b = 0.12, d = 0.1;
-    fr.box(FRAMEWOOD, x - w / 2 - b, x + w / 2 + b, 0.005, d, z + tall / 2, z + tall / 2 + b);
-    fr.box(FRAMEWOOD, x - w / 2 - b, x + w / 2 + b, 0.005, d, z - tall / 2 - b, z - tall / 2);
-    fr.box(FRAMEWOOD, x - w / 2 - b, x - w / 2, 0.005, d, z - tall / 2, z + tall / 2);
-    fr.box(FRAMEWOOD, x + w / 2, x + w / 2 + b, 0.005, d, z - tall / 2, z + tall / 2);
-    f.sign(fr, x, z, w, tall, draw, { y: 0.04, res: 300 });
+  // one of the sheets of drawings (stair_hall_drawings.js) in a dark frame with a brass slip, on a mount, under a small brass
+  // picture lamp, on a wall frame (centre x, z; the sheet w by tall)
+  const hung = (fr, x, z, w, tall, draw, label, lamp = 0.14) => {
+    const m = 0.15, slip = 0.025, b = 0.12, X = w / 2 + m, Z = tall / 2 + m, ring = (mat, i, o, d) => {
+      fr.box(mat, x - X - o, x + X + o, 0.005, d, z + Z + i, z + Z + o); fr.box(mat, x - X - o, x + X + o, 0.005, d, z - Z - o, z - Z - i);
+      fr.box(mat, x - X - o, x - X - i, 0.005, d, z - Z - i, z + Z + i); fr.box(mat, x + X + i, x + X + o, 0.005, d, z - Z - i, z + Z + i); };
+    fr.box('c#e6decb/0.95', x - X, x + X, 0.005, 0.03, z - Z, z + Z); ring(MAT.BRONZE, 0, slip, 0.07); ring(FRAMEWOOD, slip, slip + b, 0.12);
+    f.sign(fr, x, z, w, tall, draw, { y: 0.036, res: 2048 / w, rough: 0.97 });
+    const L = Math.min(0.62, w * 0.16), t = z + Z + b + 0.2, y = 0.5;      // the lamp: two arms up from behind the frame, a round hood, and its strip of light under it
+    K.put(fr, MAT.BRONZE, merge([-0.6, 0.6].map(k => sweep([[x + L * k, 0.05, t - 0.24], [x + L * k, 0.16, t + 0.02], [x + L * k, 0.34, t + 0.09], [x + L * k, y, t + 0.03]], 0.014, { seg: 6 })).concat(sweep([[x - L, y, t], [x + L, y, t]], 0.055, { seg: 12, caps: true }))));
+    fr.box('e#ffd9a0/1.3', x - L * 0.92, x + L * 0.92, y - 0.03, y + 0.02, t - 0.062, t - 0.05);
+    const at = (u, v) => fr.map(u, v), [X0, Y0] = at(x - X, 0), [X1, Y1] = at(x + X, 0), [Xn, Yn] = at(x - X, 1);
+    washes.push({ a: [X0, Y0, fr.h + z + Z], b: [X1, Y1, fr.h + z + Z], n: [(Xn - X0) * 1.7, (Yn - Y0) * 1.7], d: [0, 0, -2 * Z], k: lamp, at: 'stair' });
     if (label) f.label(fr, x, 0.15, z, { reach: 7, ...label });
   };
   const print = (fr, x, z, w, tall, slug, cap) => f.framed(fr, x, z, w, tall, slug, { frame: FRAMEWOOD, border: 0.12, mat: 0.3, ...cap });
@@ -65,9 +71,9 @@ export default function (f) {
   const lampNiche = (fr, z, list) => {
     const sill = archNiche(K, fr, 0, z, 0.8, 1.25, { face: 0.35, margin: 0.22, cap: 0.28 });
     K.put(fr, MAT.BRONZE, lathe([[0, 0], [0.16, 0], [0.17, 0.03], [0.15, 0.035], [0, 0.02]], { seg: 12 }), { at: [0, 0.2, sill] });
-    pillar(K, fr, 0, 0.2, sill + 0.02, 0.42, 0.1, list, { s: 1.15 });
+    pillar(K, fr, 0, 0.2, sill + 0.02, 0.42, 0.1, list, { s: 1.15, r0: 1.9, halo: 0.35 });      // (r0: its light soft on the stone close by it, which it burnt to a flat white)
     const [X, Y] = fr.map(0, 0.06), [X1, Y1] = fr.map(0.3, 0.06), d = [X1 - X, Y1 - Y].map(v => v / 0.3), [Xn, Yn] = fr.map(0, 1.06), nn = [Xn - X, Yn - Y];
-    washes.push({ a: [X - d[0] * 0.38, Y - d[1] * 0.38, fr.h + sill + 0.05], b: [X + d[0] * 0.38, Y + d[1] * 0.38, fr.h + sill + 0.05], n: nn, d: [0, 0, 1.15], k: 1.1, at: 'stair' });
+    washes.push({ a: [X - d[0] * 0.38, Y - d[1] * 0.38, fr.h + sill + 0.05], b: [X + d[0] * 0.38, Y + d[1] * 0.38, fr.h + sill + 0.05], n: nn, d: [0, 0, 1.15], k: 0.18, at: 'stair' });
   };
 
   stair();
@@ -142,41 +148,45 @@ export default function (f) {
     for (const q of FL) {
       const zAt = X => q.lo + q.rise * (1 + (q.foot - X) / q.run) + 2.75;
       const Xa = Math.max(q.head + q.run * 0.6, -49.4), Xb = q.foot - 0.1, za = zAt(Xa), zb = zAt(Xb);
-      rail.push(sweep([[Xa - 0.9, YS + 0.01, za], [Xa - 0.75, YR, za], [Xa, YR, za], [Xb, YR, zb], [Xb + 0.75, YR, zb], [Xb + 0.9, YS + 0.01, zb]], 0.075, { seg: 10, caps: true }));
-      for (let X = Xa + 0.8; X < Xb; X += 4.2) { const z = zAt(X); brk.push(sweep([[X, YS + 0.02, z - 0.4], [X, YS + 0.22, z - 0.36], [X, YR, z - 0.09]], 0.022, { seg: 5 })); brk.push(lathe([[0, 0], [0.09, 0], [0.09, 0.03], [0, 0.04]], { seg: 10 }).rotateX(-Math.PI / 2).translate(X, YS - 0.01, z - 0.4)); }
+      rail.push(sweep([[Xa - 0.9, YS + 0.01, za], [Xa - 0.75, YR, za], [Xa, YR, za], [Xb, YR, zb], [Xb + 0.75, YR, zb], [Xb + 0.9, YS + 0.01, zb]], 0.075, { seg: 12, caps: true, bend: 0.2 }));
+      for (let X = Xa + 0.8; X < Xb; X += 4.2) { const z = zAt(X); brk.push(sweep([[X, YS + 0.02, z - 0.4], [X, YS + 0.22, z - 0.36], [X, YR, z - 0.09]], 0.022, { seg: 6, bend: true })); brk.push(lathe([[0, 0], [0.09, 0], [0.09, 0.03], [0, 0.04]], { seg: 10 }).rotateX(-Math.PI / 2).translate(X, YS - 0.01, z - 0.4)); }
     }
     put(MAT.OAK, merge(rail)); put(IRON, merge(brk));
 
     // ---- small arched niches down both walls, a lantern with a candle in each ------------------------------------------
-    for (const X of [-36.6, -25.3, -23.0, -15.1, -10.0, -4.3, 3.0, 9.6]) lampNiche(N_(X), nose(X) + 5.4, fl.stair);
-    for (const X of [-38.7, -28.6, -21.3, -14.2, -10.4, -3.9, 3.4, 9.9]) lampNiche(S_(X), nose(X) + 5.4, fl.stair);
+    for (const X of [-36.6, -25.3, -23.0, -15.1, 3.0, 6.3, 9.6]) lampNiche(N_(X), nose(X) + 5.4, fl.stair);
+    for (const X of [-38.7, -28.6, -21.3, -14.2, -10.4, -3.9, 3.4, 6.6, 9.9]) lampNiche(S_(X), nose(X) + 5.4, fl.stair);
 
-    // ---- the first landing (h 20, X -38.2..-26.2): the plan; across from it, a stone niche with three things -----------
-    drawing(N_(-28.5, L1), 0, 5.0, 3.6, 1.8, drawPlan,      // (east of the laundry's door, X -34.3..-31.3)
-      { label: 'look at the plan', title: 'Anna’s Basement: plan of the ground storey', kicker: 'Measured and drawn by the staff',
-      text: 'The way in runs east under the meadow from the cellar doors, in three flights and two landings, to the hall; from the foot of the stair you look through the hall and its glazed doors across the courtyard, which is open to the sky and, on its south side, to the clouds. The red dot is this landing.',
+    // ---- the first landing (h 20, X -38.2..-26.2): the plan; across from it, a stone niche with a silver fountain in it, a candle either side -----------
+    hung(N_(-28.5, L1), 0, 5.1, 3.7, 2.6, groundPlan(f.survey),      // (east of the laundry's door, X -34.3..-31.3)
+      { label: 'look at the plan', title: 'Plan of the ground storey', kicker: 'Sheet 1 of 3, drawn by the staff',
+      text: 'The way in runs east under the meadow from the cellar doors, in three flights and two landings, to the hall. From the foot of the stair you look through the hall and its glazed doors across the courtyard, which is open to the sky and, on its south side, to the clouds. The pool and then the chapel lie to the north, cut into the hill. The listening room and the cave are to the west, and the tea room and the baths are to the east. The red dot is where you are standing.',
       foot: 'Drawn from the building\'s own figures.' });
     {
       const c = S_(-32.2, L1), sill = archNiche(K, c, 0, 4.9, 2.4, 2.2, { face: 0.5, margin: 0.35, cap: 0.4 });
-      f.model('si_ammonite_exiteloceras', c, -0.75, 0.25, sill, 0, { scale: 0.85 });
-      K.put(c, 'c#efe9da/0.4', lathe([[0, 0], [0.12, 0.03], [0.17, 0.15], [0.16, 0.3], [0.1, 0.42], [0, 0.46]], { seg: 14 }).translate(0, 0.25, sill + 0.05)); K.put(c, MAT.BRONZE, lathe([[0.1, 0], [0.13, 0], [0.13, 0.05], [0.1, 0.05]], { seg: 14 }).translate(0, 0.25, sill));
-      f.model('carved_wooden_elephant', c, 0.75, 0.25, sill, 0, { turn: -0.5 });
-      pillar(K, c, 0.35, 0.3, sill, 0.22, 0.07, fl.stair, { s: 0.7 });
-      f.label(c, 0, 0.6, sill + 0.6, { label: 'look in the niche', reach: 5, title: 'Three things', kicker: 'An ammonite, an ostrich egg, an elephant',
-        text: 'A heteromorph ammonite (Exiteloceras jenneyi), from the Smithsonian\'s scan of the fossil; an ostrich egg on a bronze ring; a small elephant carved in wood.', foot: 'Models: Smithsonian Open Access and Poly Haven (CC0).' });
+      f.model('table_fountain', c, 0, 0.22, sill, 0);
+      pillar(K, c, 0.78, 0.3, sill, 0.3, 0.07, fl.stair, { s: 0.7, r0: 1.3, halo: 0.6 }); pillar(K, c, -0.8, 0.3, sill, 0.2, 0.07, fl.stair, { s: 0.7, r0: 1.3, halo: 0.6 });
     }
 
     // ---- the second flight: the section of the place -------------------------------------------------------------------
-    drawing(N_(-18.7), 0, nose(-18.7) + 4.9, 3.6, 1.8, drawSection, { label: 'look at the section', title: 'Section along the way in', kicker: 'Looking north',
-      text: 'From the cellar doors, 30 ft above the courtyard\'s paving, down three flights, over two landings at 20 and 10 ft, to the hall, the suite over it, and the courtyard under its vault of rock.', foot: 'Drawn by the staff from the building\'s own figures.' });
+    hung(N_(-18.7), 0, nose(-18.7) + 4.9, 4.8, 2.11, longSection(f.survey, -18.7), { label: 'look at the section', title: 'Section along the way in', kicker: 'Sheet 2 of 3, looking north',
+      text: 'From the cellar doors, 30 ft above the courtyard\'s paving, the way goes down three flights and over two landings, at 20 and 10 ft, to the hall. The suite is over the hall, and the courtyard stands beyond it under its vault of rock.', foot: 'Drawn from the building\'s own figures.' }, 0.28);
+    // ---- the second landing, on the south wall: the upper storey ---------------------------------------------------------
+    hung(S_(-7.15, L2), 0, 5.1, 3.7, 2.6, upperPlan(f.survey), { label: 'look at the upper plan', title: 'Plan of the upper storey', kicker: 'Sheet 3 of 3',
+      text: 'A stair in the listening room goes up to the gallery. The suite and the consulting room are off it to the south, and the quiet room and the east suite are off it to the east, over the pool and the baths.', foot: 'Drawn from the building\'s own figures.' }, 0.04);      // (the landing's own lamp is close by)
     // ---- five pictures of colour down the stair, well apart, each with clear stone round it and a candle niche by it (none
     // higher up the first flight: above the meadow's level, under the doors, the stone walls stop) ----------------------------
     const A = (who, what, where, lic) => ({ title: what, kicker: who, text: where, foot: lic });
     const AIC = 'Art Institute of Chicago. Public domain (CC0).';
-    const hang = (side, X, w, tall, slug, cap, h) => print(side === 'N' ? N_(X, h ?? 0) : S_(X, h ?? 0), 0, (h !== undefined ? 0 : nose(X)) + 5.2, w, tall, slug, cap);
-    hang('N', -41.0, 2.0, 1.98, 'klimt_birch_forest', A('Gustav Klimt, 1903', 'Birch Forest (Birkenwald)', 'Oil on canvas: the forest floor in rust and gold between pale trunks.', 'Via Wikimedia Commons. Public domain.'));
+    // (each frame's top must clear the sloping board ceiling by a few inches at its lower corner: spanya.js's soffit runs
+    // level at 8.6 ft over the landings and slopes with the flights, but over the first flight it comes down from the
+    // doors' bulkhead more gently than the steps do, and over the third it falls more gently again. Klimt's birches were
+    // cut into by it at X -41, and Marc's mill cleared it by an inch: both now hang a little lower, the birches further down
+    // the flight, where the ceiling has levelled out; every frame clears by 4 in or more)
+    const hang = (side, X, w, tall, slug, cap, h, up = 5.2) => print(side === 'N' ? N_(X, h ?? 0) : S_(X, h ?? 0), 0, (h !== undefined ? 0 : nose(X)) + up, w, tall, slug, cap);
+    hang('N', -39.7, 2.0, 1.98, 'klimt_birch_forest', A('Gustav Klimt, 1903', 'Birch Forest (Birkenwald)', 'Oil on canvas: the forest floor in rust and gold between pale trunks.', 'Via Wikimedia Commons. Public domain.'), undefined, 4.95);
     hang('S', -36.0, 3.0, 2.31, 'aic_kandinsky_murnau', A('Vasily Kandinsky, 1909', 'Houses at Murnau', 'Oil on cardboard.', AIC), L1);
-    hang('N', -12.9, 1.85, 2.68, 'aic_marc_mill', A('Franz Marc, 1913', 'The Bewitched Mill', 'Oil on canvas.', AIC));
+    hang('N', -12.9, 1.85, 2.68, 'aic_marc_mill', A('Franz Marc, 1913', 'The Bewitched Mill', 'Oil on canvas.', AIC), undefined, 4.9);
     hang('N', 0.0, 2.6, 2.61, 'aic_kandinsky_cannons', A('Vasily Kandinsky, 1913', 'Improvisation No. 30 (Cannons)', 'Oil on canvas.', AIC));
     hang('S', 0.5, 2.6, 2.05, 'van_gogh_almond_blossom', A('Vincent van Gogh, 1890', 'Almond Blossom', 'Oil on canvas.', 'Via Wikimedia Commons. Public domain.'));
   }
@@ -237,7 +247,7 @@ void main() {
       const b = f.fr(31.6, 24.5, F, 2), a = 2.1, d = 1.4;      // faces the fire (south); its back edge on the rug's north edge
       b.bev(MAT.OAK, -a, a, 0, d, 1.2, 1.5, 0.03, { grain: 'x' });
       for (const x of [-a + 0.4, a - 0.4]) b.bev(MAT.OAK, x - 0.22, x + 0.22, 0.12, d - 0.12, 0, 1.2, 0.02, { grain: 'z' });
-      for (const [x, rz, sd] of [[-1.0, 0.12, 3], [1.05, -0.08, 7]]) K.put(b, MAT.WOOL, pillow(1.75, 1.35, 0.16, { n: 10, pinch: 0.2, lump: 0.035, dent: 0.02, rng: rnd(sd) }), { rz, at: [x, d / 2, 1.58] });      // two sheepskins, shaggy-edged
+      for (const [x, rz, sd] of [[-1.0, 0.12, 3], [1.05, -0.08, 7]]) K.sheepskin(b, x, d / 2, 1.505, 1.75, 1.35, MAT.WOOL, { rz, seed: sd });      // two sheepskins, shaggy-edged
       for (const x of [-1.0, 1.0]) K.seat(b, x, 0.75, 1.62, 'sit by the fire');
       b.block(-a, a, 0, d, 0, 1.6);
     }
@@ -249,7 +259,7 @@ void main() {
     }      // one chair, 7 ft from the bench, 3 ft clear of everything
     floorLantern(K, f.fr(34.8, 18.9, F, 0), 0, 0, fl.hall, { h: 2.7 });
     // two lanterns hung low on long cords from the beams: over the desk, and over the seats by the fire
-    for (const [X, Y, z, s] of [[18.6, 35.3, F + 7.2, 1.5], [28.4, 22.0, F + 7.6, 1.5]]) { const hf = f.fr(X, Y, 0, 0); handLantern(K, hf, 0, 0, z, fl.hall, s); K.put(hf, MAT.IRON, sweep([[0, 0, z + 0.75 * s + 0.3], [0, 0, CEIL - 0.02]], 0.012, { seg: 4 })); }      // and one by the desk, at the foot of the west wall
+    for (const [X, Y, z, s] of [[18.6, 35.3, F + 7.2, 1.5], [28.4, 22.0, F + 7.6, 1.5]]) { const hf = f.fr(X, Y, 0, 0); handLantern(K, hf, 0, 0, z, fl.hall, s); K.lampAt(hf, 0, 0, z + 0.45 * s, 0.85); Object.assign(K.lamps.at(-1), { kind: 'glow', halo: 0.7 }); K.put(hf, MAT.IRON, sweep([[0, 0, z + 0.75 * s + 0.3], [0, 0, CEIL - 0.02]], 0.012, { seg: 4 })); }      // and one by the desk, at the foot of the west wall
     washes.push({ a: [BX0 + 0.1, BY + 0.03, F + 0.5], b: [BX1 - 0.1, BY + 0.03, F + 0.5], n: [0, 1], d: [0, 0, 7.5], k: 0.55, at: 'hall' });      // the fire's light up the stone of its breast
 
     // ---- the bench under the cloud window: an oak slab on two stone blocks, linen cushions, candles -----------------------
@@ -261,7 +271,7 @@ void main() {
       K.cushion(w, -2.2, 0.4, 1.7, 1.1, 1.0, MAT.LINEN2, { tilt: 0.3 }); K.cushion(w, -0.9, 0.4, 1.7, 1.0, 0.95, MAT.WOOL, { tilt: 0.35 });
       pillar(K, w, 1.8, 0.7, 1.52, 0.5, 0.15, fl.hall); pillar(K, w, 2.25, 0.55, 1.52, 0.32, 0.12, fl.hall);
       for (const x of [-2.2, -0.5]) K.seat(w, x, 0.9, 1.7, 'sit in the window');
-      G.block(20.4, 26.6, 17.5, 19.3, F, F + 1.5);
+      G.block(20.4, 26.6, 17.5, 19.3, F, F + 1.5, { low: true });
     }
 
     // ---- robes on oak pegs in a stone niche west of the window, an oak bench under them, slippers ----------------------
@@ -381,8 +391,7 @@ void main() {
     // ---- the north-east corner by the glass: ferns among rocks in a low bed --------------------------------------------
     {
       const bd = f.fr(34.0, 38.4, F, 0);
-      K.put(bd, MAT.STONED, lathe([[0, 0], [1.6, 0], [1.62, 0.5], [1.5, 0.52], [1.48, 0.42], [0, 0.42]], { seg: 20, sx: 1.0, sy: 1.0 }));
-      K.put(bd, 'plaster#3a2a1e', lathe([[0, 0.42], [1.48, 0.42], [0, 0.46]], { seg: 16 }));
+      { const bowl = stoneBowl(1.6); K.put(bd, MAT.STONED, bowl.stone); K.put(bd, 'plaster#3a2a1e', bowl.soil); }
       f.model('st_rock_4', bd, -0.5, 0.4, 0.38, 0, { turn: 0.6 }); f.model('moon_rock_02', bd, 0.7, -0.4, 0.38, 0, { turn: 1.4 });
       const L = leaves(K); fern(K, L, bd, 0.2, 0.1, 0.45, 1.25, 3); fern(K, L, bd, -0.8, -0.6, 0.45, 0.9, 7); fern(K, L, bd, 0.9, 0.7, 0.45, 0.85, 11); L.flush();
       bd.block(-1.6, 1.6, -1.6, 1.6, 0, 1.5);

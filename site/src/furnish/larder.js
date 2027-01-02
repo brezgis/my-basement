@@ -1,8 +1,8 @@
 // larder: The Listening Room and The Cave (furnish file of the agent `larder`; small goods in larder_parts.js).
 // In the house's settled key (notes/STYLE.md, first section): stone rooms of pale coursed stone, slate and honey boards,
-// oak furniture, lit by candles and lanterns and by light on stone; and, for this room at Anna's word, PLUSH and warm
+// oak furniture, lit by candles and lanterns and by light on stone; and, for this room, PLUSH and warm
 // in its furniture: a friend's den for an evening, after Vesper Street's Low Tide Records (its listening room, its
-// crates) and Slow Hand Coffee's counter (town_walk/site/src/shops/).
+// crates) and Slow Hand Coffee's counter (town/src/shops/).
 //
 // THE LISTENING ROOM (X 13.5 to 35.8 by Y 40.8 to 72.5, east to X 42.75 by the courtyard glass; the north part two
 //   storeys high with the stair along the north wall (its foot at X 37), the gallery over the west strip and the
@@ -34,15 +34,18 @@
 //   The Cave, the affineur: home [8.5, 60.5], faces [5, 61.5] (the Comté rack); posts [3.6, 59.5] facing north (the
 //     rack), [3.6, 52.6] facing south (the bottles), [4.6, 55.0] facing west (the table laid for two).
 import { stoveFire } from './banya_fx.js';
-import { storedLogs } from '../kit/firewood.js';
+import { storedLogs } from 'shared/kit/firewood.js';
+import { laid } from 'shared/kit/linen.js';
 import * as THREE from 'three';
+import { turned, vessel, glass, drink, stopper, cherryInfusion, SOUR_CHERRY } from 'shared/kit/vessels.js';
+import { litBottle } from 'shared/kit/lit_bottle.js';
 import { parts, C, EAT } from './larder_parts.js';
 import { goods } from './larder_goods.js';
 import { flames, hangingGlobes } from './larder_fx.js';
 
 export default function (f) {
   const FLAMES = [];      // every wick in the two rooms: [{ X, Y, h, s }], drawn alight by larder_fx.js
-  const BRUSH0 = 'c#c6c2ba/0.3/1', BAKE0 = 'c#2a1a10/0.35', BLACK0 = 'c#17140f/0.3';
+  const BRUSH0 = 'c#c6c2ba/0.3/1', BLACK0 = 'c#17140f/0.3';
   const K = f.kit, P = parts(K), G = goods(K, P, (fr0, x, y, z, sc) => flameAt(fr0, x, y, z, sc)), D = f.draw, F0 = 0.4, TAU = Math.PI * 2;
   const { ves, hcyl, ball, tube, bottle, bottleEnd, jar, tin, caddy, plate, bowl, wineGlass, tumbler, cupSaucer, cupStack, fruit, grapes, loaf, wheel, wedge, cutWheel, potted, rnd, pick } = P;
   const fr = (X, Y, q = 0, z = 0) => f.fr(X, Y, F0 + z, q);
@@ -108,9 +111,9 @@ export default function (f) {
     const IRONS = 'c#2b2724/0.5/1', LEA = 'leather#f2b878';
     ves(frame, IRONS, x, y, 0, [[0, 0], [0.5, 0], [0.5, 0.03], [0.3, 0.12], [0.08, 0.25], [0, 0.25]], 12);
     frame.cyl(IRONS, x, y, 0.25, h - 0.3, 0.06, 0.06, 10); frame.cyl(IRONS, x, y, h - 0.3, h - 0.18, 0.18, 0.12, 12);      // the column, the swivel
-    P.put(frame, BRASS, new THREE.TorusGeometry(0.42, 0.025, 4, 16).translate(x, y, 0.9)); for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + 0.4; tube(frame, IRONS, [[x, y, 0.9], [x + Math.cos(a) * 0.42, y + Math.sin(a) * 0.42, 0.9]], 0.018, 4); }
+    P.put(frame, BRASS, new THREE.TorusGeometry(0.42, 0.025, 6, 26).translate(x, y, 0.9)); for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + 0.4; tube(frame, IRONS, [[x, y, 0.9], [x + Math.cos(a) * 0.42, y + Math.sin(a) * 0.42, 0.9]], 0.018, 4); }
     ves(frame, LEA, x, y, h - 0.18, [[0, 0], [0.5, 0], [0.56, 0.04], [0.58, 0.1], [0.56, 0.15], [0.45, 0.19], [0, 0.21]], 14);
-    P.put(frame, 'c#5a3a22/0.6', new THREE.TorusGeometry(0.575, 0.012, 3, 16).translate(x, y, h - 0.08));      // the welt
+    P.put(frame, 'c#5a3a22/0.6', new THREE.TorusGeometry(0.575, 0.012, 6, 30).translate(x, y, h - 0.08));      // the welt
     const b = []; for (let i = 0; i <= 8; i++) { const a = turn + Math.PI / 2 + (i / 8 - 0.5) * 2.0; b.push([x + Math.cos(a) * 0.52, y + Math.sin(a) * 0.52, h + 0.55]); }
     tube(frame, OAKT, b, 0.06, 6); for (const k of [0, 8]) tube(frame, IRONS, [[b[k][0] * 0.9 + x * 0.1, b[k][1] * 0.9 + y * 0.1, h], [b[k][0], b[k][1], h + 0.55]], 0.02, 4);
     frame.block(x - 0.5, x + 0.5, y - 0.5, y + 0.5, 0, h); f.seat(frame, x, y, h, 'sit at the bar');
@@ -145,7 +148,7 @@ export default function (f) {
   // a pillar candle, burning: a slightly tapered wax column with a hollow top, a wick, a few drips, a live flame
   function pillarLit(frame, x, y, z, tall = 0.5, r = 0.13) {
     ves(frame, 'c#f2e8d2/0.55', x, y, z, [[0, 0], [r, 0], [r * 0.97, tall * 0.5], [r * 0.94, tall], [r * 0.8, tall - 0.005], [r * 0.5, tall - 0.03], [0, tall - 0.035]], 12);
-    for (const a of [0.6, 2.4, 4.1]) P.put(frame, 'c#f2e8d2/0.55', new THREE.SphereGeometry(r * 0.16, 5, 4).scale(1, 1, 2.6).translate(x + Math.cos(a) * r * 0.95, y + Math.sin(a) * r * 0.95, z + tall * (0.72 + (a % 1) * 0.15)));
+    for (const a of [0.6, 2.4, 4.1]) P.put(frame, 'c#f2e8d2/0.55', new THREE.SphereGeometry(r * 0.16, 12, 8).scale(1, 1, 2.6).translate(x + Math.cos(a) * r * 0.95, y + Math.sin(a) * r * 0.95, z + tall * (0.72 + (a % 1) * 0.15)));
     frame.cyl('c#1b1612/0.9', x, y, z + tall - 0.04, z + tall + 0.02, 0.006, 0.005, 4); flameAt(frame, x, y, z + tall + 0.01, r > 0.11 ? 1.0 : 0.85);
   }
   // a candle lantern: a square bronze-and-glass box with a ring, a pillar candle alight in it; standing (z) or hanging (hang: the hook's z)
@@ -153,8 +156,8 @@ export default function (f) {
     const H = s * 1.7, hs = s / 2, m = o.metal ?? 'c#5a4630/0.4/1';
     frame.box(m, x - hs - 0.04, x + hs + 0.04, y - hs - 0.04, y + hs + 0.04, z, z + 0.08);
     for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) frame.box(m, x + sx * hs - 0.025, x + sx * hs + 0.025, y + sy * hs - 0.025, y + sy * hs + 0.025, z + 0.08, z + H);
-    ves(frame, 'glass', x, y, z + 0.08, [[hs * 1.38, 0], [hs * 1.38, H - 0.1], [0, H - 0.1]], 4);
-    frame.box(m, x - hs - 0.06, x + hs + 0.06, y - hs - 0.06, y + hs + 0.06, z + H, z + H + 0.06); ves(frame, m, x, y, z + H + 0.06, [[hs * 1.2, 0], [0.04, s * 0.35], [0, s * 0.36]], 4);
+    K.put(frame, 'glass', K.geom.panes(hs - 0.005, z + 0.08, z + H), { at: [x, y, 0] });
+    frame.box(m, x - hs - 0.06, x + hs + 0.06, y - hs - 0.06, y + hs + 0.06, z + H, z + H + 0.06); K.put(frame, m, K.geom.lathe([[hs * 1.3, 0], [0.04, s * 0.35], [0, s * 0.36]], { seg: 4, th0: Math.PI / 4, th1: Math.PI * 2.25 }), { at: [x, y, z + H + 0.06] });
     tube(frame, m, [[x - 0.1, y, z + H + s * 0.35], [x, y, z + H + s * 0.5], [x + 0.1, y, z + H + s * 0.35]], 0.015, 3);
     pillarLit(frame, x, y, z + 0.08, H * 0.42, s * 0.2);
     if (o.cast) K.lampAt(frame, x, y, z + H * 0.55, o.cast);
@@ -163,7 +166,7 @@ export default function (f) {
   // soft things, all through the kit's cushion (geom.pillow): a pad lying flat, a cushion standing, a sheepskin
   const pad = (frame, x, y, z, w, d, mat, t = 0.4) => K.cushion(frame, x, y, z + t / 2, w, d, mat, { tilt: Math.PI / 2, thick: t, n: 4 });
   const upright = (frame, x, y, z, w, h, mat, tilt = 0.25, t = 0.42, n = 5) => K.cushion(frame, x, y, z, w, h, mat, { tilt, thick: t, n });
-  const sheepskin = (frame, x, y, z, w, d) => K.cushion(frame, x, y, z + 0.08, w, d, SHEEP, { tilt: Math.PI / 2, thick: 0.16, n: 6, dent: 0.02 });
+  const sheepskin = (frame, x, y, z, w, d) => K.sheepskin(frame, x, y, z, w, d, SHEEP);
   // a small low armchair: an oak frame, a deep seat pad and a back cushion
   function tub(frame, x, y, mat, label = 'sit') {
     for (const sx of [-0.95, 0.95]) { frame.bev(OAK, x + sx - 0.08, x + sx + 0.08, y - 0.95, y + 0.9, 0, 1.0, 0.03); frame.bev(OAK, x + sx - 0.09, x + sx + 0.09, y - 0.95, y + 0.75, 1.9, 2.0, 0.03); for (const yy of [-0.85, 0.8]) frame.bev(OAK, x + sx - 0.05, x + sx + 0.05, y + yy - 0.05, y + yy + 0.05, 1.0, 1.9, 0.015); }
@@ -215,32 +218,36 @@ export default function (f) {
     B.block(x0, x1, 0, 2.2, 0, zt + 0.08);
     const z = zt + 0.08;
     // the hutch above
-    G.unit(B, x0, x1, [4.55, 5.75, 6.85, 7.85, 8.75], 1.25, 9.6, { base: z, plinth: false, ups: [x0, -1.3, 1.3, x1], backMat: 'c#4a3220/0.6', planks: true, gallery: true, wood: OAKT });
+    G.unit(B, x0, x1, [4.55, 5.75, 6.85, 7.85, 8.75], 1.25, 9.6, { base: z, plinth: false, tall: [-1.3, 1.3, 4.6, 6.8], ups: [x0, -1.3, 1.3, x1], backMat: 'c#4a3220/0.6', planks: true, gallery: true, wood: OAKT });
     const LAB = 'c#efe6d2/0.8', LAB2 = 'c#e8d8b0/0.8', AMB = 'c#a86a1e/0.12', GRN = 'c#2a4a22/0.12', CLR = 'c#e4ece8/0.06', BLU = 'c#2a4a7a/0.12', DK = 'c#1a1a14/0.2';
     const row = (sh, xs, y, kinds, cols, o = {}) => xs.forEach((x, i) => G.bottle(B, kinds[i % kinds.length], x, y, sh, cols[i % cols.length], { label: i % 3 === 2 ? LAB2 : LAB, foil: i % 2 ? C.BLACK : null, seg: o.seg ?? 8, spout: o.spout }));
-    // shelf 4.55: spirits two deep in the outer bays, pour spouts on the front row; jars and bitters in the middle
-    row(4.55, [-3.55, -2.95, -2.1], 0.4, ['liqueur', 'bordeaux', 'liqueur'], [AMB, CLR, GRN, AMB, BLU], { seg: 6 });
-    row(4.55, [-3.4, -3.08, -2.6, -2.28, -1.7], 0.85, ['spirit'], [AMB, CLR, AMB, GRN, CLR], { spout: true });
-    row(4.55, [1.7, 2.55, 3.5], 0.4, ['bordeaux', 'liqueur'], [GRN, AMB, CLR, AMB, DK], { seg: 6 });
-    row(4.55, [1.85, 2.2, 2.7, 3.05], 0.85, ['spirit'], [AMB, AMB, CLR, GRN], { spout: true });
-    G.clipJar(B, -0.85, 0.55, 4.55, 0.16, 0.48, 'c#8a1020/0.3'); G.clipJar(B, -0.45, 0.6, 4.55, 0.15, 0.42, 'c#7a8a3a/0.35'); G.clipJar(B, 0.6, 0.55, 4.55, 0.17, 0.52, 'c#3a2214/0.9');
-    ves(B, 'glass', 0.15, 0.85, 4.55, [[0, 0], [0.12, 0], [0.12, 0.45], [0, 0.45]], 10); for (let i = 0; i < 5; i++) tube(B, 'c#8a4a22/0.8', [[0.15 + (i - 2) * 0.03, 0.85, 4.6], [0.15 + (i - 2) * 0.04, 0.86, 4.98]], 0.012, 3);      // cinnamon in a jar
-    for (let i = 0; i < 2; i++) G.bottle(B, 'spirit', -0.95 + i * 0.3, 1.0, 4.55, ['c#5a2a10/0.2', 'c#3a2214/0.2', 'c#7a1a10/0.2', 'c#3a2214/0.2'][i], { label: 'c#e8d8b0/0.8', seg: 7 });      // bitters, small: drawn at the spirit's shape, low
-    // shelf 5.75: coupes and rocks glasses stacked; a seltzer siphon and two decanters; cookbooks, the cocktail book open, a radio
-    for (let k = 0; k < 3; k++) for (let i = 0; i < 2; i++) ves(B, 'glass', -2.3 + i * 0.3, 0.7, 5.75 + k * 0.2, [[0, 0], [0.11, 0], [0.12, 0.2], [0.11, 0.2], [0, 0.03]], 10);
-    ves(B, 'c#3a6a8a/0.08', -0.6, 0.55, 5.75, [[0, 0], [0.16, 0], [0.17, 0.62], [0.12, 0.7], [0, 0.7]], 12); B.box(BRUSH0, -0.66, -0.54, 0.45, 0.68, 6.45, 6.62); tube(B, BRUSH0, [[-0.6, 0.66, 6.55], [-0.6, 0.85, 6.5]], 0.02, 4);      // the siphon
-    for (const [x, c] of [[0.1, 'c#a86a1e/0.12'], [0.55, 'c#e4ece8/0.06']]) { ves(B, 'glass', x, 0.65, 5.75, [[0, 0], [0.16, 0], [0.2, 0.2], [0.14, 0.42], [0.06, 0.5], [0.06, 0.62], [0, 0.62]], 12); ves(B, c, x, 0.65, 5.76, [[0, 0], [0.15, 0], [0.18, 0.18], [0, 0.18]], 10); ball(B, 'glass', x, 0.65, 6.36, 0.07, 8); }
-    G.booksFlat(B, 2.1, 0.6, 5.75, 3, ['c#7a2a1e/0.6', 'c#e8dcc4/0.6', 'c#26364f/0.6']); K.openBook(B, 2.15, 0.75, 5.99, {});
-    { const x = 3.3; B.bev('c#5a3a22/0.5', x - 0.38, x + 0.38, 0.4, 0.9, 5.75, 6.25, 0.04); B.box('c#c9b48a/0.9', x - 0.32, x + 0.05, 0.9, 0.92, 5.83, 6.17); B.cyl(BAKE0, x + 0.2, 0.92, 6.08, 6.14, 0.06, 0.06, 10); P.put(B, BAKE0, new THREE.CylinderGeometry(0.06, 0.06, 0.06, 10).rotateX(Math.PI / 2).translate(x + 0.2, 0.93, 5.92)); }      // a little radio
-    // shelf 6.85: wine in the south bay; a framed photograph leaning and a bunch of dried flowers in the middle; mugs on hooks
-    row(6.85, [1.6, 1.9, 2.8, 3.5], 0.5, ['bordeaux', 'burgundy'], [GRN, DK, AMB, GRN], { seg: 6 });
-    G.leaningPrint(B, -0.2, 0.25, 6.85, 0.9, 0.7, (g, W, H) => { D.fill(g, W, H, '#e8dcc4'); g.fillStyle = '#7a6a58'; g.fillRect(W * 0.08, H * 0.08, W * 0.84, H * 0.84); g.fillStyle = '#c9b494'; g.fillRect(W * 0.08, H * 0.55, W * 0.84, H * 0.37); g.fillStyle = '#4a3a2a'; g.fillRect(W * 0.3, H * 0.3, W * 0.12, H * 0.4); g.fillRect(W * 0.55, H * 0.25, W * 0.1, H * 0.45); });      // an old photograph: two people outside a shop
-    G.jug(B, 0.65, 0.6, 6.85, 0.8, 'c#cbbd9e/0.4'); for (let i = 0; i < 6; i++) { const a = i * 1.05; tube(B, 'c#9a8a5a/0.9', [[0.65, 0.6, 7.3], [0.65 + Math.cos(a) * 0.2, 0.6 + Math.sin(a) * 0.12, 7.75]], 0.008, 3); ball(B, ['c#c9b48a/0.9', 'c#b56a5a/0.9', 'c#e8dcc4/0.9'][i % 3], 0.65 + Math.cos(a) * 0.22, 0.6 + Math.sin(a) * 0.13, 7.72, 0.06, 5); }      // dried flowers
-    { const zr = 7.75 - 0.18; hcyl(B, BRASS, 'x', -2.6, 1.0, zr, 2.4, 0.02, 0.02, 6); for (let i = 0; i < 6; i++) { const x = -3.6 + i * 0.4; tube(B, BRASS, [[x, 1.0, zr], [x, 1.08, zr - 0.08]], 0.01, 3); P.put(B, ['c#8a5a3a/0.5', 'c#cbbd9e/0.5', 'c#3e5a46/0.5'][i % 3], P.latheG([[0, 0], [0.1, 0], [0.12, 0.05], [0.12, 0.28], [0.11, 0.28], [0, 0.26]], 10), { rx: Math.PI, at: [x, 1.08, zr - 0.1] }); } }      // hand-thrown mugs on hooks
-    ves(B, C.PORC, -3.2, 0.6, 6.85, [[0, 0], [0.12, 0], [0.18, 0.02], [0.19, 0.32], [0, 0.32]], 12); for (let k = 1; k < 5; k++) B.cyl('c#d8d0c0/0.3', -3.2, 0.6, 6.85 + k * 0.035 - 0.004, 6.85 + k * 0.035, 0.195, 0.195, 10);      // a tower of saucers
-    // shelf 7.85: crocks and a jar of olives; bottles; shelf 8.75: a trailing plant and big jars
-    G.crock(B, -3.3, 0.6, 7.85, 0.8, 'c#cbbd9e/0.5'); G.crock(B, -2.65, 0.6, 7.85, 0.6, 'c#8a5a2a/0.5'); row(7.85, [2.4, 2.75], 0.6, ['liqueur', 'spirit'], [BLU, AMB], { seg: 6 });
-    G.clothJar(B, 0.4, 0.6, 8.75, 0.24, 0.62, 'c#d98a2a/0.3', 'c#e8e0cc/0.9'); G.clothJar(B, 3.0, 0.6, 8.75, 0.22, 0.55, 'c#7a8a3a/0.35', 'c#b83a32/0.9');
+    // The middle bay is one open niche, and its light is a thing that stands in it: an old demijohn with a tangle of small
+    // warm lights inside, which is what the eye goes to from the door. Beside it are some flowers and the house's own sour
+    // cherries, which are to be drunk. Three heights and a good deal of room. The bays either side are stocked in groups,
+    // each with a clear stretch beside it, and over the niche there is only a wide dish.
+    const NZ = 4.55;
+    { const D = litBottle(1.28, { seed: 5, lead: [[0.04, -0.5, 0.04], [0.5, -0.5, 0.012], [0.64, -0.5, 0.012]] }), at = [0.56, 0.64, NZ];      // (its cord goes along the foot of the back, and out behind the upright)
+      for (const [mat, g] of [['e#ffc477/5', D.lights], ['c#b06a3a/0.35/0.9', D.wire], ['c#3a2a1c/0.8', D.cord], ['pool_glass', D.glass], ['c#3f4a34/0.15', D.lip]]) K.put(B, mat, g, { at });
+      K.lampAt(B, at[0] + D.middle[0], at[1] + D.middle[1], at[2] + D.middle[2], 0.34); const l = K.lamps.at(-1), [tx, tz] = K.world(B, at[0] - 0.3, at[1] + 1.1); Object.assign(l, { kind: 'lantern', halo: 0.4, r0: 1.2, to: { x: tx, y: l.y, z: tz } }); }
+    K.put(B, 'c#6d7a72/0.4', vessel('olive', 0.56), { at: [-0.3, 0.45, NZ] }); K.wildBunch(B, -0.3, 0.45, NZ, { mouth: 0.54, tall: 0.78, lean: 1.9, seed: 11 });
+    { const J = cherryInfusion(0.94), at = [-0.84, 0.74, NZ], lab = J.label, hand = '"Segoe Script", "Bradley Hand", "Snell Roundhand", "URW Chancery L", cursive';
+      for (const [mat, g] of [[SOUR_CHERRY.liquor, J.liquor], [SOUR_CHERRY.cherry, J.cherries], ['glass', J.glass], ['glass', J.stopper]]) K.put(B, mat, g, { at });
+      K.sign(B, at[0], at[1] + lab.at[1], at[2] + lab.at[2], lab.w, lab.h, (g, W, H) => { g.fillStyle = '#efe4cb'; g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(90,40,30,.55)'; g.lineWidth = 2; g.strokeRect(7, 7, W - 14, H - 14); g.fillStyle = '#4a1c1a'; g.textAlign = 'center'; g.font = `italic ${H * 0.27}px ${hand}`; g.fillText('sour cherry', W / 2, H * 0.46); g.font = `italic ${H * 0.17}px ${hand}`; g.fillText('July, with the stones', W / 2, H * 0.74); }, { cw: 256, ch: 180 }); }
+    K.put(B, 'c#8f8a78/0.5', vessel('dish', 0.24), { at: [0.1, 0.6, 6.85] });
+    // the lowest shelf: the bottles he pours from, spouts in, shoulder to shoulder at the outer ends
+    row(4.55, [-3.5, -3.14, -2.78], 0.42, ['liqueur', 'bordeaux'], [GRN, CLR, AMB], { seg: 10 });
+    row(4.55, [-3.34, -2.98, -2.62], 0.85, ['spirit'], [AMB, CLR, AMB], { spout: true, seg: 10 });
+    row(4.55, [3.5, 3.14], 0.42, ['bordeaux', 'liqueur'], [GRN, AMB], { seg: 10 });
+    row(4.55, [3.34, 2.98, 2.62], 0.85, ['spirit'], [AMB, GRN, CLR], { spout: true, seg: 10 });
+    // over it: coupes in two rows on one side; on the other a photograph of friends at dinner, and room beside it for one old silver mug
+    { const cp = glass('coupe', 0.55, { seg: 14, fine: 2 }); for (let i = 0; i < 8; i++) K.put(B, 'glass', cp.clone(), { at: [-3.5 + (i % 4) * 0.5 + (i > 3 ? 0.25 : 0), i > 3 ? 0.42 : 0.84, 5.75] }); }
+    K.standingFrame(B, 2.12, 0.42, 5.75, 0.84, 0.63, '../photos/p11', { frame: OAKD, border: 0.06, mat: 0.05 });
+    // then wine on one side, and hand-thrown mugs on hooks on the other
+    row(6.85, [3.5, 3.15, 2.8, 2.45], 0.55, ['bordeaux', 'burgundy'], [GRN, DK, GRN, AMB], { seg: 10 });
+    { const zr = 7.75 - 0.18; hcyl(B, BRASS, 'x', -2.6, 1.0, zr, 2.4, 0.02, 0.02, 8); for (let i = 0; i < 5; i++) { const x = -3.5 + i * 0.45; K.put(B, BRASS, K.geom.sweep([[x, 1.0, zr + 0.02], [x, 1.05, zr - 0.02], [x, 1.08, zr - 0.07], [x, 1.1, zr - 0.13]], 0.01, { seg: 5 })); P.put(B, ['c#8a5a3a/0.5', 'c#cbbd9e/0.5', 'c#3e5a46/0.5'][i % 3], P.latheG([[0, 0], [0.1, 0], [0.12, 0.05], [0.12, 0.28], [0.11, 0.28], [0, 0.26]], 16), { rx: Math.PI, at: [x, 1.08, zr - 0.1] }); } }
+    // high up, what is seldom reached for: two crocks, and a pothos that has found its way down
+    G.crock(B, -3.3, 0.6, 7.85, 0.8, 'c#cbbd9e/0.5'); G.crock(B, -2.65, 0.6, 7.85, 0.6, 'c#8a5a2a/0.5');
+    K.pottedPlant(B, 3.2, 0.7, 8.75, 'trailing', { size: 0.8, pot: 'c#8a5a2a/0.5', wall: true, block: false });
     // the working top: a steel ice well with a scoop, a speed rail of pouring bottles on the front, glasses upside down
     // on a cloth, a bell jar of the house's croissants, a bowl of lemons and oranges, a bunch of flowers, two lamps, candles
     {
@@ -259,10 +266,10 @@ export default function (f) {
       for (let i = 0; i < 4; i++) G.bottle(B, 'spirit', -1.0 + i * 0.62, 2.31, speedRail, [AMB, CLR, AMB, GRN][i], { label: LAB, spout: true, seg: 8 });
       G.cupStack(B, -1.6, 1.05, z, 3, C.PORC); G.cupStack(B, -1.15, 1.2, z, 2, 'c#3a3632/0.3');
       { const x = -0.5, y = 1.2; ves(B, 'c#8a5a32/0.6', x, y, z, [[0, 0], [0.18, 0], [0.32, 0.08], [0.4, 0.2], [0.38, 0.21], [0.3, 0.1], [0, 0.04]], 14); for (const [dx, dy, k] of [[-0.12, -0.06, 'lemon'], [0.12, 0.05, 'orange'], [0, 0.1, 'lemon']]) P.fruit(B, k, x + dx, y + dy, z + 0.05 + (dx === 0 && dy === 0 ? 0.1 : 0), 0.9); }
-      K.posy(B, 3.3, 1.0, z, ['c#f2ead8/0.8', 'c#e8b0a8/0.8', 'c#f4dede/0.8'], { jar: 'c#e8dcc4/0.4' });
+      
       // stemware hanging upside down in a rack under the lowest shelf, over the north end of the working top
       for (const y of [0.75]) { B.box(OAKT, -3.1, -0.4, y - 0.04, y + 0.04, 4.36, 4.45); for (let i = 0; i < 4; i++) P.put(B, 'glass', P.latheG([[0.11, 0], [0.11, 0.012], [0.015, 0.03], [0.012, 0.3], [0.07, 0.36], [0.11, 0.46], [0.1, 0.6], [0, 0.6]], 9), { rx: Math.PI, at: [-2.8 + i * 0.6 + (y > 0.7 ? 0.3 : 0), y, 4.34] }); }
-      G.tableLampB(B, -3.55, 1.6, z, 1.05); K.lampAt(B, 0, 1.4, 6.2, 0.9);
+      G.tableLampB(B, -3.55, 1.6, z, 1.05);
       pillarLit(B, 2.55, 1.75, z, 0.4, 0.1); pillarLit(B, 2.75, 1.62, z, 0.26, 0.08); }
   }
 
@@ -290,7 +297,7 @@ export default function (f) {
     // two racks of clean glasses on the wall above, upside down, and a candle lamp at the end
     for (const z of [6.0, 7.2]) { Gs.bev(OAK, x0 + 0.1, x1 - 0.1, 0.04, 0.85, z - 0.08, z, 0.015); for (let i = 0; i < 6; i++) ves(Gs, 'glass', x0 + 0.45 + i * 0.62, 0.45, z, [[0, 0], [0.1, 0], [0.11, 0.32], [0.1, 0.32], [0, 0.3]], 8); }
     for (let i = 0; i < 4; i++) ves(Gs, 'glass', 1.2 + (i % 2) * 0.3, 1.2 + Math.floor(i / 2) * 0.3, 3.12, [[0, 0], [0.1, 0], [0.11, 0.32], [0.1, 0.32], [0, 0.3]], 8);      // drying on the stone
-    Gs.bev('c#e8e0cc/0.9', 0.95, 1.9, 0.9, 1.7, 3.1, 3.12, 0.005);      // on a linen cloth
+    K.put(Gs, 'c#e8e0cc/0.9', laid(0.95, 0.8, { lift: 0.006 }), { at: [1.42, 1.3, 3.095] });      // on a linen cloth
     G.tableLampB(Gs, -1.7, 1.2, 3.1, 1.0);
   }
 
@@ -304,7 +311,7 @@ export default function (f) {
     Cn.bev('marble', -h - 0.22, h + 0.22, -0.08, 2.73, 3.19, TOP, 0.052);      // honed stone, eased on all four edges
     hcyl(Cn, BRASS, 'x', 0, 3.1, 0.6, 2 * h, 0.04, 0.04, 10); for (const x of [-h + 0.3, 0, h - 0.3]) tube(Cn, BRASS, [[x, 2.52, 0.6], [x, 3.1, 0.6]], 0.03, 5);      // the foot rail
     Cn.block(-h - 0.2, h + 0.2, -0.05, 2.8, 0, TOP);
-    // the machine, at the north end (the right, from the stools: Anna asked for it there): a two-group lever machine, after the house's (my_house coffee_bar.js), its groups toward the robot:
+    // the machine, at the north end (the right, from the stools, where it can be watched at work): a two-group lever machine, after the house's (my_house coffee_bar.js), its groups toward the robot:
     // a chrome base on a drip tray with a grate, a copper boiler banded in brass with a domed top and a finial, a gauge,
     // two lever groups with portafilters locked in, a steam wand and a hot-water tap with black knobs, cups warming on top
     { const e = Cn.sub(-1.75, 1.0, TOP, 2), CHR = C.CHROME, STL = 'c#9a9a96/0.25/1', BLK = C.BLACK;
@@ -325,6 +332,14 @@ export default function (f) {
       { const r0 = []; for (let i = 0; i <= 16; i++) { const a = i / 16 * TAU; r0.push([Math.cos(a) * 0.62, Math.sin(a) * 0.62 - 0.08, 2.0]); } }
       const [sx, sz] = K.world(e, 0.74, 0.34); K.steam.push({ x: sx, y: e.h + 0.4, z: sz });
     }
+    // over the counter, three small opal glasses on one brass bar
+    { const zb = 8.5, top = 12.6 - F0, y = 1.5;      // (the boards under the gallery are at 12.6)
+      hcyl(Cn, BRASS, 'x', 0, y, zb, 4.6, 0.03, 0.03, 12); for (const x of [-2.3, 2.3]) ball(Cn, BRASS, x, y, zb, 0.05, 10);
+      for (const x of [-1.5, 1.5]) { Cn.cyl(BRASS, x, y, zb, top, 0.02, 0.02, 10); Cn.cyl(BRASS, x, y, top - 0.06, top, 0.14, 0.14, 20); }
+      for (const x of [-1.9, 0, 1.9]) { Cn.cyl(BRASS, x, y, zb - 0.36, zb, 0.014, 0.014, 8); K.put(Cn, BRASS, turned([[0, 0, true], [0.1, 0, true], [0.09, 0.08], [0.03, 0.14], [0, 0.14]], { seg: 16 }), { at: [x, y, zb - 0.46] });
+        K.put(Cn, 'e#ffe0b0/1.1', turned([[0.25, 0, true], [0.245, 0.06], [0.2, 0.22], [0.12, 0.36], [0.09, 0.42, true], [0.08, 0.42, true], [0.11, 0.34], [0.19, 0.2], [0.235, 0.04], [0.25, 0]], { seg: 24 }), { at: [x, y, zb - 0.86] }); ball(Cn, BULB, x, y, zb - 0.66, 0.07, 10); }
+      K.lampAt(Cn, 0, y, zb - 0.95, 0.8);
+    }
     // by the machine, at the counter's north end: two milk jugs (the knock box, tamper and saucers went: the top is kept light)
     { const z = TOP;
       for (const [x, yy, s2] of [[-3.1, 1.45, 1], [-3.25, 1.82, 0.8]]) { ves(Cn, 'c#c6c2ba/0.2/1', x, yy, z, [[0, 0], [0.13 * s2, 0], [0.14 * s2, 0.25 * s2], [0.12 * s2, 0.4 * s2], [0, 0.4 * s2]], 12); tube(Cn, 'c#c6c2ba/0.2/1', [[x + 0.12 * s2, yy, z + 0.35 * s2], [x + 0.22 * s2, yy, z + 0.3 * s2], [x + 0.13 * s2, yy, z + 0.1 * s2]], 0.015, 4); }
@@ -336,9 +351,14 @@ export default function (f) {
       ves(Cn, C.CHROME, 1.12, 0.45, z, [[0, 0], [0.12, 0], [0.16, 0.6], [0.155, 0.6], [0, 0.04]], 12);
       ves(Cn, C.CHROME, 1.3, 0.95, z, [[0, 0], [0.2, 0], [0.23, 0.35], [0.21, 0.35], [0, 0.03]], 12); for (let i = 0; i < 5; i++) ball(Cn, 'c#e6eef0/0.05', 1.3 + (i % 3 - 1) * 0.08, 0.95 + (i % 2 - 0.5) * 0.08, z + 0.26, 0.05, 5);
       Cn.bev(OAK, 1.95, 3.0, 0.14, 0.64, z, z + 0.06, 0.015); for (const [dx, dy] of [[0.15, 0.08], [0.4, 0.05]]) ves(Cn, 'c#e8c73a/0.5', 2.1 + dx, 0.36 + dy, z + 0.06, [[0, 0], [0.09, 0.03], [0.11, 0.08], [0.1, 0.09], [0, 0.09]], 10);
+      // a drink under way: stirred in the mixing glass, its coupe poured beside it, a curl of orange peel for it
+      K.put(Cn, 'glass', glass('mixing', 0.52), { at: [0.72, 0.72, z] }); K.put(Cn, 'c#b5651d/0.1', drink('mixing', 0.52, 0.55), { at: [0.72, 0.72, z] });
+      K.put(Cn, 'c#c6c2ba/0.2/1', K.geom.sweep([[0.66, 0.72, z + 0.06], [0.78, 0.7, z + 0.5], [0.87, 0.685, z + 0.86]], 0.012, { seg: 6, caps: true }));
+      K.put(Cn, 'glass', glass('coupe', 0.52), { at: [0.34, 0.95, z] }); K.put(Cn, 'c#c9772a/0.1', drink('coupe', 0.52, 0.7), { at: [0.34, 0.95, z] });
+      K.put(Cn, 'c#e0862a/0.6', K.geom.sweep([...Array(11)].map((_, i) => [0.44 + i * 0.022, 0.42 + Math.cos(i * 0.9) * 0.045, z + 0.055 + Math.sin(i * 0.9) * 0.045]), 0.014, { seg: 5, caps: true }));
       tube(Cn, 'c#c6c2ba/0.2/1', [[2.6, 0.32, z + 0.08], [2.9, 0.27, z + 0.08]], 0.016, 4); tube(Cn, OAKD, [[2.4, 0.37, z + 0.08], [2.6, 0.32, z + 0.08]], 0.025, 5);
     }
-    // the pastry and the filter coffee stand on the back bar's working top now (Anna: the bar was cluttered): croissants under
+    // the pastry and the filter coffee stand on the back bar's working top now, so that the bar is clear: croissants under
     // a glass dome, the carafe; the fries and an espresso martini from the banquette's tables wait there too (walk round by the
     // counter's south end for those). The croissant's and the coffee's reach is longer, so both can still be taken from the
     // guests' side of the counter, by looking at them.
@@ -400,9 +420,7 @@ export default function (f) {
       cabinet(BRASS,K.geom.bev(0.28,0.43,0.529,0.54,0.49,0.53,0.004));
       S.block(x-0.65,x+0.65,0.42,1.61,0,2.53);
     }
-    // (Anna: "perhaps the wall can, instead of the lights, be like a grid of framed record covers (find real ones)"; and then,
-    // of Golden Autumn in the middle: "I meant instead of golden autumn at all, we just have the records. so it's its own
-    // thing." So: a record shop's wall, twelve sleeves in one band over the console, six wide and two high, each a true
+    // (A record shop's wall, with nothing else on it, so that the records are the picture: twelve sleeves in one band over the console, six wide and two high, each a true
     // twelve inches in a thin frame of the room's walnut, evenly spaced, under the pelmet. All twelve are in the public
     // domain in the United States: see assets/credits/larder.md for each one's source and why.)
     { const PD = 'Public domain in the United States. Image via Wikimedia Commons.', COLS = [-3.375, -2.025, -0.675, 0.675, 2.025, 3.375], ROWS = [6.3, 4.95];
@@ -426,7 +444,7 @@ export default function (f) {
     // (the wash glows; one unseen lamp before the pelmet does the lighting)
     S.bev(WAL, -4.5, 4.5, 0.0, 0.42, 7.58, 7.67, 0.015); S.bev(WAL, -4.5, 4.5, 0.36, 0.42, 7.44, 7.6, 0.012);
     wash(S, -4.35, 4.35, 0.1, 0.3, 7.555, 7.58);
-    K.lampAt(S, 0, 1.7, 7.2, 0.75);      // (one, in the middle and a little out from the wall: two close in made a hot spot each)
+    for (const x of [-3, 0, 3]) { K.lampAt(S, x, 0.5, 7.4, 0.3); K.lamps.at(-1).r0 = 2.2; }      // (the concealed strip's own light, along its length: broad and soft)
     // on the console: tulips in a jar at the left end, and three books lying on the receiver
     K.posy(S, -2.74, 0.7, top, ['c#e0a23a/0.55', 'c#d9694a/0.55', 'c#f4ddae/0.6'], { kinds: ['tulip'], jar: 'c#ded6c4/0.35', scale: 1.2 });      // (smaller and nearer the wall than they were, to stand under the sleeves and not across them)
     [['c#7a2f2a/0.7', 0.62, 0.9, 0.05], ['c#2f4a44/0.7', 0.56, 0.84, 0.07], ['c#c9a45c/0.6', 0.5, 0.74, -0.04]].forEach(([mat, w, d, turn], i) =>
@@ -441,71 +459,69 @@ export default function (f) {
       Pq.bev(WAL,x-0.055,x+0.055,y-0.055,y+0.055,0,4.57,0.014,{grain:'z'});
     for (const z of SH) Pq.bev(OAK,-4.56,4.56,0.07,1.03,z-0.09,z,0.019);
     Pq.block(-4.56,4.56,0.07,1.03,0,4.55);
-    // (Anna: "that shelf too could have some love": arranged shelf by shelf, with room left empty on purpose. From the top:
-    //  a brass lamp at the north end, a small landscape leaning on the stone, three books lying flat, the celadon jug, and a
-    //  pothos at the south end trailing down the side; the larder shelf under it (the things to eat) is left as it was;
-    //  then two runs of books each stopped by a brass bookend, a jar of flowers in the gap, the pears; and on the lowest
-    //  shelf the music books, a crock and a short stack lying flat.)
+    // Somebody's own shelf. Along the top, from the south end: a pothos, hanging down the side; the photographs, three of them,
+    // standing close together as they do on a shelf that people stop at; a clear stretch; then a clay jar, and the lamp they
+    // are looked at by. The larder shelf under it (the things to eat) is left as it was; then two runs of books each stopped
+    // by a brass bookend, a jar of flowers in the gap, the pears; and on the lowest shelf the music books, a white moon jar
+    // and a short stack lying flat.
     const bookend = (x, z, side) => { Pq.bev(BRASS, x - 0.015, x + 0.015, 0.22, 0.7, z, z + 0.46, 0.006); Pq.bev(BRASS, Math.min(x, x + side * 0.34), Math.max(x, x + side * 0.34), 0.24, 0.68, z, z + 0.02, 0.005); };
     K.bookRow(Pq,-4.32,-1.6,0.1,SH[0],1.04,0.92,{subject:['music','film','poetry']}); bookend(-1.52, SH[0], 1);
-    G.crock(Pq,1.0,0.52,SH[0],1.0,'c#aaa38d/0.5');
+    K.put(Pq, 'c#c9bfa9/0.45', vessel('moon', 0.86), { at: [1.1, 0.52, SH[0]] });
     K.bookStack(Pq, 3.2, 0.5, SH[0], 3, { subject: 'art' });
     K.bookRow(Pq,0.2,2.5,0.1,SH[1],1.02,0.95,{subject:['cooking','garden','art']}); bookend(2.58, SH[1], 1);
     K.bookRow(Pq,-4.3,-2.3,0.1,SH[1],1.03,0.95,{subject:['literature','travel']}); bookend(-2.22, SH[1], 1);
     K.posy(Pq, -1.05, 0.52, SH[1], ['c#f2ead8/0.8', 'c#e8b0a8/0.8', 'c#d9694a/0.7'], { jar: 'c#889586/0.4', scale: 0.85 });
     // the top
-    G.tableLampB(Pq,-3.6,0.53,SH[3],1.05);
-    G.leaningPrint(Pq, -1.9, 0.14, SH[3], 0.95, 0.72, (g, W, H) => {      // a small landscape in gouache: a low sun over a field and a far blue hill
-      D.fill(g, W, H, '#ead9b8'); g.fillStyle = '#d98a4a'; g.beginPath(); g.arc(W * 0.68, H * 0.36, H * 0.16, 0, 6.3); g.fill();
-      g.fillStyle = '#6f8fa3'; g.beginPath(); g.moveTo(0, H * 0.58); g.quadraticCurveTo(W * 0.3, H * 0.36, W * 0.62, H * 0.56); g.quadraticCurveTo(W * 0.82, H * 0.48, W, H * 0.6); g.lineTo(W, H); g.lineTo(0, H); g.fill();
-      g.fillStyle = '#c9a03a'; g.beginPath(); g.moveTo(0, H * 0.7); g.quadraticCurveTo(W * 0.5, H * 0.6, W, H * 0.72); g.lineTo(W, H); g.lineTo(0, H); g.fill();
-      g.fillStyle = '#5a6f3c'; g.beginPath(); g.moveTo(0, H * 0.86); g.quadraticCurveTo(W * 0.45, H * 0.76, W, H * 0.88); g.lineTo(W, H); g.lineTo(0, H); g.fill(); });
-    G.booksFlat(Pq,-0.6,0.57,SH[3],3,['c#65756a/0.8','c#b59b75/0.85','c#6c4940/0.8']);
-    G.jug(Pq,2.5,0.53,SH[3],0.96,'c#889586/0.4');
-    K.pottedPlant(Pq, 3.95, 0.55, SH[3], 'trailing', { size: 0.75, pot: 'c#d9cfbd/0.5', block: false });
+    G.tableLampB(Pq,-3.55,0.5,SH[3],1.2);
+    K.standingFrame(Pq, 1.62, 0.38, SH[3], 0.9, 1.3, '../photos/p03', { frame: 'walnut#5a3e2c', border: 0.1, mat: 0.13 });
+    K.standingFrame(Pq, 0.5, 0.52, SH[3], 0.62, 0.8, '../photos/p08', { frame: BRASS, border: 0.045, mat: 0.05, turn: 0.1 });
+    K.standingFrame(Pq, -0.42, 0.42, SH[3], 0.62, 0.82, '../photos/p12', { frame: 'oak_light#c9a070', border: 0.07, mat: 0.07, turn: -0.08 });
+    K.put(Pq, 'c#8c5a3c/0.5', vessel('urn', 0.72), { at: [-2.1, 0.52, SH[3]] });
+    K.pottedPlant(Pq, 3.85, 0.55, SH[3], 'trailing', { size: 0.82, pot: 'c#d9cfbd/0.5', wall: true, block: false });
     // within reach on the middle shelf: a bowl of apples, the quince paste on its board
     { const z = SH[2];
       bowl(Pq, 3.0, 0.5, z, 0.45, 0.24, 'c#3a3632/0.35', 14); for (const [dx, dy] of [[-0.15, -0.05], [0.15, 0.05], [0, 0.18], [0.05, -0.15]]) fruit(Pq, 'apple', 3.0 + dx, 0.5 + dy, z + 0.08);
       help(Pq, 3.0, 0.5, z + 0.4, { name: 'apple', build: T => { const m = new T.Mesh(new T.SphereGeometry(0.12, 12, 9), new T.MeshStandardMaterial({ color: 0xa8231c, roughness: 0.45 })); m.scale.y = 0.9; return m; }, bites: 3, note: 'You finish the apple. A Cox, by the taste: the house is particular.' });
-      Pq.box(OAK, -3.6, -2.4, 0.15, 0.85, z, z + 0.06); Pq.box('c#a8401e/0.35', -3.4, -2.8, 0.25, 0.75, z + 0.06, z + 0.24); for (let i = 0; i < 4; i++) Pq.box('c#d9b878/0.9', -2.7, -2.5, 0.25 + i * 0.12, 0.33 + i * 0.12, z + 0.06 + i * 0.003, z + 0.08 + i * 0.003);
+      Pq.bev(OAK, -3.6, -2.4, 0.15, 0.85, z, z + 0.06, 0.02); K.put(Pq, 'c#a8401e/0.35', K.geom.softBox(-3.38, -2.86, 0.3, 0.7, z + 0.06, z + 0.22, 0.045, { n: [1, 1, 1] })); for (let i = 0; i < 4; i++) Pq.box('c#d9b878/0.9', -2.7, -2.5, 0.25 + i * 0.12, 0.33 + i * 0.12, z + 0.06 + i * 0.003, z + 0.08 + i * 0.003);
       help(Pq, -3.0, 0.5, z + 0.3, { name: 'square of quince paste on a cracker', build: EAT.membrillo, bites: 2, note: 'You finish the membrillo. Grainy, rosy, faintly perfumed: the house made it in October.' });
       jar(Pq, 1.0, 0.5, z, 0.16, 0.42, 'c#d9a43a/0.3', { lid: false, lvl: 0.8 }); tube(Pq, OAK, [[1.0, 0.5, z + 0.2], [1.1, 0.55, z + 0.62]], 0.02, 4); }
   }
 
   prof('lounge');
   // ---- the listening lounge: a friend's den before the record wall, after Low Tide Records' listening room on Vesper Street
-  //      (town_walk/site/src/shops/records.js): a deep rolled-arm sofa in rust velvet piled with cushions and a wool throw,
+  //      (town/src/shops/records.js): a deep rolled-arm sofa in rust velvet piled with cushions and a wool throw,
   //      two worn leather armchairs, a big leather ottoman with a tray for a table, a knitted pouf, a big old rug, crates of
   //      records on the floor, candles and a plant
-  f.rug(14.7, 25.8, 43.2, 53.6, F0, 'tabriz'); f.rug(17.2, 22.6, 45.6, 49.6, F0 + 0.025, 'kilim');      // a second rug laid over the first
-  K.sofa(fr(20.5, 53.3, 2), 6.5, 'leather#f2b878', ['wool#e8dcc4', 'wool#c9a03a', 'linen#efe6d2', 'wool#a84a2a'], { throw: 'wool#a84a2a' });
-  f.model('mid_century_lounge_chair',fr(25.35,47.5,1),0,0,0,0,{turn:-0.34,scale:0.91,seat:1.32,collide:true}); K.pouf(fr(17.0, 46.6, 0), 0, 0, { r: 0.75, h: 1.15, fabric: 'wool#6a7a4a' }); f.seat(fr(17.0, 46.6, 0), 0, 0, 1.15, 'sit on the pouf');
-  { const A = fr(20.5, 47.6, 0);
+  f.rug(16.6, 27.7, 43.2, 53.6, F0, 'tabriz'); f.rug(19.1, 24.5, 45.6, 49.6, F0 + 0.025, 'kilim');      // a second rug laid over the first
+  K.sofa(fr(22.4, 53.3, 2), 6.5, 'leather#f2b878', ['wool#e8dcc4', 'wool#c9a03a', 'linen#efe6d2', 'wool#a84a2a'], { throw: 'wool#a84a2a' });
+  f.model('mid_century_lounge_chair',fr(27.25,47.5,1),0,0,0,0,{turn:-0.34,scale:0.91,seat:1.32,collide:true}); K.pouf(fr(18.9, 46.6, 0), 0, 0, { r: 0.75, h: 1.15, fabric: 'wool#6a7a4a' }); f.seat(fr(18.9, 46.6, 0), 0, 0, 1.15, 'sit on the pouf');
+  { const A = fr(22.4, 47.6, 0);
     { const tw = 1.4, td = 0.8, h = 1.3;      // the marble coffee table on four brass legs
       for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) A.cyl(C.IRON, sx * (tw - 0.2), sy * (td - 0.15), 0, h - 0.08, 0.04, 0.04, 6);
-      A.bev(OAKT, -tw, tw, -td, td, h - 0.12, h, 0.03); A.block(-tw, tw, -td, td, 0, h); }
+      A.bev(OAKT, -tw, tw, -td, td, h - 0.12, h, 0.03); A.block(-tw, tw, -td, td, 0, h, { low: true }); }
     const z = 1.3 + 0.002;
     G.booksFlat(A, -0.95, 0.15, z, 3, ['c#e8e0cc/0.6', 'c#26364f/0.6', 'c#c9a46a/0.6']);       // art books
-    pillarLit(A, 0.9, 0.2, z, 0.4, 0.12);      // (Anna: the tables lighter: the art books, one candle, and a hot chocolate someone has just been brought)
+    pillarLit(A, 0.9, 0.2, z, 0.4, 0.12);      // (kept light: the art books, one candle, and a hot chocolate someone has just been brought)
     G.hotChoc(A, -0.6, -0.5, z); help(A, -0.6, -0.5, z + 0.5, { name: 'hot chocolate with whipped cream', build: EAT.hotchoc, bites: 4, note: 'You finish the hot chocolate. Thick, dark, and there is cream on your nose.' });
     // a side table at the sofa's east end with a candle lantern on it
 
   }
   // the sofa made deeper still: a side table and a lamp at each arm, a heap of cushions, a folded blanket, a sheepskin on the floor
-  { const So = fr(20.5, 53.3, 2);      // the sofa's own frame: x along it (x = 19.9 - X), +y south, out of it
+  { const So = fr(22.4, 53.3, 2);      // the sofa's own frame: x along it (x = 19.9 - X), +y south, out of it
     for (const [x, c, t] of [[-1.6, 'wool#c9a03a', 0.5], [1.4, 'wool#efe6d2', 0.45], [0.2, 'wool#6a7a4a', 0.55]]) K.cushion(So, x, 1.55, 1.6, 1.3, 1.25, c, { tilt: t, turn: x * 0.08 });
     K.cushion(So, -2.4, 2.1, 1.68, 1.3, 1.0, 'wool#8a3a2a', { tilt: Math.PI / 2, thick: 0.22, n: 6 });      // a folded blanket on the seat
-    for (const x of [-3.95, 3.95]) { So.cyl(HONEY, x, 1.6, 0, 1.75, 0.45, 0.45, 16); So.block(x - 0.5, x + 0.5, 1.1, 2.1, 0, 1.75); G.tableLampB(So, x, 1.6, 1.75, 1.3); } }
-  sheepskin(fr(20.5, 48.0, 0), 0, 1.2, 0.05, 2.4, 1.2);
-  G.lushPlant(fr(26.0, 54.2, 0), 0, 0, 0, 1.15, { n: 20 });
-  candleLantern(fr(26.1, 50.6, 0), 0, 0, 0, 0.85); fr(26.1, 50.6, 0).block(-0.5, 0.5, -0.5, 0.5, 0, 1.6);
+    for (const x of [-3.66, 3.66]) { So.cyl(HONEY, x, 1.6, 0, 1.75, 0.35, 0.35, 20); So.block(x - 0.34, x + 0.34, 1.26, 1.94, 0, 1.75);      /* (close in by the arms, with four feet of floor between the one and the long shelf) */
+      G.tableLampB(So, x, 1.6, 1.75, 1.3); } }
+  sheepskin(fr(22.4, 48.0, 0), 0, 1.2, 0.05, 2.4, 1.2);
+  G.lushPlant(fr(27.9, 54.2, 0), 0, 0, 0, 1.15, { n: 20 });
+  candleLantern(fr(28.0, 50.6, 0), 0, 0, 0, 0.85); fr(28.0, 50.6, 0).block(-0.5, 0.5, -0.5, 0.5, 0, 1.6);
   prof('banquette');
   // ---- the banquette: a long, deep green-velvet banquette along the pool's wall by the courtyard glass, a row of three
   //      marble tables with little lamps, small oak armchairs opposite, an old mirror over it to double the candlelight.
   //      The tasting is laid out on the tables: cheese, bread, fruit, wine.
   { const BQ = fr(42.75, 53.0, 1), x0 = -6.5, x1 = 6.5, VEL = 'leather#e0a070';      // x = Y - 53 (Y 46.5 to 59.5); +y west, into the room
     BQ.bev(OAK, x0, x1, 0.05, 2.1, 0.15, 1.15, 0.03); BQ.box(OAKD, x0 + 0.08, x1 - 0.08, 0.1, 1.95, 0, 0.15); BQ.box(BRASS, x0, x1, 2.1, 2.12, 0.15, 0.3);
-    for (const [c, w] of [[-4.35, 4.2], [0, 4.2], [4.35, 4.2]]) pad(BQ, c, 1.15, 1.15, w, 1.85, VEL, 0.42);
+    for (const [c, w] of [[-4.34, 4.33], [0, 4.33], [4.34, 4.33]]) pad(BQ, c, 1.15, 1.15, w, 1.85, VEL, 0.42);
     BQ.box(OAK, x0, x1, 0.04, 0.2, 1.15, 3.62);
     for (let i = 0; i < 6; i++) upright(BQ, x0 + 1.08 + i * 2.17, 0.42, 1.5, 2.25, 2.1, VEL, 0.14, 0.45, 4);      // the back, channel-tufted: a row of upright bolsters
     BQ.bev(OAK, x0 - 0.05, x1 + 0.05, 0.02, 0.55, 3.62, 3.78, 0.02); BQ.block(x0, x1, 0, 2.1, 0, 3.78);
@@ -522,7 +538,7 @@ export default function (f) {
     if (i) G.tableLampB(T, 0.45, -0.45, 2.3, i === 1 ? 1.15 : 0.95); if (i === 1) K.lampAt(T, 0.45, -0.45, 3.2, 1.0);
   }
   { const z = 2.3, A = fr(39.4, 49.3, 1), B = fr(39.4, 53.0, 1), Cq = fr(39.4, 57.4, 1);
-    // (Anna: "tables are a bit cluttered too, there should mostly be only what you ordered there": each table is bare but
+    // (a table holds little but what is ordered at it: each is bare but
     //  for its lamp or candle; the middle one keeps the Poulsard and a glass, as if someone had just been there. The cheese,
     //  the bread and the pears went to the shelf wall, the fries and the martini to the back bar: all still to be taken.)
     pillarLit(A, -0.55, -0.45, z, 0.3, 0.09);
@@ -553,7 +569,7 @@ export default function (f) {
     P.ashLog(T, x + 0.25, y + 0.15, zz, 0.45); P.clothWheel(T, x + 0.25, y - 0.12, zz, 0.2, 0.22);
   }
   // the outside brought in: a mossy boulder and a fern at the foot of the courtyard glass, south of the table
-  f.model('mossy_rock_03', fr(37.4, 43.7, 0, 0.01), 0, 0, 0, 0, { scale: 0.3, turn: 0.8, collide: true });
+  f.model('mossy_rock_03', fr(37.4, 43.7, 0, 0.01), 0, 0, 0, 0, { scale: 0.3, turn: 0.8, collide: 'low' });
   { const fpot=fr(40.4,45.1);
     ves(fpot,'c#9e745c/0.7',0,0,0,[[0,0],[0.38,0],[0.42,0.08],[0.55,0.77],[0.56,0.86],[0.49,0.86],[0.47,0.75]],24);
     fpot.cyl('soil',0,0,0.73,0.77,0.47,0.47,20);
@@ -584,7 +600,7 @@ export default function (f) {
   });
   G.lushPlant(fr(34.0, 43.9, 0), 0, 0, 0, 1.4, { n: 24 });      // a big plant that has grown big, by the way in
   { const Sb = fr(28.8, 68.3, 2);      // a long low bench against the stair's stone side, facing the room; x = 28.8 - X, +y south
-    Sb.bev(OAK, -3.6, 3.6, 0.05, 1.7, 0.15, 1.15, 0.03); Sb.box(OAKD, -3.5, 3.5, 0.1, 1.55, 0, 0.15); Sb.block(-3.6, 3.6, 0, 1.7, 0, 1.4);
+    Sb.bev(OAK, -3.6, 3.6, 0.05, 1.7, 0.15, 1.15, 0.03); Sb.box(OAKD, -3.5, 3.5, 0.1, 1.55, 0, 0.15); Sb.block(-3.6, 3.6, 0, 1.7, 0, 1.4, { low: true });
     for (const x of [-2.4, 0, 2.4]) { pad(Sb, x, 0.9, 1.15, 2.3, 1.55, 'velvet#4a1616', 0.36); f.seat(Sb, x, 0.95, 1.5, 'sit on the bench'); }
     for (const [x, c] of [[-2.9, 'wool#c9b48a'], [-1.9, 'velvet#24402e'], [1.6, 'linen#e8dcc4'], [2.7, 'velvet#b5853a']]) upright(Sb, x, 0.35, 1.5, 1.1, 1.0, c, 0.3, 0.32);
     K.cushion(Sb, 0.6, 0.95, 1.6, 1.4, 1.2, 'wool#e8dcc4', { tilt: Math.PI / 2, thick: 0.2, n: 6 }); }      // a folded blanket
@@ -612,15 +628,23 @@ export default function (f) {
   { const X0 = -2.48, X1 = 11.98, Y0 = 50.02, Y1 = 63.98, yc = (Y0 + Y1) / 2, half = (Y1 - Y0) / 2, spring = 7.0, rise = 2.5;
     const Rv = (half * half + rise * rise) / (2 * rise), zc = spring + rise - Rv, a0 = Math.asin(half / Rv), n = 18, pos = [], uv = [];
     const pt = i => { const a = -a0 + 2 * a0 * i / n; return [yc + Rv * Math.sin(a), zc + Rv * Math.cos(a), Rv * a]; };
-    const V = fr(0, 0, 0);
-    for (let i = 0; i < n; i++) { const [ya, za, ua] = pt(i), [yb, zb, ub] = pt(i + 1);
-      pos.push(X0, ya, za, X1, yb, zb, X0, yb, zb, X0, ya, za, X1, ya, za, X1, yb, zb); uv.push(X0, ua, X1, ub, X0, ub, X0, ua, X1, ua, X1, ub); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
-    if (g.attributes.normal.getZ(0) > 0) { const p = g.attributes.position.array, u = g.attributes.uv.array; for (let i = 0; i < p.length; i += 9) for (let k = 0; k < 3; k++) { const t = p[i + 3 + k]; p[i + 3 + k] = p[i + 6 + k]; p[i + 6 + k] = t; } for (let i = 0; i < u.length; i += 6) for (let k = 0; k < 2; k++) { const t = u[i + 2 + k]; u[i + 2 + k] = u[i + 4 + k]; u[i + 4 + k] = t; } g.computeVertexNormals(); }
-    K.put(V, 'coursed', g);
+    // (in the south-west corner the rock swells down into the vault, under the floor of the round room above: smooth into the
+    // rest, a little uneven as the stone is, and never under eight feet but where the vault itself is)
+    const under = (x, y) => { const dx = Math.max(Math.abs(x + 0.9) - 8.2, 0), dy = Math.max(Math.abs(y - 50.75) - 4.1, 0); return Math.min(Math.hypot(x + 7.2, y - 50.75) - 11.8, Math.hypot(dx, dy)); };      // (how far from under the room's wall and its east recess)
+    const swell = (x, y) => { const q = Math.max(0, Math.min(1, 1 - under(x, y) / 2.3)), w = q * q * (3 - 2 * q), low = 8.46 - 0.1 * Math.abs(Math.sin(x * 1.3 + y * 0.8)) - 0.07 * Math.abs(Math.sin(y * 1.9 - x * 1.2)) - 0.02 * Math.sin(x * 9 + y * 7), d = zc + Math.sqrt(Rv * Rv - (y - yc) ** 2) - low; return w * (d + Math.sqrt(d * d + 0.01)) / 2; };
+    const V = fr(0, 0, 0), m = 36, rows = n * 3, fine = j => { const a = -a0 + 2 * a0 * j / rows; return [yc + Rv * Math.sin(a), zc + Rv * Math.cos(a), Rv * a]; }, at = i => X0 + (X1 - X0) * Math.pow(i / m, 1.5), idx = [];
+    for (let j = 0; j <= rows; j++) { const [y, z, u] = fine(j); for (let i = 0; i <= m; i++) { const x = at(i); pos.push(x, y, z - swell(x, y)); uv.push(x, u); } }
+    for (let j = 0; j < rows; j++) for (let i = 0; i < m; i++) { const q = j * (m + 1) + i; idx.push(q, q + m + 1, q + 1, q + 1, q + m + 1, q + m + 2); }
+    const g0 = new THREE.BufferGeometry(); g0.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g0.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g0.setIndex(idx); g0.computeVertexNormals();
+    if (g0.attributes.normal.getZ(0) > 0) { for (let i = 0; i < idx.length; i += 3) [idx[i], idx[i + 1]] = [idx[i + 1], idx[i]]; g0.setIndex(idx); g0.computeVertexNormals(); }
+    // (the swell itself in flat faces, as rock breaks, and the vault round it smooth)
+    const g1 = g0.toNonIndexed(), P = g1.attributes.position, N = g1.attributes.normal, e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), nf = new THREE.Vector3();
+    for (let i = 0; i < P.count; i += 3) { const k = Math.min(0.8, swell(P.getX(i), P.getY(i)) * 1.6); if (k < 0.02) continue; e1.set(P.getX(i + 1) - P.getX(i), P.getY(i + 1) - P.getY(i), P.getZ(i + 1) - P.getZ(i)); e2.set(P.getX(i + 2) - P.getX(i), P.getY(i + 2) - P.getY(i), P.getZ(i + 2) - P.getZ(i)); nf.crossVectors(e1, e2).normalize(); for (let j = i; j < i + 3; j++) { e1.set(N.getX(j), N.getY(j), N.getZ(j)).lerp(nf, k).normalize(); N.setXYZ(j, e1.x, e1.y, e1.z); } }
+    K.put(V, 'coursed', g1);
     // the lunettes over the two ends (the door's head is at the springing, so the east one stands just over it)
-    for (const [X, z0, flip] of [[X0 + 0.01, spring - 0.05, false], [X1 - 0.01, spring + 0.05, true]]) { const sh = new THREE.Shape(); sh.moveTo(Y0, z0); for (let i = 0; i <= n; i++) { const [y, zz] = pt(i); sh.lineTo(y, zz + 0.02); } sh.lineTo(Y1, z0);
-      const lg = new THREE.ShapeGeometry(sh); lg.rotateX(Math.PI / 2); lg.rotateZ(flip ? Math.PI / 2 : -Math.PI / 2); if (flip) lg.translate(0, 2 * yc, 0); lg.translate(X, 0, 0); K.put(V, 'coursed', lg.index ? lg.toNonIndexed() : lg); }
+    for (const [X, z0, flip] of [[X0 + 0.01, spring - 0.05, false], [X1 - 0.01, spring + 0.05, true]]) { const sh = new THREE.Shape(); sh.moveTo(Y0, z0); for (let i = 0; i <= n * 3; i++) { const [y, zz] = pt(i / 3); sh.lineTo(y, zz + 0.02 - (flip ? 0 : swell(X, y))); } sh.lineTo(Y1, z0);
+      const lg = new THREE.ShapeGeometry(sh); lg.rotateX(Math.PI / 2); lg.rotateZ(flip ? -Math.PI / 2 : Math.PI / 2); if (flip) lg.translate(0, 2 * yc, 0);      // (each looking into the room)
+      lg.translate(X, 0, 0); K.put(V, 'coursed', lg.index ? lg.toNonIndexed() : lg); }
   }
 
   prof('comte rack');
@@ -673,6 +697,8 @@ export default function (f) {
     K.cushion(Sb,-2.7,0.57,1.62,1.42,1.08,'wool#697361',{tilt:0.29,turn:0.11,thick:0.24});
     K.cushion(Sb,2.5,0.56,1.62,1.29,0.94,'linen#b38a72',{tilt:0.21,turn:-0.13,thick:0.21});
   }
+
+  f.model('salt_watering_can', fr(10.6, 51.3, 0), 0, 0, 0, 0, { turn: 0.5, collide: true, shade: true, near: 200 });      // at the end of the bottles: what a salt mine does to a watering can
 
   prof('cave table');
   // ---- a table laid for two before the bench: a board of Comté cut into, bread, walnuts and grapes, two glasses, an open

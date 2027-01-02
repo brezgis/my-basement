@@ -1,6 +1,6 @@
 # The Laundry and The Linen Closet (agent `laundry`)
 
-Assets added (2 files, about 0.45 MB):
+Assets added (3 files, about 1 MB):
 
 - `site/assets/tex/laundry_willow_bough.jpg` (1024 x 1037, 259 kB): **Willow Bough** wallpaper, designed by William
   Morris (1834-1896), 1887; block-printed by Jeffrey & Co. for Morris & Co. From a page of a Morris & Co. sample book,
@@ -13,8 +13,13 @@ Assets added (2 files, about 0.45 MB):
   quilting) so that it tiles. Hung at that real size. It is a faithful piece of the paper, not Morris's exact repeat.
 - `site/assets/art/la_hokusai_stretching_cloth.jpg` (1200 x 799): **Women on a Veranda Stretching Cloth to Dry**,
   Katsushika Hokusai, about 1799, colour woodblock print (surimono). Art Institute of Chicago 1925.3292, Clarence
-  Buckingham Collection, https://www.artic.edu/artworks/24830. **CC0** (AIC open access). (Made with tools/art.py,
+  Buckingham Collection, https://www.artic.edu/artworks/24830. **CC0** (AIC open access). (Made with engine/tools/art.py,
   which also added its line to `site/assets/art/manifest.json`.)
 
-Everything else in the two rooms is drawn in code: the hex mosaic floor, the painted view in the window, the laylight's
+- `site/assets/art/la_morisot_laundry.jpg` (1600 x 1299, 538 kB): **Hanging the Laundry out to Dry**, Berthe Morisot,
+  1875, oil on canvas. National Gallery of Art, Washington, 1985.64.28, Collection of Mr. and Mrs. Paul Mellon,
+  https://www.nga.gov/artworks/66426-hanging-laundry-out-dry (the museum's own image, from api.nga.gov). **CC0** (NGA
+  open access).
+
+Everything else in the two rooms is drawn in code: the hex mosaic floor, the laylight's
 frosted glass, the clock's face, the plaque over the door, the sock sign and the closet's basket tags.

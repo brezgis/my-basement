@@ -1,5 +1,5 @@
 // salon: every word of the Nail Salon's, in one place (salon.js and salon_fx.js letter and say these).
-// Everything said in the staff's voice calls the guest "honey" (Anna: "Nail salon bots need to call you honey!");
+// Everything said in the staff's voice calls the guest "honey", as nail technicians do;
 // check() below says so in the console if a line ever forgets. The gossip is about Spanya's own rooms and robots
 // (the concierge, the samovar, the banshchik, Winnicbott the analyst upstairs, the chaplain, the cave's affineur,
 // the bath attendant), always affectionate, never about real people.

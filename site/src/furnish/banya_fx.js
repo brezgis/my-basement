@@ -13,126 +13,34 @@
 //                 page's mute and volume (the shared sound.js has only struck notes)
 //   lieSpots()    places to lie (or sit) where the eye is put somewhere a seat cannot put it: looking up from a table
 //   walkOn()      surfaces the walker can step up onto (the polok's tiers)
-import { burningLogs } from '../kit/firewood.js';
+import { burningLogs } from 'shared/kit/firewood.js';
 import * as THREE from 'three';
-import { NOISE, makeFlames } from '../flame.js';
+import { NOISE, makeFlames, makeCandleFlames } from 'shared/flame.js';
+import { makeSteam } from 'shared/steam.js';
+import { concealedLight } from 'shared/concealed.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const tone = '#include <tonemapping_fragment>\n#include <colorspace_fragment>';
 const addTracked = (ctx, mesh, at, size = 1, zone) => { mesh.frustumCulled = false; ctx.scene.add(mesh); ctx.track?.(mesh, zone ?? ctx.zoneAt(at.x, at.y, at.z, size)); return mesh; };
 
-// ---- candle flames (pool_chapel_fx.js's, as it does them) -----------------------------------------------------------
-export function flames(ctx, W, list, at) {
-  if (!list.length) return;
-  const uT = { value: 0 }, n = list.length;
-  const mk = (w, h, dy) => { const g = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(w, h).translate(0, dy, 0)); const a = new Float32Array(n * 4); list.forEach((c, i) => { const p = W(c.X, c.Y, c.h); a.set([p.x, p.y, p.z, c.s ?? 1], i * 4); }); g.setAttribute('aP', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = n; return g; };
-  const vert = `attribute vec4 aP; varying vec2 vUv; varying float vS;
-void main() { vUv = uv; vec3 c = aP.xyz; float s = aP.w; vS = fract(c.x * 3.71 + c.z * 5.37 + c.y * 1.13) * 40.0;
-  vec3 right = normalize(vec3(viewMatrix[0][0], 0.0, viewMatrix[2][0]) + vec3(1e-5, 0.0, 0.0));
-  gl_Position = projectionMatrix * viewMatrix * vec4(c + right * position.x * s + vec3(0.0, position.y * s, 0.0), 1.0); }`;
-  const flame = new THREE.Mesh(mk(0.14, 0.24, 0.108), new THREE.ShaderMaterial({
-    uniforms: { uT }, transparent: true, depthWrite: false, fog: false, vertexShader: vert,
-    fragmentShader: `uniform float uT; varying vec2 vUv; varying float vS;
-${NOISE}
-void main() {
-  float t = uT + vS, y = vUv.y, x = (vUv.x - 0.5) * 2.0;
-  float lean = noise(vec2(vS, t * 1.3)) - 0.5, quick = noise(vec2(vS + 9.0, t * 6.0)) - 0.5, lick = noise(vec2(x * 2.0 + vS, y * 3.0 - t * 4.5)) - 0.5;
-  x -= (lean * 0.5 + quick * 0.16) * y * y + lick * 0.14 * y;
-  float yy = y / (0.84 + 0.1 * noise(vec2(vS + 3.0, t * 5.0)) + 0.06 * lean);
-  if (yy >= 1.0) discard;
-  float w = 1.1 * sqrt(yy) * pow(1.0 - yy, 0.75) + 0.05 * (1.0 - yy);
-  float d = abs(x) / w;
-  float a = (1.0 - smoothstep(0.5, 1.0, d)) * smoothstep(0.0, 0.05, yy) * (1.0 - smoothstep(0.86, 1.0, yy));
-  vec3 col = mix(vec3(1.0, 0.82, 0.42), vec3(1.0, 0.42, 0.06), smoothstep(0.25, 1.0, d));
-  col = mix(col, vec3(1.0, 0.96, 0.82), (1.0 - smoothstep(0.0, 0.55, d)) * smoothstep(0.16, 0.42, yy) * (1.0 - smoothstep(0.55, 0.92, yy)));
-  float foot = 1.0 - smoothstep(0.02, 0.26, yy);
-  col = mix(col, vec3(0.28, 0.42, 1.0), foot * 0.8);
-  a *= mix(1.0, 0.5, foot);
-  if (a < 0.01) discard;
-  gl_FragColor = vec4(col * 1.2, a);
-}`,
-  }));
-  flame.renderOrder = 3; flame.name = 'banya flames';
-  const uK = { value: 0.3 };
-  const halo = new THREE.Mesh(mk(1, 1, 0), new THREE.ShaderMaterial({
-    uniforms: { uK, uT }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
-    vertexShader: `attribute vec4 aP; uniform float uT; varying vec2 vUv; varying float vA;
-void main() { vUv = uv * 2.0 - 1.0; vA = 1.0 + 0.06 * sin(uT * 8.0 + aP.x * 3.1 + aP.z * 1.7);
-  vec4 mv = viewMatrix * vec4(aP.xyz + vec3(0.0, 0.1, 0.0), 1.0); mv.xy += position.xy * aP.w * 1.1; mv.z += 0.3; gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: `uniform float uK; varying vec2 vUv; varying float vA;
-void main() { float r = dot(vUv, vUv); if (r > 1.0) discard; float g = 1.0 - r; g = g * g * g; gl_FragColor = vec4(vec3(1.0, 0.62, 0.3) * g * vA * uK, 1.0); }`,
-  }));
-  halo.renderOrder = 2; halo.name = 'banya candle halos';
-  addTracked(ctx, flame, at); addTracked(ctx, halo, at);
-  ctx.animated.push(t => { uT.value = t; uK.value = 0.16 + 0.3 * (ctx.day?.night ?? 0); });
+// A rug laid in the plan's rect at the floor's height
+export function layRug(ctx, W, [X0, X1, Y0, Y1], h, rug) {
+  const p = W((X0 + X1) / 2, (Y0 + Y1) / 2, h); rug.position.set(p.x, p.y + 0.002, p.z);
+  // (the plan's X runs along the world's z: the rug's own length lies along the plan's Y)
+  const a = W(0, 0, 0), b = W(0, 1, 0); rug.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
+  rug.traverse(m => { m.frustumCulled = false; }); ctx.scene.add(rug); ctx.track?.(rug, ctx.zoneAt(p.x, p.y + 2, p.z, 3));
 }
+// ---- candle flames --------------------------------------------------------------------------------------------------
+// (the house's own candles, every one of a room in one draw: engine/src/flame.js. The places are given in plan.)
+export const flames = (ctx, W, list, at) => makeCandleFlames(ctx, list.map(c => ({ ...W(c.X, c.Y, c.h), s: c.s })), { at, name: 'banya' });
 
 // ---- steam ------------------------------------------------------------------------------------------------------------
-// o: { rect: [X0, X1, Y0, Y1], h, n, rise, size, alpha, warm }. Puffs drift and rise a little, spread and fade, each on
-// its own slow cycle, all in the vertex shader. Returns { burst(X, Y, h) }: a cloud that boils up from that point,
-// spreads under the ceiling and thins away (the air thickens for a while after: alpha is raised and eases back).
-export function steam(ctx, W, o) {
-  const [X0, X1, Y0, Y1] = o.rect, n = o.n ?? 40, h = o.h;
-  let k = o.seed ?? 11; const rnd = () => ((k = (k * 16807) % 2147483647) / 2147483647);
-  const geo = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(1, 1));
-  const aB = new Float32Array(n * 4), aC = new Float32Array(n * 4);
-  for (let i = 0; i < n; i++) { const p = W(X0 + rnd() * (X1 - X0), Y0 + rnd() * (Y1 - Y0), h + rnd() * (o.spread ?? 1.5)); aB.set([p.x, p.y, p.z, rnd()], i * 4); aC.set([0.03 + rnd() * 0.04, rnd() * 6.28, (o.size ?? 2.2) * (0.7 + rnd() * 0.8), (o.rise ?? 1) * (0.5 + rnd() * 0.8)], i * 4); }
-  geo.setAttribute('aB', new THREE.InstancedBufferAttribute(aB, 4)); geo.setAttribute('aC', new THREE.InstancedBufferAttribute(aC, 4)); geo.instanceCount = n;
-  const U = { uT: { value: 0 }, uCol: { value: new THREE.Color(0.85, 0.8, 0.74) }, uA: { value: o.alpha ?? 0.06 } };
-  const vs = `attribute vec4 aB, aC; uniform float uT; varying vec2 vUv; varying float vA; varying float vS;
-void main() {
-  float u = fract(uT * aC.x + aB.w);
-  vec3 c = aB.xyz + vec3(0.7 * sin(uT * 0.11 + aC.y) + 1.1 * u * cos(aC.y), u * aC.w * 1.8, 0.7 * cos(uT * 0.09 + aC.y * 1.3) + 1.1 * u * sin(aC.y));
-  float s = aC.z * (0.55 + 0.9 * u);
-  vUv = uv * 2.0 - 1.0; vA = sin(3.14159 * u) * smoothstep(0.0, 0.15, u); vS = aC.y;
-  vec4 mv = viewMatrix * vec4(c, 1.0); mv.xy += position.xy * s; gl_Position = projectionMatrix * mv; }`;
-  const fs = `uniform vec3 uCol; uniform float uA, uT; varying vec2 vUv; varying float vA; varying float vS;
-${NOISE}
-void main() { float r = dot(vUv, vUv); if (r > 1.0) discard;
-  float n = noise(vUv * 2.2 + vec2(vS, uT * 0.05));
-  float a = (1.0 - r) * (1.0 - r) * (0.55 + 0.9 * n) * vA * uA;
-  gl_FragColor = vec4(uCol, a);
-  ${tone}
-}`;
-  const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, fog: false, vertexShader: vs, fragmentShader: fs }));
-  m.renderOrder = 4; m.name = 'banya steam';
-  const mid = W((X0 + X1) / 2, (Y0 + Y1) / 2, h + 1.5);
-  addTracked(ctx, m, mid, 1);
-  // the burst: puffs that all start at once from one point
-  const NB = o.burstN ?? 0; let burst = () => {};
-  if (NB) {
-    const bg = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(1, 1)), bA = new Float32Array(NB * 4);
-    for (let i = 0; i < NB; i++) bA.set([rnd() * 6.28, 0.6 + rnd() * 0.8, 0.5 + rnd() * 1.2, rnd() * 0.5], i * 4);
-    bg.setAttribute('aR', new THREE.InstancedBufferAttribute(bA, 4)); bg.instanceCount = NB;
-    const BU = { uT: { value: 0 }, uT0: { value: -100 }, uO: { value: new THREE.Vector3() }, uCol: U.uCol, uTop: { value: o.top ?? 4 } };
-    const bm = new THREE.Mesh(bg, new THREE.ShaderMaterial({
-      uniforms: BU, transparent: true, depthWrite: false, fog: false,
-      vertexShader: `attribute vec4 aR; uniform float uT, uT0, uTop; uniform vec3 uO; varying vec2 vUv; varying float vA; varying float vS;
-void main() {
-  float u = (uT - uT0 - aR.w) / (5.5 * aR.y);
-  vS = aR.x; vUv = uv * 2.0 - 1.0;
-  if (u < 0.0 || u > 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vA = 0.0; return; }
-  float up = uTop * (1.0 - exp(-u * 4.5 * aR.y)), spr = (0.4 + 5.0 * aR.z * u) * smoothstep(0.0, 0.5, u);
-  vec3 c = uO + vec3(cos(aR.x) * spr, up, sin(aR.x) * spr);
-  float s = 1.6 + 7.5 * u * aR.z + 0.8 * aR.y;
-  vA = smoothstep(0.0, 0.06, u) * pow(1.0 - u, 1.6);
-  vec4 mv = viewMatrix * vec4(c, 1.0); mv.xy += position.xy * s; gl_Position = projectionMatrix * mv; }`,
-      fragmentShader: `uniform vec3 uCol; uniform float uT; varying vec2 vUv; varying float vA; varying float vS;
-${NOISE}
-void main() { float r = dot(vUv, vUv); if (r > 1.0) discard; float n = noise(vUv * 2.4 + vec2(vS, uT * 0.2));
-  gl_FragColor = vec4(uCol * 0.95, (1.0 - r) * (1.0 - r) * (0.5 + 0.9 * n) * vA * 0.2);
-  ${tone}
-}`,
-    }));
-    bm.renderOrder = 5; bm.name = 'banya steam burst'; bm.frustumCulled = false; bm.visible = false;
-    ctx.scene.add(bm);
-    ctx.track?.(bm, ctx.zoneAt(mid.x, mid.y, mid.z, 1), () => BU.uT.value - BU.uT0.value < 8.3);
-    let thick = 0;
-    burst = (X, Y, hh) => { const p = W(X, Y, hh); BU.uO.value.set(p.x, p.y, p.z); BU.uT0.value = BU.uT.value; thick = 1; };
-    ctx.animated.push((t, dt) => { BU.uT.value = t; thick = Math.max(0, thick - (dt ?? 0.016) / 40); U.uA.value = (o.alpha ?? 0.06) * (1 + 2.2 * thick); });
-  }
-  ctx.animated.push(t => { U.uT.value = t; const L = ctx.day?.light ?? 1; const w = o.warm ?? 0; U.uCol.value.setRGB(0.55 + 0.35 * L + 0.1 * w, 0.5 + 0.33 * L + 0.04 * w, 0.45 + 0.3 * L - 0.04 * w); });
-  return { burst };
+// o, in plan: { rect: [X0, X1, Y0, Y1], h, room: [X0, X1, Y0, Y1, ceiling], ... } and the engine's own options (engine/src/steam.js).
+// Returns { burst(X, Y, h) }: a cloud that boils up from that point.
+export function steam(ctx, W, { rect, h, room, ...o }) {
+  const box = ([X0, X1, Y0, Y1]) => { const a = W(X0, Y0, h), b = W(X1, Y1, h); return [Math.min(a.x, b.x), Math.max(a.x, b.x), Math.min(a.z, b.z), Math.max(a.z, b.z)]; }, y = W(0, 0, h).y;
+  const s = makeSteam(ctx, { at: box(rect), y, within: room && [...box(room), W(0, 0, room[4]).y], name: 'banya', ...o });
+  return { burst: (X, Y, hh) => { const p = W(X, Y, hh); s.burst(p.x, p.y, p.z); } };
 }
 
 // ---- things that burn ---------------------------------------------------------------------------------------------
@@ -293,28 +201,7 @@ export function walkOn(ctx, W, rects) {
 // ---- light washing up a wall from a hidden cove ----------------------------------------------------------------------
 // list: [{ a: [X, Y], b: [X, Y], h0, h1, k }] quads on a wall (a hair in front of it), amber and additive, strongest at
 // the cove's lip and fading upward (and toward both ends), brighter after dark
-export function wash(ctx, W, list, at) {
-  if (!list.length) return;
-  const pos = [], uv = [];
-  for (const q of list) {
-    const c = [[q.a, q.h0, 0, 0], [q.b, q.h0, 1, 0], [q.b, q.h1, 1, 1], [q.a, q.h1, 0, 1]].map(([p, h, u, v]) => ({ w: W(p[0], p[1], h), u, v: v * (q.k ?? 1) }));
-    for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(c[i].w.x, c[i].w.y, c[i].w.z); uv.push(c[i].u, i === 0 || i === 1 ? 0 : 1, q.k ?? 1); }
-  }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aU', new THREE.Float32BufferAttribute(uv, 3));
-  const U = { uK: { value: 0.5 } };
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
-    uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
-    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-    vertexShader: 'attribute vec3 aU; varying vec3 vU; void main() { vU = aU; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform float uK; varying vec3 vU;
-void main() { float v = vU.y, edge = 0.07 + 0.14 * v;
-  float ends = smoothstep(0.0, edge, vU.x) * smoothstep(0.0, edge, 1.0 - vU.x);
-  float f = pow(1.0 - v, 2.8) * ends * vU.z;
-  gl_FragColor = vec4(vec3(1.0, 0.58, 0.22) * f * uK, 1.0); }`,
-  }));
-  m.renderOrder = 1; m.name = 'banya coves'; addTracked(ctx, m, at, 1);
-  ctx.animated.push(() => { U.uK.value = 0.32 + 0.4 * (ctx.day?.night ?? 0); });
-}
+export const wash = (ctx, W, list, at) => concealedLight(ctx, list.map(q => { const a = W(q.a[0], q.a[1], q.h0), b = W(q.b[0], q.b[1], q.h0); return { a: [a.x, a.y, a.z], b: [b.x, b.y, b.z], d: [0, q.h1 - q.h0, 0], k: q.k }; }), { at, name: 'banya' });
 
 // ---- a fire in a stove ----------------------------------------------------------------------------------------------
 // o: { c: [X, Y, h] (the middle of the firebox's floor), n: [dX, dY] (plan direction out of its mouth), w (its width

@@ -7,3 +7,6 @@ tools/local.env
 node_modules/
 .DS_Store
 __pycache__/
+# What the tools make here: the built copy, and the bundler it fetches.
+_site/
+.cache/

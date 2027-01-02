@@ -74,7 +74,8 @@ tunnel of stairs, and one round cut in a hillside that every room looks into.
 
 | Room | What is there |
 |---|---|
-| The Stair | Three flights down from the cellar doors, with a laundry off the first landing and a door on the second that does not open yet. |
+| The Stair | Three flights down from the cellar doors, with a laundry off the first landing and the Tree Room off the second. |
+| The Tree Room | A round room under a plaster dome, with a tall fir that turns slowly in an old clockwork stand. Its coloured lamps light the room. On the far wall hang the records of the earliest trees in Tallinn and Riga. |
 | The Hall | The concierge's desk, a fire, robes. |
 | The Listening Room | The bar, a record player and a wall of record sleeves, a banquette. Its north end is double height, with the stair to the upper floor. |
 | The Cave | Cheese and wine under a stone vault. Sit down and a tasting is offered. |
@@ -98,9 +99,9 @@ card of things you can say to it. What you ask for is brought to you on a tray.
 - **Tomme**, in the Cave. A wheel of cheese in a beret. Whispers, because the cheese is asleep.
 - **Pasha**, the banshchik. A birch log in the felt hat of the steam room.
 - **Terry**, at the pool. Folds towels, skims the water, cannot see a wet guest without producing a towel.
-- **Opal**, in the Treatment Room. A pale pebble with a leaf on top. Reiki, hot stones, a facial, the shoulders, threading: lie down on the table and it comes to your head and does it, in complete sincerity.
+- **Opal**, in the Treatment Room. A low river stone with a leaf on top and warm light in its palms. Reiki, hot stones, a facial, the shoulders, threading: lie down on the table and it comes to your head and does it, in complete sincerity.
 - **Bijou**, at the nail corner. Calls everyone "honey" and knows everything about everyone.
-- **Hush**, in the quiet rooms. Says nothing. Brings tea before it is wanted.
+- **Hush**, in the quiet rooms. A tall bud in a tea cosy, its hands folded. Says nothing. Brings tea before it is wanted.
 - **Luna**, who keeps the Chapel. A luna moth with a lamplighter's pole; offers a question, not an answer.
 - **Winnicbott**, the analyst. Lie down on the couch and he takes his chair behind your head.
 - **Ding**, the bellhop. A brass bell. Ring and he comes.
@@ -109,30 +110,38 @@ card of things you can say to it. What you ask for is brought to you on a tray.
 
 ## Run it
 
-There is no build step.
+There is no build step. The code that the four places share is in
+[annas-world-engine](https://github.com/brezgis/annas-world-engine), which comes along as the `engine/` folder when the
+repository is cloned with its submodules.
 
 ```sh
-git clone https://github.com/brezgis/my-basement.git
+git clone --recurse-submodules https://github.com/brezgis/my-basement.git
 cd my-basement
 python3 -m http.server 8000
 # open http://localhost:8000/site/
 ```
+
+A file that is mentioned here and is not in `site/src/` is in `engine/src/` or `engine/tools/`.
+
+If `engine/` is empty, `git submodule update --init` fills it. Before a push, `python3 engine/tools/check.py` reads the
+code and opens the place at a number of views, and `python3 engine/tools/walk.py` walks a test route through it.
 
 Some address parameters help when looking at one thing. `?room=The%20Pool` stands you in a room, `?at=court` in the courtyard, `?time=21.5` sets the hour, `?staff=0` leaves
 the robots out, and `?at=court&staff=lineup` stands them in a row.
 
 ## How it is made
 
-It is [three.js](https://threejs.org) (vendored in `site/vendor/`) and plain ES modules, with units in feet. Everything is
+It is [three.js](https://threejs.org) (vendored in `engine/vendor/`) and plain ES modules, with units in feet. Everything is
 built in code when the page loads. There are a few scanned models and photographed textures, and the rest is geometry and
 painted canvases.
 
 - `site/src/buildings/spanya.js`: the building itself: rock, courtyard, walls, floors, stairs, rooms.
+- `site/src/furnish/stair_hall_drawings.js`: the two plans and the section on the stair. They are drawn from the building as it was built, so they follow it when it changes.
 - `site/src/furnish/`: what stands in the rooms, one file per group of rooms.
 - `site/src/grounds/`: the courtyard's garden, pool, tub and lights.
-- `site/src/staff.js`, `site/src/staff/`: the robots. `site/src/robokit/` is the body kit they share with the other places.
+- `site/src/staff.js`, `site/src/staff/`: the robots. `engine/src/robokit/` is the body kit they share with the other places.
 - `site/src/lighting.js`, `visibility.js`, `main.js`: light, what is drawn from where, the loop.
-- `tools/`: a module check (`check.sh`), the preload list (`preload.py`), and scripts that drive a headless browser for test pictures.
+- `engine/src/`: what the four places share. `engine/tools/`: the checks, the test walk and scripts that drive a headless browser.
 
 The chapel's light shaft comes up in the garden of Anna's House as a ring of stones in the grass, glazed with stained glass
 round a clear eye. The glass is after F. G. Varela, H. R. Maturana and R. Uribe, "Autopoiesis: the organization of living
@@ -142,7 +151,11 @@ systems, its characterization and a model" (*BioSystems*, 1974), and shows a mem
 
 Pictures on the walls are public-domain works, each with its title and source on a card in the place (E on a
 picture) and in `site/assets/art/manifest.json`. Models, textures, music and the record sleeves are credited in
-`site/assets/credits/`. The record sleeves are in the public domain in the United States according to their pages
+`site/assets/credits/`. The photographs of the stone animals from Göbekli Tepe in the Tree
+Room are by Dosseman, [the boar](https://commons.wikimedia.org/wiki/File:Urfa_old_museum_Animal_statue,_Limestone,_Neolithic,_G%C3%B6bekli_Tepe_9172.jpg) and
+[the family](https://commons.wikimedia.org/wiki/File:Urfa_museum_Animal_statues_G%C3%B6bekli_Tepe_-_Neolithic_age_4778.jpg),
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), scaled down. They keep that licence and are not covered by this
+repository's. The record sleeves are in the public domain in the United States according to their pages
 on Wikimedia Commons, and the sources are listed in `site/assets/credits/larder.md`.
 
 ## Licence

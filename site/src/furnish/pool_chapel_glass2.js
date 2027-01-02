@@ -2,7 +2,7 @@
 // Vesper Street's glass): the same glazier's tools, borders, ribbons and leads, so they sit with the rest.
 //
 //   rose       over the door: the murmuration as a rose, after the round window over the door of the chapel in Anna's
-//              garden (~/projects/my_house/site/src/garden/chapel_glass.js, murmuration(), ringBorder(), ringWords(),
+//              garden (house/src/garden/chapel_glass.js, murmuration(), ringBorder(), ringWords(),
 //              copied here), with MORE IS DIFFERENT in its ring of words
 //   snow       a round light: a snow crystal, six arms grown alike from one middle (W. A. Bentley's photographs)
 //   benard     a round light: Bénard's cells, a pan of liquid heated from below falling into hexagons of its own accord
@@ -10,7 +10,7 @@
 //   physarum   a lancet: a slime mould spread between oat flakes, its veins thinned to the shortest ways between them
 //              (Nakagaki, Yamada and Tóth, Nature 2000: the mould that solved a maze)
 // Every one is a generator that yields now and then, as the others are; rounds are drawn S by S, lancets W by H.
-import { TOOLS, FONT, rng } from './pool_chapel_glass.js';
+import { TOOLS, FONT, rng } from '../../../engine/src/chapel_glass.js';
 const { C, shift, lerpC, rect, circle, centroid, voronoi, sitesIn, clipPoly, path, inPolyPt, glass, leads, paint, setLine, inscription, tall, ribbon, ribbonTop, saddle, quarries, TAU } = TOOLS;
 
 // ---- rounds: the house's ring border and its ring of words ---------------------------------------------------

@@ -15,9 +15,9 @@
 // Plan coordinates as spanya.js; the world is x = Y, z = X; the meadow is h 34.
 
 import * as THREE from 'three';
-import { PAINT } from './tools.js';
-import { rng } from './cards.js';
-import { inPoly } from './flora.js';
+import { PAINT } from 'shared/grounds/tools.js';
+import { rng } from 'shared/grounds/cards.js';
+import { inPoly } from 'shared/grounds/flora.js';
 import { ROCK, COURT, DOORS, OCULUS, MEADOW as M } from '../campus.js';
 
 const TAU = Math.PI * 2, pw = (X, Y) => [Y, X];
@@ -66,12 +66,12 @@ export function layMeadow(E) {
     const [lx, lz] = pw(-77.8, 30.9);
     K.box(WOOD, lx - 0.22, lx + 0.22, M - 0.5, M + 7.4, lz - 0.22, lz + 0.22); K.box(WOOD, lx - 0.27, lx + 0.27, M + 7.4, M + 7.55, lz - 0.27, lz + 0.27);
     K.beam(WOOD, [lx + 0.15, M + 6.9, lz], [lx + 1.9, M + 6.9, lz + 0.1], 0.16); K.beam(WOOD, [lx + 0.2, M + 5.9, lz], [lx + 1.1, M + 6.85, lz + 0.05], 0.1);
-    E.lantern(lx + 1.75, M + 5.35, lz + 0.1, 0.8, 0.85, M + 6.85);
+    E.lantern(lx + 1.75, M + 5.35, lz + 0.1, 0.8, 0.85);
     K.collide(lx - 0.35, lx + 0.35, lz - 0.35, lz + 0.35, M + 7.5, M - 0.5);
     // the boot scraper: an iron blade between two scrolled uprights, set in a block of stone, at the other corner
     const [bx, bz] = pw(-78.4, 41.1);
     K.box('c#9a948a/0.95', bx - 0.45, bx + 0.45, M - 0.2, M + 0.3, bz - 0.75, bz + 0.75);
-    for (const sd of [-1, 1]) { K.tube(IRON, [bx, M + 0.3, bz + sd * 0.55], [bx, M + 1.05, bz + sd * 0.55], 0.04, 6); put(IRON, new THREE.TorusGeometry(0.13, 0.03, 5, 10, Math.PI * 1.5).rotateY(Math.PI / 2).translate(bx, M + 1.13, bz + sd * 0.48)); }
+    for (const sd of [-1, 1]) { K.tube(IRON, [bx, M + 0.3, bz + sd * 0.55], [bx, M + 1.05, bz + sd * 0.55], 0.04, 6); put(IRON, new THREE.TorusGeometry(0.13, 0.03, 6, 14, Math.PI * 1.5).rotateY(Math.PI / 2).translate(bx, M + 1.13, bz + sd * 0.48)); }
     K.box(IRON, bx - 0.02, bx + 0.02, M + 0.3, M + 0.62, bz - 0.55, bz + 0.55);
     K.collide(bx - 0.45, bx + 0.45, bz - 0.75, bz + 0.75, M + 1.2, M - 0.5);
     // pots of herbs: a cluster at the lantern's foot, another by the sign, and two on the kerb's far corners

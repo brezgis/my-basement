@@ -3,9 +3,12 @@
 // horizontal, wool, linen and sheepskin, amber light from hidden coves and paper shades.
 // Every builder works in a kit frame (x along the piece, y out toward its front, z up) and goes in through K.put or
 // the frame's own methods, so it is drawn with the room it stands in.
-import { burningLogs, storedLogs } from '../kit/firewood.js';
+import { burningLogs, storedLogs } from 'shared/kit/firewood.js';
 import * as THREE from 'three';
-import { merge } from '../kit/geom.js';
+import { merge, sides, xf } from 'shared/kit/geom.js';
+import { leaf } from 'shared/kit/leaves.js';
+import { leafKit, fountainFern, leaningFig } from 'shared/kit/houseplants.js';
+export { leafKit };
 export { merge };
 
 // ---- materials: few families, so few draw calls ------------------------------------------------------------
@@ -21,11 +24,11 @@ export const M = {
 
 // ---- small geometry ---------------------------------------------------------------------------------------------
 export const vessel = (K, f, mat, x, y, z, prof, seg = 16, o = {}) => K.put(f, mat, K.geom.lathe(prof, { seg, ...o }), { at: [x, y, z], rx: o.rx, rz: o.rz });
-export const tube = (K, f, mat, path, r, seg = 5) => K.put(f, mat, K.geom.sweep(path, r, { seg }));
-export const ball = (K, f, mat, x, y, z, r, s = [1, 1, 1], seg = 10) => K.put(f, mat, new THREE.SphereGeometry(r, seg, Math.max(4, Math.round(seg * 0.7))).scale(...s), { at: [x, y, z] });
+export const tube = (K, f, mat, path, r, seg = 5) => K.put(f, mat, K.geom.sweep(path, r, { seg, bend: true }));
+export const ball = (K, f, mat, x, y, z, r, s = [1, 1, 1], seg = 10) => K.put(f, mat, K.geom.ballGeo(r, seg).scale(...s), { at: [x, y, z] });
 // a cylinder lying along x, centred at (x, y, z) (a bolster, a log, a rolled towel); rz turns it about z
 export function roll(K, f, mat, x, y, z, r, len, o = {}) {
-  const g = new THREE.CylinderGeometry(r, r, len, o.seg ?? 12, 1, false); g.rotateZ(Math.PI / 2); if (o.rz) g.rotateZ(o.rz);
+  const g = new THREE.CylinderGeometry(r, r, len, sides(r, o.seg ?? 12), 1, false); g.rotateZ(Math.PI / 2); if (o.rz) g.rotateZ(o.rz);
   K.put(f, mat, g, { at: [x, y, z] });
 }
 // SOFT THINGS (STYLE.md, "No primitives where a guest looks closely"): the kit's pillow, never a box.
@@ -47,7 +50,7 @@ export function bolster(K, f, mat, x, y, z, r, len, o = {}) {
   const g = K.geom.lathe(P, { seg: 16, mod: (t, j) => (j <= 2 || j >= 8 ? 1 + 0.06 * Math.sin(t * 10) : 1) });
   g.rotateY(Math.PI / 2); if (o.rz) g.rotateZ(o.rz);
   K.put(f, mat, g, { at: [x, y, z] });
-  if (o.button !== false) for (const sx of [-1, 1]) { const b = new THREE.SphereGeometry(r * 0.16, 8, 6).scale(0.5, 1, 1).translate(sx * (L + 0.005), 0, 0); if (o.rz) b.rotateZ(o.rz); K.put(f, o.buttonMat ?? mat, b, { at: [x, y, z] }); }
+  if (o.button !== false) for (const sx of [-1, 1]) { const b = new THREE.SphereGeometry(r * 0.16, 14, 11).scale(0.5, 1, 1).translate(sx * (L + 0.005), 0, 0); if (o.rz) b.rotateZ(o.rz); K.put(f, o.buttonMat ?? mat, b, { at: [x, y, z] }); }
 }
 // a lamp that glows (a halo after dark) but casts no light: the brief allows each room one lamp
 export function glowAt(K, f, x, y, z, halo = 0.6) { K.lampAt(f, x, y, z, 0.5); const l = K.lamps[K.lamps.length - 1]; l.kind = 'glow'; l.halo = halo; }
@@ -97,14 +100,7 @@ export function bedside(K, f, x, y, z, o = {}) {
   if (o.dish) vessel(K, f, M.CLAY, x + 0.05, y - 0.3, z, [[0, 0], [0.13, 0], [0.17, 0.05], [0.16, 0.06], [0, 0.02]], 12);
 }
 // A sheepskin lying on the floor or a seat: a soft, irregular pelt (rx/rz to lay it over something)
-export function sheepskin(K, f, x, y, z, w = 2.4, d = 1.7, o = {}) {
-  const g = K.geom.pillow(w, d, 0.13, { n: 12, pinch: 0.22, lump: 0.035, rng: rng(x * 13 + y * 7 + (o.ph ?? 0)) });
-  const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getY(i) / d, p.getX(i) / w), k = 1 + 0.09 * Math.sin(a * 5 + (o.ph ?? 0)) + 0.06 * Math.sin(a * 11 + 1.3) + 0.03 * Math.sin(a * 23);
-    p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) + 0.012 * Math.sin(p.getX(i) * 17) * Math.sin(p.getY(i) * 13)); }
-  g.computeVertexNormals();
-  K.put(f, o.mat ?? M.SHEEP, g, { at: [x, y, z + 0.065], rz: o.rz ?? 0, rx: o.rx ?? 0 });
-}
+export const sheepskin = (K, f, x, y, z, w = 2.4, d = 1.7, o = {}) => K.sheepskin(f, x, y, z, w, d, o.mat ?? M.SHEEP, { rz: o.rz, rx: o.rx, seed: 1 + (o.ph ?? 0) * 10 });
 // A branch of something green in a stoneware bottle: the room's one ikebana
 export function branch(K, f, x, y, z, o = {}) {
   const s = o.s ?? 1, rnd = rng(o.seed ?? 3);
@@ -114,7 +110,7 @@ export function branch(K, f, x, y, z, o = {}) {
   const leaves = [];
   for (let i = 0; i < 26; i++) {
     const t = 0.25 + 0.75 * rnd(), [bx, by, bz] = P(t), a = rnd() * 6.28, L = (0.12 + 0.1 * rnd()) * s;
-    leaves.push(K.geom.bev(-L, L, -0.02, 0.02, -0.04 * s, 0.04 * s, 0.01).rotateZ(a).rotateY(rnd() - 0.5).translate(bx + Math.cos(a) * L * 0.8, by + Math.sin(a) * L * 0.8, bz));
+    leaves.push(xf(leaf(L * 2.1, 0.05 * s, { shape: 'lance', lite: true, droop: 0.15 + 0.3 * rnd(), r: rnd }), { ry: -0.5 * rnd(), rz: a, at: [bx, by, bz] }));
   }
   K.put(f, o.leaf ?? M.LEAF, merge(leaves));
 }
@@ -213,7 +209,7 @@ export function fireBreast(K, f, o = {}) {
   f.box(S, -ha + 0.05, -ha + 0.35, 0.05, HD - 0.1, 0, z0 - 0.3); f.box(S, -a, a, 0.05, HD - 0.4, 0, z0 - 0.3);
   const columns = Math.max(1, Math.floor((ha-a-.15)/.27));
   storedLogs(K, f, (ha+a)/2, HD/2, 0, HD-.5, .13, columns, 3);
-  f.block(-ha, ha, 0, HD, 0, z0);
+  f.block(-ha, ha, 0, HD, 0, z0, { low: true });      // (the raised hearth: low, and solid)
   f.block(-a, a, 0, D, 0, H);
   return { x: 0, y: (D + 0.15) / 2, z: z0 - 0.3 + 0.06 };
 }
@@ -561,11 +557,7 @@ export function drumStove(K, f, ceil, o = {}) {
 // A low lounge chair after Finn Juhl and Grete Jalk: a teak frame, a floating seat and back in wool, open arms.
 // f: a frame; the chair's seat at its origin, facing +y. Sittable.
 export function loungeChair(K, f, x, y, fab, o = {}) {
-  const base = f.sub(x, y, 0, o.dq ?? 0), wood = o.wood ?? M.TEAK, a = 1.25, sz = 1.25;
-  const turn = o.turn ?? 0, c = Math.cos(turn), n = Math.sin(turn);
-  const map = (lx, ly) => base.map(lx * c - ly * n, lx * n + ly * c);
-  const origin = map(0, 0), front = map(0, 1);
-  const s = turn ? { ...base, map, dir: [front[0] - origin[0], front[1] - origin[1]] } : base;
+  const s = f.sub(x, y, 0, o.dq ?? 0), wood = o.wood ?? M.TEAK, a = 1.25, sz = 1.25;      // (to stand at an angle: f.turned, or K.facing)
   for (const sx of [-1, 1]) {
     leg(K, s, wood, sx * (a - 0.1), 0.95, 1.9, 0.07, sx * 0.08, 0.15);
     leg(K, s, wood, sx * (a - 0.1), -0.9, 1.65, 0.07, sx * 0.08, -0.2);
@@ -586,9 +578,7 @@ export function loungeChair(K, f, x, y, fab, o = {}) {
     { crown: 0.04, bulge: 0.022, welt: 0.012 });
   K.put(s, fab, back, { rx: -Math.PI / 2 + 0.32, at: [0, -1.075, sz + 0.84] });
   if (o.pillow) K.cushion(s, 0.15, -0.84, sz + 0.21, 1.17, 1.0, o.pillow, { tilt: 0.38, turn: -0.07, thick: 0.34 });
-  const halfDepth = 1.34, midDepth = -0.21;
-  const hx = a * Math.abs(c) + halfDepth * Math.abs(n), hy = a * Math.abs(n) + halfDepth * Math.abs(c);
-  base.block(-midDepth * n - hx, -midDepth * n + hx, midDepth * c - hy, midDepth * c + hy, 0, 1.6);
+  s.block(-a, a, -1.55, 1.13, 0, 1.6);
   if (o.sit !== false) K.seat(s, 0, 0.05, sz + 0.1, o.label ?? 'sit');
 }
 // A soaking tub of hinoki, sunk to its waist in a slate surround, a wooden lid rolled back at one end, a bucket and a
@@ -802,7 +792,7 @@ export function drawerIsland(K, f, w = 7, d = 3.2, o = {}) {
   // on the top: a long oak tray of gloves and cufflinks, a hat on a stand, folded silk, a paper lamp, a branch
   const T = h;
   f.bev(M.OAKP, -2.6, -0.6, -0.55, 0.55, T, T + 0.06, 0.01); f.box(M.OAKP, -2.6, -0.6, -0.55, -0.5, T + 0.06, T + 0.14); f.box(M.OAKP, -2.6, -0.6, 0.5, 0.55, T + 0.06, T + 0.14);
-  for (const [x, c] of [[-2.25, 'leather#2a1d16'], [-1.8, 'leather#8a5a3a'], [-1.35, 'linen#e8e0cf']]) for (const dy of [-0.18, 0.12]) f.cushion(c, x - 0.14, x + 0.14, dy - 0.12, dy + 0.12, T + 0.06, T + 0.1, 0.02);
+  for (const [x, c] of [[-2.25, 'leather#2a1d16'], [-1.8, 'leather#8a5a3a'], [-1.35, 'linen#e8e0cf']]) for (const s of [0, 1]) K.glove(f, x + s * 0.05, -0.1 + s * 0.05, T + 0.06 + s * 0.05, c, { s: 1.05, left: !!s, rz: s * 0.12 - 0.05 });
   vessel(K, f, M.BRASS, -0.9, 0.0, T + 0.06, [[0, 0], [0.16, 0], [0.18, 0.04], [0, 0.02]], 12);
   vessel(K, f, M.TEAKD, 0.6, 0, T, [[0, 0], [0.22, 0], [0.22, 0.04], [0.04, 0.06], [0.04, 0.9], [0.18, 1.0], [0.2, 1.15], [0.1, 1.3], [0, 1.32]], 12);
   hatOf(K, f, 0.6, 0, T + 0.95, 'fedora', 'wool#9a8a6a');
@@ -830,7 +820,7 @@ export function candleLantern(K, f, x, y, z, o = {}) {
   vessel(K, f, wood, x, y, z + H, [[hs * 0.9, 0], [hs * 0.5, s * 0.25], [0.04, s * 0.35], [0, s * 0.36]], 4, { rz: Math.PI / 4 });
   K.put(f, M.IRON, new THREE.TorusGeometry(s * 0.18, 0.012, 5, 12).rotateX(Math.PI / 2), { at: [x, y, z + H + s * 0.45] });
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) f.bev(wood, x + sx * hs - b, x + sx * hs + b, y + sy * hs - b, y + sy * hs + b, z + 0.08, z + H - 0.08, 0.005);
-  for (const sy of [-1, 1]) { f.box(M.GLASS, x - hs + b, x + hs - b, y + sy * (hs - 0.01) - 0.004, y + sy * (hs - 0.01) + 0.004, z + 0.08, z + H - 0.08); f.box(M.GLASS, x + sy * (hs - 0.01) - 0.004, x + sy * (hs - 0.01) + 0.004, y - hs + b, y + hs - b, z + 0.08, z + H - 0.08); }
+  K.put(f, M.GLASS, K.geom.panes(hs - 0.01, z + 0.08, z + H - 0.08), { at: [x, y, 0] });
   flameCandle(K, f, x, y, z + 0.08, Math.min(H * 0.45, o.candle ?? 0.45), Math.min(0.16, hs * 0.55), { halo: o.halo ?? (H > 2 ? 0.8 : 0.45) });
   if (o.floor) f.block(x - hs, x + hs, y - hs, y + hs, z, z + Math.max(H, 1.6));
 }
@@ -868,43 +858,11 @@ export function fernBed(K, f, x0, x1, d = 2.0, o = {}) {
 // REAL PLANTS AND FLOWERS (STYLE.md, "No sticks in vases"): leaves of real shapes, many of them, as the Pool's planting
 // is made (pool_chapel_parts.js, banya_parts.js: written again here so the files stay each its own)
 // =================================================================================================================
-export function leafKit(K) {
-  const B = new Map();
-  const add = (f, col, list) => { let m = B.get(f); if (!m) B.set(f, (m = {})); (m[col] ??= []).push(...list); };
-  const SHAPE = { oval: [[0, 0], [0.35, 1], [0.72, 0.78], [1, 0]], lance: [[0, 0.25], [0.4, 1], [1, 0]], fiddle: [[0, 0.15], [0.25, 0.7], [0.55, 0.82], [0.8, 1], [0.95, 0.6], [1, 0]], heart: [[0, 0], [0.1, 0.85], [0.42, 1], [1, 0]], petal: [[0, 0.2], [0.3, 0.95], [0.7, 1], [1, 0]] };
-  function leaf(f, col, base, az, pitch, L, W, o = {}) {
-    const st = SHAPE[o.shape ?? 'oval'], fold = o.fold ?? 0.3, droop = o.droop ?? 0.4, out = [];
-    const ca = Math.cos(az), sa = Math.sin(az), cp = Math.cos(pitch), sp = Math.sin(pitch);
-    const P = (u, s, lift) => { const up = lift - droop * u * u / L, al = u * cp - up * sp; return [base[0] + ca * al - sa * s, base[1] + sa * al + ca * s, base[2] + u * sp + up * cp]; };
-    const rows = st.map(([t, w]) => { if (!w) { const p = P(t * L, 0, 0); return [p, p, p]; } return [P(t * L, -w * W, w * W * fold), P(t * L, 0, 0), P(t * L, w * W, w * W * fold)]; });
-    const tri = (a, b, c) => { if (a !== b && b !== c && a !== c) out.push(a, b, c, a, c, b); };
-    for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < 2; i++) { const a = rows[j][i], b = rows[j][i + 1], c = rows[j + 1][i + 1], d = rows[j + 1][i]; tri(a, b, c); tri(a, c, d); }
-    add(f, col, out);
-  }
-  const flush = () => { for (const [f, m] of B) for (const [col, list] of Object.entries(m)) if (list.length) K.put(f, col, K.geom.tris(list)); B.clear(); };
-  return { leaf, flush };
-}
-const GREENS = ['c#3f6233/0.55', 'c#4d7339/0.55', 'c#365a30/0.5'], FIG = ['c#2f5226/0.4', 'c#3c6630/0.4', 'c#284a22/0.45'];
+const GREENS = ['c#3f6233/0.55', 'c#4d7339/0.55', 'c#365a30/0.5'];
 // A Boston fern: fronds arching out and over, many leaflets each
-export function bostonFern(K, L, f, x, y, z, s = 1, seed = 2) {
-  const rnd = rng(seed + 7);
-  for (let i = 0; i < 26; i++) {
-    const az = i * 2.4 + rnd() * 0.4, ll = (1.2 + rnd() * 0.9) * s, up = 0.6 + rnd() * 0.9, c = Math.cos(az), sn = Math.sin(az), col = GREENS[i % 3];
-    const pt = t => [x + c * ll * t * 0.95, y + sn * ll * t * 0.95, z + ll * (up * t - (up + 0.55) * t * t)];
-    tube(K, f, 'c#4a6a32/0.8', [pt(0), pt(0.3), pt(0.6), pt(0.95)], 0.008 * s, 3);
-    for (let j = 1; j <= 9; j++) { const t = 0.06 + 0.92 * j / 9, p = pt(t), q = 0.24 * s * Math.sin(Math.PI * Math.min(1, 0.12 + t)); for (const sd of [-1, 1]) L.leaf(f, col, p, az + sd * 1.25, -0.2, q, 0.045 * s, { shape: 'oval', fold: 0.2, droop: 0.3 }); }
-  }
-}
-// A fiddle-leaf fig in a big jar: a trunk branching twice, big glossy fiddle-shaped leaves all up it
-export function fiddleFig(K, L, f, x, y, z, s = 1, seed = 4) {
-  const rnd = rng(seed), stems = [];
-  for (let k = 0; k < 3; k++) { const a = k * 2.1 + rnd(), lean = 0.25 + rnd() * 0.3, tall = (3.6 + rnd() * 1.4) * s; stems.push(t => [x + Math.cos(a) * lean * t * t * tall * 0.4, y + Math.sin(a) * lean * t * t * tall * 0.4, z + tall * t]); }
-  for (const P of stems) {
-    tube(K, f, 'c#6a5a44/0.85', [P(0), P(0.35), P(0.7), P(1)], 0.045 * s, 6);
-    for (let j = 0; j < 11; j++) { const t = 0.25 + 0.75 * j / 10, p = P(t), az = j * 2.4 + rnd() * 0.6, L0 = (0.75 + rnd() * 0.25) * s * (1.05 - 0.3 * t);
-      L.leaf(f, FIG[j % 3], p, az, 0.35 + rnd() * 0.5, L0, L0 * 0.36, { shape: 'fiddle', fold: 0.12, droop: 0.25 }); }
-  }
-}
+export const bostonFern = (K, L, f, x, y, z, s = 1, seed = 2) => fountainFern(K, L, f, x, y, z, s, { rnd: rng(seed + 7), fronds: 26, leaflets: 9, from: 0.06, along: 0.92, long: [1.2, 0.9], rise: [0.6, 0.9], leaflet: 0.24, taper: 0.12, cols: GREENS, rib: { mat: 'c#4a6a32/0.8', at: [0, 0.3, 0.6, 0.95], r: 0.008, seg: 3 } });
+// A fiddle-leaf fig in a big jar: three stems leaning apart, big glossy fiddle-shaped leaves all up them
+export const fiddleFig = (K, L, f, x, y, z, s = 1, seed = 4) => leaningFig(K, L, f, x, y, z, s, { rnd: rng(seed) });
 // A full bunch of flowers in a stoneware jug: ranunculus and peonies, their leaves, a few eucalyptus stems
 export function bouquet(K, L, f, x, y, z, o = {}) {
   const s = o.s ?? 1, rnd = rng(o.seed ?? 5), cols = o.colours ?? ['c#f0d4d0/0.6', 'c#e8a8a0/0.6', 'c#f6efe4/0.6', 'c#d8786a/0.6', 'c#f2e2c2/0.6'];

@@ -1,4 +1,4 @@
-// (grounds) the Lascaux pigment engine, copied unchanged from Anna's ~/projects/lascaux/src/paint.js (MIT, Anna Brežġis), for the Old Cave's frieze.
+// (grounds) the Lascaux pigment engine, copied unchanged from Anna's Grotte du Calcul, src/paint.js (MIT, Anna Brežġis), for the Old Cave's frieze.
 // paint.js — the pigment engine.
 // Strokes are laid down as chains of overlapping "daubs" (finger-pad stamps)
 // with wobble, taper, width jitter and dry-brush gaps, then weathered with

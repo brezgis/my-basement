@@ -8,6 +8,7 @@
 //                 foot, so that the spaces between them are the same letter upside down)
 //   layLife       a few odd tiles in a floor or a wall: a glider, or the pulsar (the one that looks like a flower), from
 //                 Conway's game, in the border's blue-green. Small: found, not shown.
+//   layStars      the lookout's floor: the sky round the pole in tesserae, and the moon's phases round it
 // Everything is laid a hair proud of its ground with a polygon offset (coplanar sheets flicker).
 import * as THREE from 'three';
 
@@ -198,6 +199,57 @@ export function layRound(ctx, what, X, Y, h, size, top = [1, 0]) {
 export function layPanel(ctx, kinds, X, Y, face, hc, w, h) {
   const t = tex(drawPanel(kinds, w, h));
   return add(ctx, quad([Y, hc, X], [-face * w / 2, 0, 0], [0, h / 2, 0]), tileMat(t), 'tile panel: ' + kinds.join(' and '));      // (u: the picture's right is the viewer's right as she faces the wall)
+}
+
+// ---- the sky round the pole -----------------------------------------------------------------------------------------
+// The stars of the northern sky down to 52 degrees from the pole, in the round of the lookout's floor: the five figures
+// round the pole (the Little Bear with the pole star at the end of its tail, the Great Bear, its
+// Dipper's two pointers in line with the pole star; Cassiopeia's W across the pole from it; Cepheus; the Dragon winding
+// between the two Bears), drawn as Stellarium's modern sky draws them; and round them, in the border, the moon's eight
+// phases. Positions (right ascension in hours, declination in degrees) and magnitudes from the HYG database (v4.0, after
+// Hipparcos); each figure is a list of indices into SKY. Laid as seen from above: a chart held up to the sky has east
+// on the left, and a floor looked down on has it the other way round, as a celestial globe has (the hours go round
+// clockwise). The Dipper is toward the top of the round.
+const SKY = [[0.153,59.15,2.28],[0.675,56.54,2.24],[0.945,60.72,2.15],[1.430,60.23,2.66],[1.907,63.67,3.35],[2.530,89.26,1.97],[8.504,60.72,3.35],[8.987,48.04,3.12],[9.060,47.16,3.57],[9.525,63.06,3.65],[9.548,51.68,3.17],[9.850,59.04,3.78],[9.868,54.06,4.55],[10.285,42.91,3.45],[10.372,41.50,3.06],[11.031,56.38,2.34],[11.062,61.75,1.81],[11.161,44.50,3.00],[11.523,69.33,3.82],[11.768,47.78,3.69],[11.897,53.70,2.41],[12.257,57.03,3.32],[12.558,69.79,3.85],[12.900,55.96,1.76],[13.399,54.92,2.23],[13.792,49.31,1.85],[14.073,64.38,3.67],[14.845,74.16,2.07],[15.345,71.83,3.00],[15.415,58.97,3.29],[15.734,77.79,4.29],[16.032,58.56,4.01],[16.292,75.75,4.95],[16.400,61.51,2.73],[16.766,82.04,4.21],[17.146,65.72,3.17],[17.507,52.30,2.79],[17.537,86.59,4.35],[17.538,55.17,4.86],[17.892,56.87,3.73],[17.943,51.49,2.24],[18.351,72.73,3.55],[19.209,67.66,3.07],[19.259,73.36,4.45],[19.803,70.27,3.84],[21.310,62.59,2.45],[21.478,70.56,3.23],[22.181,58.20,3.39],[22.828,66.20,3.50],[23.656,77.63,3.21]];
+const FIGURES = [[5,37,34,30,32,28,27,30],[25,24,23,21,16,15,20,21],[20,19,17,13],[17,14],[15,12,10,8],[10,7],[12,11,6,9,16],[4,3,2,1,0],[47,48,46,45,47],[48,49,46],[39,40,36,38,39,42,44,43,41,35,33,31,29,26,22,18]];
+const FIELD = [[0.550,62.93,4.17],[0.616,53.90,3.69],[0.745,48.28,4.48],[0.818,57.81,3.46],[0.830,41.08,4.53],[0.946,38.50,3.86],[1.146,86.26,4.24],[1.158,47.24,4.26],[1.185,55.15,4.34],[1.613,41.41,4.10],[1.633,48.63,3.59],[1.728,50.69,4.01],[2.033,70.91,4.49],[2.057,72.42,3.95],[2.065,42.33,2.10],[2.484,67.40,4.46],[2.737,49.23,4.10],[2.843,38.32,4.22],[2.845,55.90,3.77],[2.904,52.76,3.93],[3.080,53.51,2.91],[3.086,38.84,3.32],[3.136,40.96,2.09],[3.151,49.61,4.05],[3.158,44.86,3.79],[3.405,49.86,1.79],[3.485,59.94,4.21],[3.498,58.88,4.55],[3.510,47.99,4.36],[3.608,48.19,4.32],[3.715,47.79,3.01],[3.753,42.58,3.77],[3.825,65.53,4.39],[3.839,71.33,4.59],[3.964,40.01,2.90],[4.110,50.35,4.25],[4.144,47.71,3.96],[4.248,48.41,4.12],[4.612,41.27,4.25],[4.901,66.34,4.26],[4.955,53.75,4.43],[5.033,43.82,3.03],[5.041,41.08,3.69],[5.057,60.44,4.03],[5.109,41.23,3.18],[5.278,46.00,0.08],[5.820,39.18,4.51],[5.858,39.15,3.97],[5.992,54.28,3.72],[5.992,44.95,1.90],[5.999,45.94,4.30],[6.327,59.01,4.44],[6.955,58.42,4.35],[7.001,76.98,4.55],[8.381,43.19,4.25],[8.670,64.33,4.59],[9.011,41.78,3.96],[9.109,38.45,4.56],[9.148,51.60,4.46],[9.575,69.83,4.54],[9.580,52.05,4.47],[9.618,81.33,4.28],[12.562,41.36,4.24],[12.934,38.32,2.89],[13.420,54.99,3.99],[13.857,64.72,4.58],[14.225,51.79,4.53],[14.273,46.09,4.18],[14.420,51.85,4.04],[14.459,75.70,4.25],[14.535,38.31,3.04],[15.032,40.39,3.49],[16.146,44.94,4.23],[16.329,46.31,3.91],[16.568,42.44,4.20],[16.715,38.92,3.48],[17.658,46.01,3.82],[17.699,72.15,4.57],[18.346,71.34,4.22],[18.616,38.78,0.03],[18.740,39.61,4.59],[18.922,43.95,4.08],[19.229,39.15,4.43],[19.273,38.13,4.35],[19.285,53.37,3.80],[19.495,51.73,3.76],[19.607,50.22,4.49],[19.750,45.13,2.86],[20.047,67.87,4.51],[20.148,77.71,4.38],[20.223,56.57,4.28],[20.227,46.74,3.80],[20.258,47.71,3.96],[20.370,40.26,2.23],[20.493,62.99,4.21],[20.691,45.28,1.25],[20.755,61.84,3.41],[20.756,57.58,4.52],[20.953,41.17,3.94],[21.082,43.93,3.72],[21.110,47.65,4.56],[21.247,38.05,3.74],[21.290,39.40,4.22],[21.566,45.59,3.98],[21.699,71.31,4.55],[21.725,58.78,4.23],[21.758,61.12,4.25],[21.780,49.31,4.23],[22.063,64.63,4.26],[22.231,39.72,4.50],[22.250,57.04,4.18],[22.350,46.54,4.55],[22.393,52.23,4.42],[22.409,49.48,4.55],[22.486,58.41,4.07],[22.492,47.71,4.34],[22.508,43.12,4.52],[22.521,50.28,3.76],[22.675,44.28,4.50],[23.032,42.33,3.62],[23.132,75.39,4.41],[23.209,49.41,4.53],[23.626,46.46,3.81],[23.636,43.27,4.29],[23.674,44.33,4.15],[23.906,57.50,4.51]];
+function drawStars(N = 2048, n = 132) {
+  const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), R = N / 2, tile = N / n, NIGHT = [28, 38, 58];
+  const disc = (r, col) => { g.beginPath(); g.arc(R, R, r * R, 0, 7); g.fillStyle = rgb(col); g.fill(); };
+  disc(0.998, DEEP); disc(0.975, OCHRE); disc(0.958, DEEP); disc(0.852, OCHRE); disc(0.836, NIGHT);
+  const S = 0.8 * R / 52, at = (ra, dec) => { const r = (90 - dec) * S, a = (ra * 15 + 90) * Math.PI / 180; return [R + r * Math.cos(a), R + r * Math.sin(a)]; };
+  // a faint circle at sixty degrees, and the pole
+  g.strokeStyle = rgb([44, 58, 82]); g.lineWidth = tile * 0.9; g.beginPath(); g.arc(R, R, 30 * S, 0, 7); g.stroke();
+  for (const [ra, dec, m] of FIELD) { const [x, y] = at(ra, dec); g.beginPath(); g.arc(x, y, tile * (m < 4 ? 0.7 : 0.55), 0, 7); g.fillStyle = rgb([150, 160, 170]); g.fill(); }
+  g.strokeStyle = rgb([118, 162, 154]); g.lineWidth = tile * 1.05; g.lineCap = g.lineJoin = 'round';
+  for (const f of FIGURES) { g.beginPath(); f.forEach((i, k) => { const [x, y] = at(SKY[i][0], SKY[i][1]); k ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); }
+  for (const [ra, dec, m] of SKY) {
+    const [x, y] = at(ra, dec), r = tile * Math.max(0.85, Math.min(2.1, 2.55 - 0.48 * m));
+    g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = rgb(m < 2.6 ? [240, 226, 190] : CREAM); g.fill();
+    if (m < 2.1) { g.beginPath(); g.arc(x, y, r * 0.45, 0, 7); g.fillStyle = rgb(OCHRE); g.fill(); }
+  }
+  { const [x, y] = at(SKY[POLE][0], SKY[POLE][1]), r = tile * 3.2; g.fillStyle = rgb([240, 226, 190]);      // the pole star: four points
+    g.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, q = k % 2 ? r * 0.32 : r; k ? g.lineTo(x + q * Math.cos(a), y + q * Math.sin(a)) : g.moveTo(x + q, y); } g.closePath(); g.fill(); }
+  // the moon round the border: new at the bottom, waxing up the left (lit on its right, as it is seen from the north),
+  // full at the top, waning down the right
+  for (let k = 0; k < 8; k++) {
+    const ph = k / 8, a = Math.PI / 2 + k * Math.PI / 4, x = R + 0.905 * R * Math.cos(a), y = R + 0.905 * R * Math.sin(a), r = 0.047 * R;
+    g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = rgb(CHAR); g.fill();
+    if (k === 0) { g.strokeStyle = rgb(PALE); g.lineWidth = tile * 0.9; g.beginPath(); g.arc(x, y, r - tile * 0.5, 0, 7); g.stroke(); continue; }
+    const wax = ph < 0.5, cs = Math.cos(2 * Math.PI * ph), side = wax ? 1 : -1;
+    g.beginPath();
+    for (let i = 0; i <= 24; i++) { const t = -Math.PI / 2 + Math.PI * i / 24; g.lineTo(x + side * r * Math.cos(t), y + r * Math.sin(t)); }      // the lit limb
+    for (let i = 24; i >= 0; i--) { const t = -Math.PI / 2 + Math.PI * i / 24; g.lineTo(x + side * cs * r * Math.cos(t), y + r * Math.sin(t)); }      // the terminator
+    g.closePath(); g.fillStyle = rgb([240, 226, 190]); g.fill();
+  }
+  return mosaic(c, tile, { polar: 0.836, seed: 61 });
+}
+const POLE = SKY.findIndex(([ra, dec]) => dec > 89);
+// The round at plan [X, Y], height h, `size` feet across, the top of the chart toward plan direction `top`
+export function layStars(ctx, X, Y, h, size, top = [1, 0]) {
+  const t = made.stars ??= tex(drawStars());
+  const k = size / 2 / Math.hypot(top[0], top[1]), vX = top[0] * k, vY = top[1] * k;
+  return add(ctx, quad([Y, h + 0.012, X], [-vX, 0, vY], [vY, 0, vX]), tileMat(t, { clear: true }), 'tile round: the sky');
 }
 
 // Conway's game, in a handful of tiles.

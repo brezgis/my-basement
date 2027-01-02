@@ -45,10 +45,10 @@ exposed bright, so keep fabrics and paints mid-toned.
 - `tableLamp(f, x, y, z, baseColour)`, `floorLamp(f, x, y)`: real, lit lamps.
 - `candle(f, x, y, z, tall)` taper; `jarCandle(f, x, y, z, { label, wax, r, tall })`: lightable.
 - `bookcase(f, w, tall, { d, pitch, fill, subject })`, `bookRow(f, x0, x1, back, z, clear, fill, { subject })`,
-  `bookStack(f, x, y, z, n, { subject })`: every book is a real one from `assets/books.json`, with its own printed
-  spine, and can be taken down. The kit only records the shelf (`K.shelves`, `../books/shelves.js`); the titles are
-  put on, in order, when the list has loaded (`../books.js`). `subject` is a shelf of books.json (`'philosophy'`), a
-  list of them, or a collection named in `../books/plan.js`; with none, the shelf holds what the plan gives its room.
+  `bookStack(f, x, y, z, n, { subject })`: every book is a real one from `engine/assets/books.json`, with its own printed
+  spine, and can be taken down. The kit only records the shelf (`K.shelves`, `shared/books/shelves.js`); the titles are
+  put on, in order, when the list has loaded (`shared/books.js`). `subject` is a shelf of books.json (`'philosophy'`), a
+  list of them, or a collection named in `shared/books/plan.js`; with none, the shelf holds what the plan gives its room.
 - For a library's shelves: `shelf(f, x0, x1, back, z, clear, { front, subject, run, fill, thick })` is a row filled
   by the catalogue (each book as stout as its title, times `thick`); `shelfRun(name, { subject, fit, fill })`
   names a sequence that goes on from row to row in the order the rows are made (`fit: 2` makes the books just
@@ -77,7 +77,7 @@ exposed bright, so keep fabrics and paints mid-toned.
 - Nothing may share a plane with a wall, floor or another piece (it flickers). Leave 0.02 ft.
 - Budget: the whole furnished house should stay under about 1.2 million triangles; prefer
   light models, and build small clutter from a few boxes or cylinders rather than new models.
-- Test with `tools/shot.sh` (see its header) and look at the picture before trusting it.
+- Test with `engine/tools/shot.py` (see its header) and look at the picture before trusting it.
 
 ## The furniture kit in detail (src/kit/)
 

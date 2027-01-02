@@ -5,16 +5,18 @@
 // except the Life window's step (once a second, only while it is being looked at).
 //
 //   flames()     every candle of a room in one draw: the house's candle flame (flame.js), instanced, with a halo
-//   poolWater()  a sheet just over the pool's water: slow ripples, the lanterns reflected and broken up in them
-//   steam()      warm water's breath, drifting low over the pool
+//   (the water and its steam are the engine's: water.js, steam.js)
 //   glassBoxes() the Chapel's leaded glass, lit from behind as light boxes in their niches (the drawing is Vesper
 //                Street's: pool_chapel_glass.js), and their colour thrown on the floor in front of each
 //   oculus()     daylight down the shaft: a pool of it on the floor and the table, a faint beam, dust turning in it
 //   bowl()       the water in the bowl under the shaft: touch it and rings go out; and the singing bowl beside it
+import { prepareSteps } from 'shared/engine/ready.js';
+import { paintAway } from 'shared/engine/away.js';
 import * as THREE from 'three';
-import { drawSkylightGlass, EYE, CAPTION } from './skylight_glass.js';
-import { NOISE } from '../flame.js';
-import { DRAW, LIFE, makeLife, poolCopy, greatPlan, GREATPX, FONT, LOOP_EYE } from './pool_chapel_glass.js';
+import { drawSkylightGlass, EYE, CAPTION } from 'shared/skylight_glass.js';
+import { NOISE, makeCandleFlames } from 'shared/flame.js';
+import { concealedLight } from 'shared/concealed.js';
+import { DRAW, LIFE, makeLife, poolCopy, greatPlan, GREATPX, FONT, LOOP_EYE } from 'shared/chapel_glass.js';
 import { NEW } from './pool_chapel_glass2.js';
 
 const smooth = THREE.MathUtils.smoothstep;
@@ -25,180 +27,15 @@ const addTracked = (ctx, mesh, at, size = 1) => { mesh.frustumCulled = false; ct
 // ---- candle flames --------------------------------------------------------------------------------------------------
 // list: [{ X, Y, h, s }] (the wick's tip; s a size). The flame card and its colours are flame.js's makeCandleFlame,
 // with the wick's place given per instance instead of by a mesh's matrix, so a whole room of them is one draw.
-export function flames(ctx, W, list, at) {
-  if (!list.length) return;
-  const uT = { value: 0 }, n = list.length;
-  const mk = (w, h, dy) => { const g = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(w, h).translate(0, dy, 0)); const a = new Float32Array(n * 4); list.forEach((c, i) => { const p = W(c.X, c.Y, c.h); a.set([p.x, p.y, p.z, c.s ?? 1], i * 4); }); g.setAttribute('aP', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = n; return g; };
-  const vert = `attribute vec4 aP; varying vec2 vUv; varying float vS;
-void main() { vUv = uv; vec3 c = aP.xyz; float s = aP.w; vS = fract(c.x * 3.71 + c.z * 5.37 + c.y * 1.13) * 40.0;
-  vec3 right = normalize(vec3(viewMatrix[0][0], 0.0, viewMatrix[2][0]) + vec3(1e-5, 0.0, 0.0));
-  gl_Position = projectionMatrix * viewMatrix * vec4(c + right * position.x * s + vec3(0.0, position.y * s, 0.0), 1.0); }`;
-  // (the fragment is flame.js's makeCandleFlame, word for word)
-  const flame = new THREE.Mesh(mk(0.14, 0.24, 0.108), new THREE.ShaderMaterial({
-    uniforms: { uT }, transparent: true, depthWrite: false, fog: false, vertexShader: vert,
-    fragmentShader: `uniform float uT; varying vec2 vUv; varying float vS;
-${NOISE}
-void main() {
-  float t = uT + vS, y = vUv.y, x = (vUv.x - 0.5) * 2.0;
-  float lean = noise(vec2(vS, t * 1.3)) - 0.5, quick = noise(vec2(vS + 9.0, t * 6.0)) - 0.5, lick = noise(vec2(x * 2.0 + vS, y * 3.0 - t * 4.5)) - 0.5;
-  x -= (lean * 0.5 + quick * 0.16) * y * y + lick * 0.14 * y;
-  float yy = y / (0.84 + 0.1 * noise(vec2(vS + 3.0, t * 5.0)) + 0.06 * lean);
-  if (yy >= 1.0) discard;
-  float w = 1.1 * sqrt(yy) * pow(1.0 - yy, 0.75) + 0.05 * (1.0 - yy);
-  float d = abs(x) / w;
-  float a = (1.0 - smoothstep(0.5, 1.0, d)) * smoothstep(0.0, 0.05, yy) * (1.0 - smoothstep(0.86, 1.0, yy));
-  vec3 col = mix(vec3(1.0, 0.82, 0.42), vec3(1.0, 0.42, 0.06), smoothstep(0.25, 1.0, d));
-  col = mix(col, vec3(1.0, 0.96, 0.82), (1.0 - smoothstep(0.0, 0.55, d)) * smoothstep(0.16, 0.42, yy) * (1.0 - smoothstep(0.55, 0.92, yy)));
-  float foot = 1.0 - smoothstep(0.02, 0.26, yy);
-  col = mix(col, vec3(0.28, 0.42, 1.0), foot * 0.8);
-  a *= mix(1.0, 0.5, foot);
-  if (a < 0.01) discard;
-  gl_FragColor = vec4(col * 1.2, a);
-}`,
-  }));
-  flame.renderOrder = 3; flame.name = 'pool_chapel flames';
-  // a soft halo round each, stronger after dark (the house's halos only come on at dusk, and only for its own candles)
-  const uK = { value: 0.3 };
-  const halo = new THREE.Mesh(mk(1, 1, 0), new THREE.ShaderMaterial({
-    uniforms: { uK, uT }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
-    vertexShader: `attribute vec4 aP; uniform float uT; varying vec2 vUv; varying float vA;
-void main() { vUv = uv * 2.0 - 1.0; vA = 1.0 + 0.06 * sin(uT * 8.0 + aP.x * 3.1 + aP.z * 1.7);
-  vec4 mv = viewMatrix * vec4(aP.xyz + vec3(0.0, 0.1, 0.0), 1.0); mv.xy += position.xy * aP.w * 1.1; mv.z += 0.3; gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: `uniform float uK; varying vec2 vUv; varying float vA;
-void main() { float r = dot(vUv, vUv); if (r > 1.0) discard; float g = 1.0 - r; g = g * g * g; gl_FragColor = vec4(vec3(1.0, 0.62, 0.3) * g * vA * uK, 1.0); }`,
-  }));
-  halo.renderOrder = 2; halo.name = 'pool_chapel candle halos';
-  addTracked(ctx, flame, at); addTracked(ctx, halo, at);
-  ctx.animated.push(t => { uT.value = t; uK.value = 0.16 + 0.3 * (ctx.day?.night ?? 0); });
-}
-
-// ---- the pool's water -----------------------------------------------------------------------------------------------
-// A sheet 0.03 ft over the building's water plane (spanya.js), added on top of it: slow crossing ripples, a sheen that
-// grows at a slant (fresnel), and every lantern's flame reflected where the ripples turn it toward the eye, so a
-// lamp lies on the water as a broken column of light. lamps: [{ X, Y, h, k }] (k: brightness).
-export function poolWater(ctx, W, rect, h, lamps) {
-  const [X0, X1, Y0, Y1] = rect, a = W(X0, Y0, h), b = W(X1, Y0, h), c = W(X1, Y1, h), d = W(X0, Y1, h);
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([a, b, c, a, c, d].flatMap(p => [p.x, p.y, p.z]), 3));
-  return waterSheet(ctx, g, lamps.map(l => { const p = W(l.X, l.Y, l.h); return { x: p.x, y: p.y, z: p.z, k: l.k }; }), W((X0 + X1) / 2, (Y0 + Y1) / 2, h + 1));
-}
-// The same sheet over any outline of water (the courtyard's edge pool is a crescent): g in the world, lamps
-// [{ x, y, z, k }] in the world, `at` a point over the water (for the zone it is drawn with).
-export function waterSheet(ctx, g, lamps, at) {
-  const L = lamps.slice(0, 8).map(l => new THREE.Vector4(l.x, l.y, l.z, l.k ?? 1));
-  while (L.length < 8) L.push(new THREE.Vector4(0, -999, 0, 0));
-  const U = { uT: { value: 0 }, uL: { value: L }, uSheen: { value: new THREE.Color(0.2, 0.17, 0.13) }, uNight: { value: 0 } };
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
-    uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
-    vertexShader: 'varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `uniform float uT, uNight; uniform vec4 uL[8]; uniform vec3 uSheen; varying vec3 vW;
-${NOISE}
-void main() {
-  vec2 p = vW.xz; float t = uT;
-  // the slope of a few long slow swells crossing, and a finer shiver on them
-  vec2 gr = vec2(0.0);
-  gr += 0.016 * vec2(0.55, 0.30) * cos(dot(p, vec2(0.55, 0.30)) + t * 0.55);
-  gr += 0.012 * vec2(-0.32, 0.61) * cos(dot(p, vec2(-0.32, 0.61)) + t * 0.47 + 1.3);
-  gr += 0.008 * vec2(1.10, -0.70) * cos(dot(p, vec2(1.10, -0.70)) + t * 0.83 + 2.1);
-  gr += 0.005 * vec2(-1.7, -1.2) * cos(dot(p, vec2(-1.7, -1.2)) + t * 1.2 + 0.4);
-  float n1 = noise(p * 1.6 + vec2(t * 0.21, -t * 0.17)), n2 = noise(p * 1.6 + vec2(3.1, 1.7) + vec2(-t * 0.19, t * 0.23));
-  gr += vec2(n1 - 0.5, n2 - 0.5) * 0.022;
-  vec3 N = normalize(vec3(-gr.x, 1.0, -gr.y));
-  vec3 Vd = normalize(cameraPosition - vW);
-  vec3 R = reflect(-Vd, N);
-  float fr = 0.02 + 0.98 * pow(1.0 - max(dot(N, Vd), 0.0), 5.0);
-  vec3 col = uSheen * fr * 1.4;
-  for (int i = 0; i < 8; i++) {
-    vec3 Ld = uL[i].xyz - vW; float dl = length(Ld); Ld /= dl;
-    float c = max(dot(R, Ld), 0.0);
-    float s = pow(c, 3000.0) * 5.0 + pow(c, 300.0) * 2.4 + pow(c, 50.0) * 0.1;
-    col += vec3(1.0, 0.68, 0.34) * s * uL[i].w * (0.12 + 0.88 * uNight);
-  }
-  gl_FragColor = vec4(col, 1.0);
-}`,
-  }));
-  m.renderOrder = 2; m.name = 'pool water ripples';
-  addTracked(ctx, m, at, 1);
-  ctx.animated.push(t => { U.uT.value = t; U.uNight.value = ctx.day?.night ?? 0; });
-  return m;
-}
-
-// ---- steam ----------------------------------------------------------------------------------------------------------
-// A thin haze off warm water, barely there: several hundred small soft puffs, each a few percent opaque and with no
-// outline, overlapping so that none can be picked out. Most stay in a low veil within a foot or two of the water
-// (born as nothing a few inches over it: no lower edge); a few rise and thin into curls that are gone by 6 to 8 ft
-// (faint traces higher in the tall part). They drift sideways as well as up. Each fades as the eye comes near it, so
-// it never cuts hard across the view from in the water. All in the vertex shader: the CPU sets two numbers a frame.
-// o.tall: [Y0, Y1] of the part with a high ceiling.
-export function steam(ctx, W, rect, h, n = 480, o = {}) {
-  const [X0, X1, Y0, Y1] = rect;
-  let k = 7; const rnd = () => ((k = (k * 16807) % 2147483647) / 2147483647);
-  const geo = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(1, 1));
-  const aB = new Float32Array(n * 4), aC = new Float32Array(n * 4);
-  for (let i = 0; i < n; i++) {
-    const Y = Y0 + 0.4 + rnd() * (Y1 - Y0 - 0.8), p = W(X0 + 0.4 + rnd() * (X1 - X0 - 0.8), Y, h + 0.2), tall = o.tall && Y > o.tall[0];
-    const up = 0.8 + 1.6 * rnd() + (rnd() < 0.12 ? (tall ? 9 : 5.5) * rnd() : 0);      // most stay low; one in eight rises
-    aB.set([p.x, p.y, p.z, rnd()], i * 4); aC.set([0.028 + rnd() * 0.026, rnd() * 6.28, 0.7 + rnd() * 0.9, up], i * 4);      // (a wisp lives 20 to 35 seconds: at 40 to 80 the steam looked still)
-  }
-  geo.setAttribute('aB', new THREE.InstancedBufferAttribute(aB, 4)); geo.setAttribute('aC', new THREE.InstancedBufferAttribute(aC, 4)); geo.instanceCount = n;
-  const U = { uT: { value: 0 }, uCol: { value: new THREE.Color(0.8, 0.76, 0.7) }, uA: { value: 0.03 } };
-  const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({
-    uniforms: U, transparent: true, depthWrite: false, fog: false,
-    vertexShader: `attribute vec4 aB, aC; uniform float uT; varying vec2 vUv; varying float vA; varying float vS;
-void main() {
-  float u = fract(uT * aC.x + aB.w);
-  float rise = aC.w * u;
-  vec3 c = aB.xyz + vec3(1.4 * u * sin(aC.y) + 0.35 * sin(uT * 0.31 + aC.y), rise, 1.4 * u * cos(aC.y) + 0.35 * cos(uT * 0.26 + aC.y * 1.7));
-  float s = aC.z * (0.5 + 0.9 * u) * (1.0 + 0.08 * rise);
-  vec4 mv = viewMatrix * vec4(c, 1.0);
-  vUv = uv * 2.0 - 1.0; vS = aC.y;
-  vA = smoothstep(0.0, 0.18, u) * (1.0 - smoothstep(0.35, 1.0, u)) * (1.0 - 0.65 * smoothstep(0.5, 6.0, rise)) * smoothstep(0.6, 3.0, -mv.z);
-  mv.xy += position.xy * s; gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: `uniform vec3 uCol; uniform float uA, uT; varying vec2 vUv; varying float vA; varying float vS;
-${NOISE}
-void main() {
-  float r = dot(vUv, vUv); if (r > 1.0) discard;
-  float g = exp(-r * 3.0) - exp(-3.0);
-  float a = g * (0.55 + 0.45 * noise(vUv * 1.7 + vec2(vS * 3.0, uT * 0.03))) * vA * uA;
-  if (a < 0.001) discard;
-  gl_FragColor = vec4(uCol, a);
-  ${tone}
-}`,
-  }));
-  m.renderOrder = 4; m.name = 'pool steam';
-  addTracked(ctx, m, W((X0 + X1) / 2, (Y0 + Y1) / 2, h + 1.5), 1);
-  ctx.animated.push(t => { U.uT.value = t; const L = ctx.day?.light ?? 1, nt = ctx.day?.night ?? 0, eve = 1 - Math.abs(((ctx.day?.hour ?? 12) - 19.5) / 3.5);
-    U.uCol.value.setRGB(0.5 + 0.3 * L + 0.12 * nt, 0.47 + 0.29 * L + 0.07 * nt, 0.43 + 0.27 * L + 0.02 * nt);      // (by day no brighter than the tile behind; at night a little of the candles' warmth)
-    U.uA.value = 0.075 + 0.035 * nt + 0.025 * Math.max(0, Math.min(1, eve)); });
-}
+// (the house's own candles, every one of a room in one draw: engine/src/flame.js. The places are given in plan.)
+export const flames = (ctx, W, list, at) => makeCandleFlames(ctx, list.map(c => ({ ...W(c.X, c.Y, c.h), s: c.s, r0: c.r0, halo: c.halo })), { at, name: 'pool' });
 
 // ---- concealed light: an amber wash up a wall (or up a bench's front) from a cove at its foot, and a little on the floor
 // list: [[X0, Y0, X1, Y1, h, up, out, k]]: a line along the foot (the room on its right going from 0 to 1, as seen from
 // above with +Y up... either way: both faces are drawn), the height it washes, how far out on the floor, brightness
-export function wash(ctx, W, list, at) {
-  const pos = [], q = [];
-  for (const [X0, Y0, X1, Y1, h, up, out, k] of list) {
-    const dx = X1 - X0, dy = Y1 - Y0, l = Math.hypot(dx, dy), nx = -dy / l, ny = dx / l;      // (the side it faces: the caller orders the ends so this points into the room)
-    const P = (X, Y, hh) => W(X + nx * 0.03, Y + ny * 0.03, hh);
-    const quad = (a, b, c, d, qa, qb, qc, qd) => { for (const [p, t] of [[a, qa], [b, qb], [c, qc], [a, qa], [c, qc], [d, qd]]) { pos.push(p.x, p.y, p.z); q.push(...t); } };
-    // up the wall: v from 0 at the foot to 1 at the top; u along for the fade at the ends
-    quad(P(X0, Y0, h), P(X1, Y1, h), P(X1, Y1, h + up), P(X0, Y0, h + up), [0, 0, k, 0], [1, 0, k, 0], [1, 1, k, 0], [0, 1, k, 0]);
-    // on the floor (or seat) in front
-    if (out > 0) { const F2 = (X, Y, e) => W(X + nx * e, Y + ny * e, h + 0.015); quad(F2(X0, Y0, 0.03), F2(X1, Y1, 0.03), F2(X1, Y1, out), F2(X0, Y0, out), [0, 0, k, 1], [1, 0, k, 1], [1, 1, k, 1], [0, 1, k, 1]); }
-  }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aQ', new THREE.Float32BufferAttribute(q, 4));
-  const uK = { value: 1 };
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
-    uniforms: { uK }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
-    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-    vertexShader: 'attribute vec4 aQ; varying vec4 vQ; void main() { vQ = aQ; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform float uK; varying vec4 vQ;
-void main() { float v = vQ.y, ends = smoothstep(0.0, 0.04, vQ.x) * smoothstep(0.0, 0.04, 1.0 - vQ.x);
-  float f = vQ.w > 0.5 ? pow(1.0 - v, 2.0) * 0.5 : (0.08 * exp(-v * 60.0) + pow(1.0 - v, 2.6));
-  gl_FragColor = vec4(vec3(1.0, 0.6, 0.26) * f * ends * vQ.z * uK, 1.0); }`,
-  }));
-  m.name = 'concealed light'; m.renderOrder = 1; addTracked(ctx, m, at, 1);
-  ctx.animated.push(() => { uK.value = 0.32 + 0.4 * (ctx.day?.night ?? 0); });
-}
+// list: [[X0, Y0, X1, Y1, h, up, out, k]]: a line along the foot of a wall, the height it washes, how far out on the floor
+export const wash = (ctx, W, list, at) => concealedLight(ctx, list.flatMap(([X0, Y0, X1, Y1, h, up, out, k]) => { const P = (X, Y, hh) => { const p = W(X, Y, hh); return [p.x, p.y, p.z]; }, l = Math.hypot(X1 - X0, Y1 - Y0), nx = -(Y1 - Y0) / l, ny = (X1 - X0) / l, a = P(X0, Y0, h), b = P(X1, Y1, h), e = P(X0 + nx, Y0 + ny, h), n = e.map((v, i) => v - a[i]);
+  return [{ a, b, n, d: [0, up, 0], k }, ...(out > 0 ? [{ a, b, n: [0, 0.5, 0], d: n.map(v => v * out), k: k * 0.5 }] : [])]; }), { at, name: 'pool' });
 
 // ---- slits of daylight in the pool's ceiling ------------------------------------------------------------------------
 // list: [[X0, X1, Y0, Y1, h], ...] thin strips facing down; bright and a little cool by day, a faint glow at night
@@ -295,7 +132,7 @@ void main() {
       vertexShader: 'attribute vec2 aD; varying vec2 vUv; varying vec2 vD; void main() { vUv = uv; vD = aD; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0); }',
       fragmentShader: `uniform sampler2D map; uniform float uK; varying vec2 vUv; varying vec2 vD;
 void main() { vec3 c = texture2D(map, vec2(vUv.x, 0.3 + 0.3 * vD.y)).rgb;
-  float f = pow(1.0 - vD.y, 2.2) * smoothstep(0.0, 0.25, vD.x) * smoothstep(0.0, 0.25, 1.0 - vD.x);
+  float f = pow(max(1.0 - vD.y, 0.0), 2.2) * smoothstep(0.0, 0.25, vD.x) * smoothstep(0.0, 0.25, 1.0 - vD.x);
   gl_FragColor = vec4(c * c * f * uK, 1.0); }`,
     }));
     m.renderOrder = 1; m.name = 'chapel glass on the floor'; m.visible = false;
@@ -303,24 +140,32 @@ void main() { vec3 c = texture2D(map, vec2(vUv.x, 0.3 + 0.3 * vD.y)).rgb;
   })();
 
   // ---- drawing the glass a little at a time (Vesper Street's chapelLife, as it does it) --------------------------
-  let job = null, life = null, lastStep = 0, seenAt = -1;
+  let life = null, lastStep = 0, seenAt = -1;
   const fonts = Promise.all([`20px ${FONT}`, `italic 20px ${FONT}`].map(f => document.fonts?.load?.(f) ?? Promise.resolve())).catch(() => {});
+  const OLD = new URL('../../../engine/src/chapel_glass.js', import.meta.url), OURS = new URL('./pool_chapel_glass2.js', import.meta.url);
+  const away = Object.fromEntries(panes.filter(p => p.id !== 'life').map(({ id }) => {      // (each begun now, by a worker, while the rest of the place is built)
+    const [, , w, h, k = 1] = CELL[id], size = NEW[id]?.[0] === 'round' ? [RS] : id === 'ingression' ? [GW0, GH0] : [LW, LH];
+    return [id, NEW[id] ? paintAway(OURS, ['NEW', id, 1], size, { w, h, k }) : paintAway(OLD, ['DRAW', id], size, { w, h, k })];
+  }));
   function* run() {
     if (lifeP) { life = makeLife(lg, TLW, TLH); lifeTex.needsUpdate = true; yield; }
-    const set = function* (to, [cx, cy, cw, ch, kk = 1, rot], draw, after) {
-      const c = document.createElement('canvas'); c.width = cw; c.height = ch;
-      const g = c.getContext('2d', SOFT); g.scale(kk, kk);
-      const it = draw(g);
-      while (!it.next().done) yield;
+    const set = function* (to, [cx, cy, cw, ch, kk = 1, rot], draw, after, sent) {
+      let c = yield sent;
+      if (!c) {
+        c = document.createElement('canvas'); c.width = cw; c.height = ch;
+        const g = c.getContext('2d', SOFT); g.scale(kk, kk);
+        const it = draw(g);
+        while (!it.next().done) yield;
+      }
       after?.();
       if (rot) { to.save(); to.translate(cx, cy + cw); to.rotate(-Math.PI / 2); to.drawImage(c, 0, 0); to.restore(); } else to.drawImage(c, cx, cy);
-      c.width = c.height = 1;
+      if (c.close) c.close(); else c.width = c.height = 1;
     };
     let done = 0;
     const order = panes.filter(p => p.id !== 'life').map(p => p.id);
     for (const id of order) {
       const [cx, cy, cw, ch] = CELL[id];
-      yield* set(sg, CELL[id], drawer(id), id !== 'loop' ? null : (() => { sg.fillStyle = '#e8dcc0'; sg.beginPath(); sg.arc(cx + LOOP_EYE.u * cw, cy + (LW / 2 / LH) * ch, LOOP_EYE.r * cw, 0, Math.PI * 2); sg.fill(); }));      // (the loop's clear roundel: here, the lamp seen through plain glass)
+      yield* set(sg, CELL[id], drawer(id), id !== 'loop' ? null : (() => { sg.fillStyle = '#e8dcc0'; sg.beginPath(); sg.arc(cx + LOOP_EYE.u * cw, cy + (LW / 2 / LH) * ch, LOOP_EYE.r * cw, 0, Math.PI * 2); sg.fill(); }), away[id]);      // (the loop's clear roundel: here, the lamp seen through plain glass)
       if (++done % 3 === 0) sheetTex.needsUpdate = true;
       yield;
     }
@@ -333,10 +178,9 @@ void main() { vec3 c = texture2D(map, vec2(vUv.x, 0.3 + 0.3 * vD.y)).rgb;
     });
     stripTex.needsUpdate = true; spill.visible = true; spill.material.uniforms.uK.value = 0.55;
   }
-  Promise.resolve(fonts).then(() => { if (Q.has('chapelnow')) { const it = run(); while (!it.next().done); } else job = run(); });
+  prepareSteps(run, fonts);      // (the glass is drawn behind the loading screen)
   if (lifePane) lifePane.onBeforeRender = () => { seenAt = performance.now(); };
   ctx.animated.push(t => {
-    if (job) { const t0 = performance.now(); while (performance.now() - t0 < 4) { if (job.next().done) { job = null; break; } } }
     if (life && performance.now() - seenAt < 400 && t - lastStep > 1.1) { lastStep = t; life.step(); lifeTex.needsUpdate = true; }
   });
   if (Q.has('lifesteps')) { const n = Number(Q.get('lifesteps')); const wait = () => { if (life) { for (let i = 0; i < n; i++) life.step(); lifeTex.needsUpdate = true; } else setTimeout(wait, 200); }; wait(); }
@@ -410,7 +254,7 @@ void main() { vec2 p = (vUv - 0.5) * 1.5; p += (vec2(noise(vUv * 7.0 + uT * 0.11
   gl_FragColor = vec4(c * c * 1.7 * uCol * uK * f * (0.82 + 0.36 * noise(vUv * 11.0 - uT * 0.07)), 1.0); }`,
   });
   const halo = new THREE.Mesh(new THREE.CircleGeometry(o.r * 1.7, 72).rotateX(-Math.PI / 2), haloMat); halo.position.set(c0.x, c0.y + 0.024, c0.z); halo.renderOrder = 2; halo.name = 'chapel oculus halo';
-  ctx.interact?.push({ x: c0.x, y: c0.y + 10.5, z: c0.z, reach: 20, size: 3.4, label: () => 'look up at the glass', act: () => import('../card.js').then(m => m.showCard(CAPTION)).catch(() => ctx.flash?.(`${CAPTION.title}. ${CAPTION.kicker}.`)) });
+  ctx.interact?.push({ x: c0.x, y: c0.y + 10.5, z: c0.z, reach: 20, size: 3.4, label: () => 'look up at the glass', act: () => import('shared/engine/card.js').then(m => m.showCard(CAPTION)).catch(() => ctx.flash?.(`${CAPTION.title}. ${CAPTION.kicker}.`)) });
   const N = 320, pos = new Float32Array(N * 3), sd = new Float32Array(N);
   let k = 3; const rnd = () => ((k = (k * 16807) % 2147483647) / 2147483647);
   for (let i = 0; i < N; i++) { const a = rnd() * 6.283, r = Math.sqrt(rnd()) * o.r * 0.95; pos.set([Math.cos(a) * r, 1 + rnd() * (H - 2), Math.sin(a) * r], i * 3); sd[i] = rnd(); }

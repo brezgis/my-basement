@@ -5,7 +5,7 @@ Fetched or copied 2026-11-21. Every model is CC0 1.0 (public domain dedication) 
 - ShareTextures (sharetextures.com): each model page marks it CC0 (its `tex1:license` is CC0); licence page https://www.sharetextures.com/p/license
 
 "new" models were converted here: decimated with Blender, textures reduced to 1k or 512 px, origin moved to the floor centre (a few split out of
-a set, or turned upright or upside down, as their source column says); "house" models are copied unchanged from ~/projects/my_house/site/assets/models
+a set, or turned upright or upside down, as their source column says); "house" models are copied unchanged from my-house/site/assets/models
 (same names). The two "already here" were copied in by another agent and are listed for completeness.
 
 | model | source | author(s) | licence | how it came |

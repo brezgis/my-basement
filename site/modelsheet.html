@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-world="basement">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,9 +13,8 @@
        ?ids=a,b,c        just these        ?page=1&per=12  (default per: 12)        ?cols=4
        ?yaw=0.6          the view's angle round the model, radians (0 = straight at the front)
        ?pitch=0.35       how far down the view looks (radians)        ?bg=dark   a dark warm ground
-     Screenshots: tools/shot.sh cannot open this page (it opens the place). Open it with Playwright through the same render lock
-     as tools/drive.py (a slot file in /tmp/claude-1002/my_house_shot_locks, flock), wait for window.__ready === true (set once
-     every model has loaded), then screenshot; the recipe is in notes/ASSETS.md, "Checked, and not". -->
+     Screenshots: python3 engine/tools/shot.py basement out.png --page modelsheet "ids=..." (it waits for window.__ready,
+     set once every model has loaded). -->
 <style>
   :root { --bg: #d9d4ca; --ink: #1d1a16; }
   html, body { margin: 0; height: 100%; background: var(--bg); font: 12px/1.25 Helvetica, Arial, sans-serif; color: var(--ink); overflow: hidden; }
@@ -24,7 +23,7 @@
   .lab b { font-weight: 700; } .bad { background: #c33; color: #fff; }
   #head { position: fixed; right: 6px; bottom: 4px; background: rgba(255,255,255,.7); padding: 2px 6px; }
 </style>
-<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }</script>
+<script type="importmap">{ "imports": { "three": "../engine/vendor/three/three.module.min.js", "three/addons/": "../engine/vendor/three/addons/", "shared/": "../engine/src/" } }</script>
 </head>
 <body>
 <div id="head"></div>
@@ -70,7 +69,7 @@ renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(W, H); r
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
 document.body.append(renderer.domElement);
 const loader = new GLTFLoader();
-const load = id => new Promise(ok => loader.load(`assets/models/${id}/${id}.gltf`, g => ok(g.scene), undefined, e => { console.error('could not load', id, e?.message ?? e); ok(null); }));
+const load = id => new Promise(ok => loader.load(`../site/assets/models/${id}/${id}.gltf`, g => ok(g.scene), undefined, e => { console.error('could not load', id, e?.message ?? e); ok(null); }));
 const label = (html, x, y, bad) => { const d = document.createElement('div'); d.className = 'lab' + (bad ? ' bad' : ''); d.innerHTML = html; Object.assign(d.style, { left: x + 4 + 'px', top: y + 3 + 'px' }); document.body.append(d); };
 
 const cells = [];

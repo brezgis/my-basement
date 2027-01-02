@@ -15,8 +15,8 @@
 // the cup down, and it appears on that throne's side table, takeable). `SALON.thrones[i]` has `bell` and `table`
 // ([X, Y, h], plan) and `seat`.
 import * as THREE from 'three';
-import { buildDrink, useThreeDrinks } from '../../faculty/drinks.js';
-import { useThree as useThreeParts } from '../../faculty/models.js';
+import { buildDrink, useThreeDrinks } from 'shared/faculty/drinks.js';
+import { useThree as useThreeParts } from 'shared/faculty/models.js';
 import * as TX from './salon_text.js';
 
 export const SALON = { thrones: [], onBell: null, deliver: () => {}, cups: [] };

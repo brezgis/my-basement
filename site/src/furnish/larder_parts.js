@@ -1,9 +1,9 @@
 // larder: small goods for the Larder and the Cave (larder.js), turned and swept from the kit's geometry. Every
 // helper takes a kit frame first (x along, y depth with the front toward +y, z up above the frame) and adds
 // through K.put, so plain `c#` colours share the room's vertex-coloured meshes. After Vesper Street's shopkit
-// (~/projects/town_walk/site/src/shopkit.js), cut down and grown for cheese, wine and coffee.
+// (town/src/shopkit.js), cut down and grown for cheese, wine and coffee.
 import * as THREE from 'three';
-import { lathe, sweep } from '../kit/geom.js';
+import { lathe, sweep, ballGeo, sides } from 'shared/kit/geom.js';
 
 const TAU = Math.PI * 2;
 export const C = {
@@ -18,15 +18,15 @@ export function parts(K) {
   const ves = (f, mat, x, y, z, prof, seg = 12) => put(f, mat, lathe(prof, { seg }), { at: [x, y, z] });
   // a lying (or upright) cylinder along the frame's 'x', 'y' or 'z', centred at (x, y, z)
   function hcyl(f, mat, ax, x, y, z, len, r0, r1 = r0, seg = 10) {
-    const g = new THREE.CylinderGeometry(r1, r0, len, seg, 1);
+    const g = new THREE.CylinderGeometry(r1, r0, len, sides(Math.max(r0, r1), seg), 1);
     if (ax === 'x') g.rotateZ(-Math.PI / 2); else if (ax === 'z') g.rotateX(Math.PI / 2);
     g.translate(x, y, z); put(f, mat, g);
   }
   function ball(f, mat, x, y, z, r, seg = 8, sz = 1, sx = 1) {
-    const g = new THREE.SphereGeometry(r, seg, Math.max(4, Math.round(seg * 0.6)));
+    const g = ballGeo(r, seg);
     g.rotateX(Math.PI / 2); g.scale(sx, 1, sz); g.translate(x, y, z + r * sz); put(f, mat, g);
   }
-  const tube = (f, mat, path, r, seg = 6, caps = false) => put(f, mat, sweep(path, r, { seg, caps }));
+  const tube = (f, mat, path, r, seg = 6, caps = false) => put(f, mat, sweep(path, r, { seg, caps, bend: true }));
 
   // ---- bottles, jars, tins, glasses, china -------------------------------------------------------------
   function bottle(f, x, y, z, o = {}) {
@@ -73,24 +73,12 @@ export function parts(K) {
   function cupStack(f, x, y, z, n, col = C.PORC) { for (let i = 0; i < n; i++) ves(f, col, x, y, z + i * 0.14, [[0.12, 0], [0.13, 0.015], [0.08, 0.15], [0, 0.155]], 9); }
 
   // ---- fruit, bread, cheese -----------------------------------------------------------------------------
-  function fruit(f, kind, x, y, z, s = 1) {
-    const r = { apple: 0.13, orange: 0.14, lemon: 0.11, pear: 0.11, fig: 0.09, plum: 0.08, quince: 0.15, apricot: 0.08 }[kind] * s;
-    const col = { apple: pick(['c#a8231c/0.45', 'c#b8361f/0.45', 'c#8f1d18/0.45', 'c#c9a33a/0.5']), orange: 'c#e0851f/0.6', lemon: 'c#e8c73a/0.55', pear: pick(['c#b9b24a/0.55', 'c#a88f3a/0.6']),
-      fig: 'c#4a2240/0.5', plum: 'c#3d2348/0.35', quince: 'c#d9b84a/0.7', apricot: 'c#e8923a/0.6' }[kind];
-    if (kind === 'pear' || kind === 'fig') { const k = kind === 'fig' ? 0.8 : 1; ves(f, col, x, y, z, [[0, 0], [r * 0.7, r * 0.1], [r, r * 0.7], [r * 0.85, r * 1.3 * k], [r * 0.45, r * 1.8 * k], [r * 0.3, r * 2.1 * k], [0, r * 2.2 * k]], 10); tube(f, 'c#4a3a24/0.8', [[x, y, z + r * 2.1 * k], [x + 0.02, y, z + r * 2.45 * k]], 0.012, 3); return; }
-    if (kind === 'lemon') { const g = new THREE.SphereGeometry(r, 10, 7); g.scale(1.35, 1, 1); g.rotateZ(rnd() * 3); g.translate(x, y, z + r * 0.95); put(f, col, g); return; }
-    const sq = kind === 'apple' ? 0.92 : 0.95;
-    ves(f, col, x, y, z, [[0, r * 0.12], [r * 0.6, 0], [r * 0.95, r * 0.45 * sq], [r, r * sq], [r * 0.9, r * 1.55 * sq], [r * 0.45, r * 1.88 * sq], [0, r * 1.75 * sq]], 7);
-    if (kind === 'apple' || kind === 'quince') tube(f, 'c#4a3a24/0.8', [[x, y, z + r * 1.7], [x + 0.015, y, z + r * 2.05]], 0.01, 3);
-  }
+  const fruit = (f, kind, x, y, z, s = 1) => K.fruit(f, kind, x, y, z, s, { pick, rnd });      // (engine/src/kit/food.js)
   function grapes(f, x, y, z, col = 'c#4a2a48/0.35', n = 11) {      // a bunch lying on a board, stalk toward -x
     for (let i = 0; i < n; i++) { const k = i / n, rr = 0.12 * (1 - k * 0.55); ball(f, col, x + k * 0.36 - 0.18, y + Math.sin(i * 2.4) * rr, z + Math.max(0, Math.cos(i * 2.4)) * 0.05 * (1 - k), 0.042, 6); }
     tube(f, 'c#5a4a2a/0.8', [[x - 0.2, y, z + 0.06], [x - 0.3, y + 0.02, z + 0.1]], 0.008, 3);
   }
-  function loaf(f, x, y, z, len = 0.9, r = 0.22, col = 'c#b07a3a/0.85') {
-    const g = new THREE.SphereGeometry(r, 12, 8); g.scale(len / (2 * r), 1, 0.62); g.translate(x, y, z + r * 0.6); put(f, col, g);
-    for (let i = -2; i <= 2; i++) f.box('c#e0c48a/0.9', x + i * len * 0.16 - 0.025, x + i * len * 0.16 + 0.025, y - r * 0.55, y + r * 0.55, z + r * 1.14, z + r * 1.18);
-  }
+  const loaf = (f, x, y, z, len, r, col) => K.loaf(f, x, y, z, len, r, col);
   // a cheese wheel, upright, its edge rounded (a Comté, a Gruyère); rind colour
   function wheel(f, x, y, z, r, h, rind = 'c#b98a4a/0.8') { const e=Math.min(0.055,h*0.23);
     const profile=[[0,0],[r-e,0],[r,e],[r+0.012,h*0.47],[r,h-e],[r-e,h],[0,h]];
@@ -115,15 +103,7 @@ export function parts(K) {
   // a wheel with a wedge cut out of it, the cut faces showing the paste
   function cutWheel(f, x, y, z, r, h, gap = 0.9, rind, paste) { wedge(f, x, y, z, r, h, gap / 2, TAU - gap / 2, paste, rind); }
   // a small leafy plant in a pot
-  function leaves(f, x, y, z, o = {}) {
-    const n = o.n ?? 12, len = o.len ?? 0.5, w = o.w ?? 0.06, col = o.col ?? C.LEAF, sp = o.spread ?? 0.06;
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * TAU + rnd() * 0.8, L = len * (0.65 + rnd() * 0.55), up = (o.up ?? 0.85) * (0.75 + rnd() * 0.4), out = (o.out ?? 0.55) * (0.6 + rnd() * 0.7), droop = o.droop ?? 0.5;
-      const bx = x + Math.cos(a) * sp * rnd(), by = y + Math.sin(a) * sp * rnd(), pts = [];
-      for (let k = 0; k <= 4; k++) { const t = k / 4; pts.push([bx + Math.cos(a) * out * L * t, by + Math.sin(a) * out * L * t, z + L * (up * t - droop * out * t * t)]); }
-      put(f, pick(col), sweep(pts, t => w * Math.pow(Math.sin(Math.PI * Math.min(0.97, 0.06 + t * 0.94)), 0.75) + 0.003, { seg: 4 }));
-    }
-  }
+  const leaves = (f, x, y, z, o = {}) => K.spray(f, x, y, z, { col: C.LEAF, ...o }, rnd, pick);
   function potted(f, x, y, z, o = {}) {
     const r = o.r ?? 0.2, h = o.h ?? r * 1.4, pot = o.pot ?? 'c#b8755a/0.85';
     ves(f, pot, x, y, z, [[0, 0], [r * 0.72, 0], [r * 0.95, h * 0.9], [r * 1.08, h * 0.92], [r * 1.08, h], [r * 0.93, h], [r * 0.9, h * 0.86], [0, h * 0.86]], 14);
@@ -201,7 +181,7 @@ export const EAT = {
   blue: T => { const g = new T.Group(), p = new T.Mesh(new T.BoxGeometry(0.2, 0.09, 0.14), mat(T, 0xece4cc, 0.7)); g.add(p); for (let i = 0; i < 6; i++) { const v = new T.Mesh(new T.SphereGeometry(0.018, 5, 4), mat(T, 0x4a6a6a, 0.8)); v.position.set(-0.08 + i * 0.032, 0.046, (i % 2 ? 1 : -1) * 0.03); g.add(v); } return g; },
   grapes: T => { const g = new T.Group(), m = mat(T, 0x4a2a48, 0.35); for (let i = 0; i < 14; i++) { const k = i / 14, rr = 0.07 * (1 - k * 0.6), b = new T.Mesh(new T.SphereGeometry(0.035, 7, 5), m); b.position.set(Math.cos(i * 2.4) * rr, -k * 0.22, Math.sin(i * 2.4) * rr); g.add(b); } return g; },
   pear: T => { const pts = [[0, 0], [0.08, 0.01], [0.11, 0.08], [0.095, 0.15], [0.05, 0.2], [0.032, 0.24], [0, 0.25]].map(([r, y]) => new T.Vector2(r, y)); const g = new T.Group(); g.add(new T.Mesh(new T.LatheGeometry(pts, 12), mat(T, 0xb9a84a, 0.55))); const st = new T.Mesh(new T.CylinderGeometry(0.008, 0.01, 0.06, 4), mat(T, 0x4a3a24, 0.8)); st.position.y = 0.27; g.add(st); return g; },
-  fig: T => { const pts = [[0, 0], [0.06, 0.01], [0.085, 0.06], [0.07, 0.12], [0.03, 0.16], [0, 0.17]].map(([r, y]) => new T.Vector2(r, y)); return new T.Mesh(new T.LatheGeometry(pts, 10), mat(T, 0x4a2240, 0.5)); },
+  fig: T => { const pts = [[0, 0], [0.06, 0.01], [0.085, 0.06], [0.07, 0.12], [0.03, 0.16], [0, 0.17]].map(([r, y]) => new T.Vector2(r, y)); return new T.Mesh(new T.LatheGeometry(pts, 18), mat(T, 0x4a2240, 0.5)); },
   // a slice of Sachertorte: dark chocolate glaze over chocolate sponge, a seam of apricot
   sacher: T => { const sh = new T.Shape(); sh.moveTo(0, 0); sh.lineTo(0.32, -0.08); sh.lineTo(0.32, 0.08); sh.lineTo(0, 0); const ex = (d, c) => { const m = new T.Mesh(new T.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false }), mat(T, c, 0.4)); m.rotation.x = -Math.PI / 2; return m; };
     const g = new T.Group(), a = ex(0.08, 0x4a2a1a), b = ex(0.012, 0xc9742a), c = ex(0.08, 0x3a2014), top = ex(0.015, 0x24120a); b.position.y = 0.08; c.position.y = 0.092; top.position.y = 0.172; g.add(a, b, c, top); return g; },

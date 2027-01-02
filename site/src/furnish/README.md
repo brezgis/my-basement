@@ -15,10 +15,9 @@ Read `../buildings/README.md` first for the coordinates and the materials, and y
 (`../buildings/<id>.js`) for where its walls, doors, windows and stairs are. The furniture kit's own guide is
 `../kit/README.md` (written for the house: ignore its coordinates section). Units are feet.
 
-## House rules (Anna's)
+## House rules
 
-For this place her later word overrides the restraint below: the lab should be **full and lived-in** ("nothing
-should be so sparse", "it should have soul"). Read the first three rules as how to arrange plenty, not as a
+One rule comes before the restraint below: the place should be **full and lived-in**. Read the first three rules as how to arrange plenty, not as a
 reason to leave a room thin; the rest stand as written.
 
 - **One idea per room.** A lecture room is its board and its benches. An office is a desk by a window.
@@ -28,7 +27,7 @@ reason to leave a room thin; the rest stand as written.
   the building's own photographs and drawings show before anything imagined.
 - **Full does not mean busy.** A room may be full of benches. It may not be full of oddments.
 - **Nothing may share a plane with anything else** (it flickers). Keep 0.08 ft between a face and whatever
-  lies on or against it, or let one stand clearly proud of the other. `tools/zfight.py` finds what you missed.
+  lies on or against it, or let one stand clearly proud of the other. `engine/tools/zfight.py` finds what you missed.
 - **Plain `c#rrggbb` paint is the cleanest thing for joinery** you build yourself (benches, panelling, a
   counter). Tinted `fir#...` renders nearly black indoors, and `painted_wood#...` is mottled on wide boards.
 - No cats, as characters or decoration. There are no students: only the faculty, and the visitor.
@@ -50,7 +49,7 @@ it). `f.room('Room 102')` is the same but throws, listing the names, if there is
     r.w, r.d, r.cx, r.cy        // width along X, depth along Y, its middle
     r.boxes                     // an L-shaped or round-ended room is several boxes; the fields above are its largest
 
-To list a building's rooms: `python3 tools/drive.py "only=snow&at=snow" "Object.keys(window.__house.campus.rooms.reduce((o, r) => (r.site === 'snow' ? { ...o, [r.name]: 1 } : o), {}))"`.
+To list a building's rooms: `python3 engine/tools/drive.py "only=snow&at=snow" "Object.keys(window.__house.campus.rooms.reduce((o, r) => (r.site === 'snow' ? { ...o, [r.name]: 1 } : o), {}))"`.
 Room boxes are the plain rectangle of the room: bookcases, piers, bays and stairs the building built inside it
 are not subtracted. Look before you place.
 
@@ -91,7 +90,7 @@ inside the room's box.
 | any table | `K.table(fr, w, d, tall, mat, leg, { shelf, overhang })`, `K.sideTable(fr, x, y, { kind, h })` | |
 | an easy chair, a sofa | `K.armchair(fr, fabric, pillow)`, `K.sofa(fr, w, fabric, pillows, { throw: false })` | 3k and 5k triangles: a reading room, a common room |
 | a bench | `K.wallBench(fr, w, { d, h, back, cushion })` on a wall frame; or boards (`fr.bev`) and `f.seat` | `K.hallTree(fr, w)` is a hall bench with hooks and coats |
-| bookcases | `K.bookcase(fr, w, tall, { d, pitch, fill, wood, subject })` on a wall frame | every book is a real one (assets/books.json) that can be taken down; `fill` 0 to 1; `subject`: see Books below |
+| bookcases | `K.bookcase(fr, w, tall, { d, pitch, fill, wood, subject })` on a wall frame | every book is a real one (engine/assets/books.json) that can be taken down; `fill` 0 to 1; `subject`: see Books below |
 | books | `K.bookRow(fr, x0, x1, back, z, clear, fill, { subject })`, `K.bookStack(fr, x, y, z, n, { subject })`, `K.openBook(fr, x, y, z)` | on shelves you built yourself |
 | a library's shelves | `K.shelf(fr, x0, x1, back, z, clear, { front, subject, run, fill, open })`, `K.shelfRun(name, { subject, fit, fill })`, `K.shelfLabel(...)` | whole walls and ranges of books, in catalogue order: see Books below |
 | cupboards, a counter | `K.sideboard`, `K.console`, `K.dresser`, `K.cabinets(fr, w, { top, paint, sink })`, `K.openShelves` | the café's counter |
@@ -131,8 +130,8 @@ solid kit piece carries its own obstacle. For pictures use `f.framed` (below), n
 ## The faculty
 
 Twenty-four robots work here: sixteen who teach or keep the place, and eight researchers. Who they are is in
-`../faculty/roster.js`, one place: id, name, look, and `field`, a free string left empty for you (set it there,
-or give `field` when you place one). Each is built round an object or an idea (`../faculty/body.js`), so they
+`shared/faculty/roster.js`, one place: id, name, look, and `field`, a free string left empty for you (set it there,
+or give `field` when you place one). Each is built round an object or an idea (`shared/faculty/body.js`), so they
 differ in size as well as shape: mind the small ones behind tall furniture and the tall ones under low lamps.
 `?lineup` stands them all in an arc about you at the Landing (turn round to see them all).
 
@@ -368,7 +367,7 @@ harder here and lighter there and is sometimes gone over; every letter sits a li
 `c.rect`, `c.path`, `c.circle`, `c.text`) rather than with `c.g`: what you draw with the raw context is grained
 but not hand-drawn. Each board has its own hand, chosen by where it hangs: `hand: 'neat' | 'plain' | 'hurried' |
 'bold' | 'light'` chooses it. `c.text` still returns the x where the writing ended, exactly as laid out. **A board
-is not fitted for you:** what you write off its edge is cut off (`tools/signs_audit.py` lists it).
+is not fitted for you:** what you write off its edge is cut off (`engine/tools/signs_audit.py` lists it).
 
 **A sign**: anything drawn. `f.sign(wallFrame, x, z, w, tall, (g, W, H) => { ... }, { res, board, thick, lip,
 rough, flat })`: `draw` paints a canvas of W by H pixels; `board: 'c#27382f'` puts a board of that material
@@ -418,7 +417,7 @@ a column or a box of your own, use `D.fit(g, text, px, maxWidth, { maxH, floor, 
 width, { maxY })` wraps and stops at `maxY`; `D.column(g, [paragraphs], x, y, px, colour, width, maxY)` wraps a
 list and sets it all smaller until it fits. Raw `g.fillText` is never fitted.
 
-**How to place lettering so that it reads.** `python3 tools/signs_audit.py out.json` measures every lettered
+**How to place lettering so that it reads.** `python3 engine/tools/signs_audit.py out.json` measures every lettered
 thing on its canvas and in the world and lists what is wrong by file and line (`SHOTS=dir` also photographs
 each from where a visitor can stand); run it after hanging anything. What it finds most:
 - *The dado rail.* Every finished room has a rail (4.4 ft in the halls and corridors of Snow Hall, 3.4 in its
@@ -449,15 +448,15 @@ each from where a visitor can stand); run it after hanging anything. What it fin
 lowest point at height z of the frame (`hang: true` uses z as the model's own origin, for wall pieces; `seat:
 1.5` makes it sittable; `collide: true` an obstacle; `turn` radians of extra yaw). Models are catalogued, with
 sizes, triangle counts, which way each faces and its licence, in
-`~/projects/my_house/site/assets/models/CATALOG.md` (230 of them) and the town's
-`~/projects/town_walk/site/assets/models/CATALOG.md`. The school has none until you copy one in:
+`my-house/site/assets/models/CATALOG.md` (230 of them) and the town's
+`my-town/site/assets/models/CATALOG.md`. The school has none until you copy one in:
 
 `f.computer(id, frame, (g, W, H) => { ... }, { scale, turn, glow })` stands a computer whose model has a glass named
 `screen...` (the iMac G3s: `imac_g3_blueberry`, `imac_g3_tangerine`) at the frame's origin and draws its picture on
 that curved glass itself, lit from within, as the house's iMac is. Do not stand an `f.sign` in front of a tube: it
 shows as a flat card floating before the glass from any angle but head on.
 
-    cp -r ~/projects/my_house/site/assets/models/<id> ~/projects/school/site/assets/models/
+    cp -r my-house/site/assets/models/<id> cloud-spring-harbor/site/assets/models/
 
 (make `site/assets/models/` if it is not there; the folder must hold `<id>.gltf`, its `.bin` and `textures/`)
 and add a line for it under "Models" in `site/assets/CREDITS.md`: the id, what it is, its licence and source,
@@ -466,12 +465,11 @@ copied from its row of the catalogue. Prefer the kit (a kit desk is 1,500 triang
 
 ## Framed pictures: the buildings' own drawings
 
-Anna wants each building's own measured drawings framed on its walls. The scans are in
-`~/projects/school/research/` (`stone/` HABS sheets and photographs of the Adams Stone Library;
+Each building's own measured drawings hang framed on its walls. The scans were kept outside the repository (`stone/` HABS sheets and photographs of the Adams Stone Library;
 `snow/` the University of Kansas drawings of Snow Hall; `cpl/` and `cpl_ecr.pdf` the Cambridge Public Library).
 A picture is first made into a modest JPEG in `site/assets/art/`:
 
-    python3 tools/art.py research/stone/sheet3.jpg stone_habs_sheet3 "Adams Stone Library: east and north elevations" \
+    python3 engine/tools/art.py research/stone/sheet3.jpg stone_habs_sheet3 "Adams Stone Library: east and north elevations" \
       "Historic American Buildings Survey, survey MA-841, sheet 3 of 7; Library of Congress, https://www.loc.gov/item/ma0435/" \
       "Public domain (a work of the U.S. Government)"
 
@@ -491,11 +489,11 @@ packed into one sheet (one draw call); keep each image at 1200 pixels or less (t
 ## Things to read
 
 - **Books.** Nothing to call: every book the kit puts on a shelf (`K.bookcase`, `K.bookRow`, `K.bookStack`,
-  `K.shelf`) is a real one from `assets/books.json` (the house's list: 1,611 titles on 23 shelves), and a visitor
+  `K.shelf`) is a real one from `engine/assets/books.json` (the house's list: 1,611 titles on 23 shelves), and a visitor
   who looks at a spine is offered "take down *Title*, Author"; E opens it. **Do not fill shelves with anonymous
-  blocks**: a shelf of real books costs two triangles a spine (the kit only records the shelf; `../books.js`
+  blocks**: a shelf of real books costs two triangles a spine (the kit only records the shelf; `shared/books.js`
   shelves, paints and draws them all together, a few draw calls a room).
-  - *What a shelf holds.* With nothing said, what `../books/plan.js` gives its room (`ROOMS`: each professor's
+  - *What a shelf holds.* With nothing said, what `shared/books/plan.js` gives its room (`ROOMS`: each professor's
     subject in their office, things to borrow in the café...), else pleasure reading. Say otherwise with
     `{ subject: 'philosophy' }` (a shelf of books.json: art, biography, children, classics, computing, cooking,
     drama, essays, film, garden, history, linguistics, literature, math, music, mystery, nature, philosophy,
@@ -510,7 +508,7 @@ packed into one sheet (one draw call); keep each image at 1200 pixels or less (t
     (give the case's real depth: books are up to 0.68 ft deep and are cut to fit); `open: true` for a shelf with
     no back. `K.shelfLabel(fr, x, y, z, w, tall, from, to, head)` hangs a card that says what the rows made
     between two `K.shelfMark()`s hold. The Stone Library and the Book Room (`stone.js`, `library.js`) are the examples.
-  - *What is inside.* A book shows a passage of its own text only if `../books/quotes.js` has one for it (61
+  - *What is inside.* A book shows a passage of its own text only if `shared/books/quotes.js` has one for it (61
     public-domain books, each cut word for word from its Project Gutenberg text); every other book shows its
     cover and where it is shelved. **Never add an invented or remembered quotation, title or author**: a passage
     goes into quotes.js only when checked against a primary text, as that file's header says.
@@ -547,28 +545,28 @@ when the visitor steps onto the island. One player in the whole school: it is in
 
 ## Testing
 
-From `~/projects/school`. The page is served at `http://localhost:5190/site/`; never restart it.
+From `cloud-spring-harbor`. The page is served at `http://localhost:5190/site/`; never restart it.
 
-- `tools/check.sh` after every edit: every module must parse.
+- `engine/tools/check.py --static` after every edit: every module must parse.
 - Stand in a room by name, or anywhere by your own plan coordinates (add `&shot` to hide the welcome card):
 
-      tools/tryshot.sh shots/stone_01.png "only=stone&room=The Stone Library&time=13&shot&fps"
-      tools/tryshot.sh shots/snow_01.png "only=snow&room=Room 102,180&time=21&shot"        # looking along -X, at night
-      tools/tryshot.sh shots/snow_02.png "only=snow&stand=snow:60,30,4,90,-10&time=13&shot"  # X 60, Y 30, feet at h 4, looking along +Y, 10 degrees down
+      python3 engine/tools/shot.py basement shots/stone_01.png "only=stone&room=The Stone Library&time=13&shot&fps"
+      python3 engine/tools/shot.py basement shots/snow_01.png "only=snow&room=Room 102,180&time=21&shot"        # looking along -X, at night
+      python3 engine/tools/shot.py basement shots/snow_02.png "only=snow&stand=snow:60,30,4,90,-10&time=13&shot"  # X 60, Y 30, feet at h 4, looking along +Y, 10 degrees down
 
   The angle is in plan degrees: 0 looks along +X, 90 along +Y (into the building), 180 along -X, 270 back
   toward the front. `only=<id>` builds only your building. `furnish=0` shows the bare building; `faculty=0`
   leaves the robots out; `lineup` shows the roster. Use your own prefix for pictures in `shots/`.
-- `tools/shot.sh` and `tryshot.sh` run in virtual time (a dozen frames): robots do not move and lettering far
+- `engine/tools/shot.py` and `tryshot.sh` run in virtual time (a dozen frames): robots do not move and lettering far
   from where you stand may not be painted yet. For anything that moves, or to press keys, use
-  `tools/drive.py "<query>" "<js>"` (real time; `SHOT=out.png`; `KEYS="e,wait:900,1"`): `window.house.ctx`
+  `engine/tools/drive.py "<query>" "<js>"` (real time; `SHOT=out.png`; `KEYS="e,wait:900,1"`): `window.house.ctx`
   has `interact` (every usable thing, with `label()`), `faculty` (by id: `.state`, `.x`, `.z`), `holding()`;
   `window.__house` has `walker`, `walkTo(x, z)`, `use()` (presses E), `lastCalls`, `lastTris`.
 - **Look at every picture** before believing it: each room by day (`time=13`) and at night (`time=21`), from
   its door and from its far corner.
-- Walk it: `python3 tools/drive.py "at=landing&time=13" "$(cat tools/walk_test.js)"` must still pass, and
+- Walk it: `python3 engine/tools/drive.py "at=landing&time=13" "$(cat engine/tools/walk.js)"` must still pass, and
   every door must still open with 3 ft clear.
-- Flicker: `python3 tools/zfight.py /tmp/z.json "only=stone"` then `python3 tools/zfight_report.py /tmp/z.json`
+- Flicker: `python3 engine/tools/zfight.py /tmp/z.json "only=stone"` then `python3 engine/tools/zfight_report.py /tmp/z.json`
   lists faces that share a plane, with the line of your file that made each. Yours should list nothing.
 - The renderer is shared (two slots for everyone): the tools queue. A couple of dozen pictures, not hundreds.
 
@@ -602,7 +600,7 @@ or eating (`f.faculty` with `serve`, `f.help`), talking to the faculty, taking a
 player, chess, captions and labels.
 
 Not brought across from the house or the town (ask if a room's one idea needs one): the guest book (it writes
-to Anna's own service, which knows only the house and the town); the television and the cinema (YouTube and
+to a service of its own, which knows only the house and the town); the television and the cinema (YouTube and
 Internet Archive players); the house's computers, telephone and visiting friends; picking up and carrying any
 object; the jigsaw, the telescope and the globe; working taps; a lightable fire (the Stone Library has a
 fireplace, but life.js's fire is laid for the house's hearth and would need turning to it); the town's hidden things and its sunset story.

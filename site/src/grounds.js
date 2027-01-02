@@ -21,19 +21,23 @@
 // The pool attendant's outdoor posts on the coping and beside the tub stairs are in staff/cast.js.
 // The two lounge chairs and their drinks table are furnished by furnish/pool_chapel.js.
 
-import { layMonogram, layLife } from './furnish/monogram.js';
-import { makeFlames } from './flame.js';
-import { burningLogs } from './kit/firewood.js';
+import { layRound, layLife } from './furnish/monogram.js';
+import { makeFlames } from 'shared/flame.js';
+import { burningLogs } from 'shared/kit/firewood.js';
+import { leafLook } from 'shared/grounds/leaves.js';
+import { rushRug } from 'shared/kit/rush.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { makeKit, PAINT } from './grounds/tools.js';
-import { TREES, MEADOW, COURT, EDGE_POOL } from './campus.js';
-import { waterSheet } from './furnish/pool_chapel_fx.js';
+import { makeKit, PAINT } from 'shared/grounds/tools.js';
+import { TREES, MEADOW, COURT, EDGE_POOL, EDGE_POOL_LAMPS } from './campus.js';
+import { bathingWater } from 'shared/water.js';
+import { makeSteam } from 'shared/steam.js';
 import { Wild, WILD, FLOWERING } from './grounds/grounds_flora.js';
-import { wind } from './grounds/cards.js';
+import { Swaying } from 'shared/wind.js';
+import { hangingLooks } from 'shared/grounds/hanging.js';
 import { layCourt, FALL } from './grounds/grounds_court.js';
 import { layMeadow } from './grounds/grounds_meadow.js';
-import { layEdges, caveSetup } from './grounds/grounds_edges.js';
+import { layEdges, caveSetup, lookoutSetup } from './grounds/grounds_edges.js';
 
 const PAVE = 0.34;
 // The meadow on top of the rock (grounds/grounds_meadow.js): its planting, rails, bench, trees and the cellar doors' things.
@@ -48,46 +52,36 @@ export function layGrounds(builder, items) {
 }
 
 function lay(B, items) {
-  const K = makeKit(B, items, TREES), G = K.G, F = K.F, Wd = new Wild(77); Wd.pineLow = PAVE + 3; Wd.pineHigh = PAVE + 21;
+  const K = makeKit(B, items, TREES), G = K.G, F = K.F, Wd = new Wild(77); Wd.pineLow = PAVE + 3; Wd.pineHigh = PAVE + 21; Wd.pineTint = [1.75, 0.95, 0.5];      // (a black pine's needles are an olive green)
+ 
   G.lift = level;
   const E = {
     K, G, F, Wd, B, items, WILD, level,
     FLOWERS: new Set([...FLOWERING, 'lavender', 'catmint', 'wildflowers', 'cosmos', 'coneflower', 'rose', 'hydrangea', 'iris', 'spires']),
-    flowers: { court: [], meadow: [] }, fireflies: [], pebbles: [], interact: [], glowAt: [], net: [], trees: [], lanterns: [], mounds: [], beds: [], sway: { iron: [], bulb: [], glass: [], candle: [], halo: [] },
-    // A cord can give each vertex its own amplitude to keep its fixed end in place.
-    swayPart(kind, geo, amp, ph) {
-      const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position, n = p.count;
-      const sway = new Float32Array(n);
-      if (typeof amp === 'function') {
-        for (let i = 0; i < n; i++) sway[i] = amp(p.getX(i), p.getY(i), p.getZ(i));
-      } else sway.fill(amp);
-      g.setAttribute('aSway', new THREE.Float32BufferAttribute(sway, 1));
-      g.setAttribute('aPh', new THREE.Float32BufferAttribute(new Float32Array(n).fill(ph), 1));
-      if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(n * 2), 2));
-      if (!g.attributes.normal) g.computeVertexNormals();
-      E.sway[kind].push(g);
-    },
-    clumps: [], stream: null, maple: null, basin: null, perches: [],
-    // a lantern: an iron frame, glass, a candle's glow; standing with its foot at y, or hung from a hook at `hang`
-    lantern(x, y, z, s = 0.7, power = 0.6, hang = null) {
+    flowers: { court: [], meadow: [] }, fireflies: [], pebbles: [], interact: [], glowAt: [], net: [], trees: [], lanterns: [], mounds: [], beds: [], S: new Swaying(),      // S: what hangs, climbs or grows and moves to the wind (shared/wind.js)
+    clumps: [], stream: null, maple: null, basin: null, perches: [], rugs: [],
+    // a lantern standing with its foot at y (the ones that hang are the engine's: shared/grounds/hanging.js): an iron
+    // frame, glass, a candle's glow. solid: standing on the ground where she walks, it stops her (a low collider: walk.js)
+    lantern(x, y, z, s = 0.7, power = 0.6, solid = false) {
       const IRON = PAINT.iron, w = s * 0.5, h = s * 0.95;
       K.box(IRON, x - w, x + w, y, y + 0.05 * s, z - w, z + w);
       for (const [dx, dz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) K.box(IRON, x + dx * w - 0.03, x + dx * w + 0.03, y, y + h, z + dz * w - 0.03, z + dz * w + 0.03);
       B.mesh('glass', new THREE.BoxGeometry(w * 1.9, h * 0.92, w * 1.9).translate(x, y + h * 0.5, z));
       const wick = y + h * 0.47;
       K.cyl('c#eadbbe/0.65', x, y + h * 0.05, wick, z, w * 0.36, w * 0.32, 10);
-      B.mesh('e#ffc170/1.85', new THREE.SphereGeometry(0.065 * s, 8, 6).scale(1, 1.9, 1).translate(x, wick + 0.1 * s, z));
+      B.mesh('e#ffc170/1.85', new THREE.SphereGeometry(0.065 * s, 14, 11).scale(1, 1.9, 1).translate(x, wick + 0.1 * s, z));
       K.put(IRON, new THREE.ConeGeometry(w * 1.45, s * 0.42, 4).rotateY(Math.PI / 4).translate(x, y + h + s * 0.2, z));
-      K.put(IRON, new THREE.TorusGeometry(s * 0.12, 0.025, 5, 10).translate(x, y + h + s * 0.5, z));
-      if (hang != null) K.tube(IRON, [x, y + h + s * 0.58, z], [x, hang, z], 0.02, 4);
-      if (power > 0) K.lamp(x, y + h * 0.45, z, power);      // (most lanterns only glow: the engine lights three lamps in the courtyard)
+      K.put(IRON, new THREE.TorusGeometry(s * 0.12, 0.025, 6, 18).translate(x, y + h + s * 0.5, z));
+      if (solid) K.collide(x - w, x + w, z - w, z + w, y + h, y - 0.5, { low: true });      // (up to its glass only: nothing is set down on its roof)
+      E.S.glow(x, wick + 0.1 * s, z, s * 1.5);
+      if (power > 0) K.lamp(x, wick + 0.1 * s, z, power);      // (most lanterns only glow: the engine lights three lamps in the courtyard)
       E.glowAt.push([x, y + h * 0.45, z]); E.lanterns.push([x, y + h * 0.45, z]);
     },
     // a candle in a glass jar
     jar(x, y, z) {
       K.lathe('glass', x, y, z, [[0.01, 0], [0.16, 0], [0.17, 0.05], [0.17, 0.36], [0.15, 0.38]], 12);
       K.cyl('c#efe6d2/0.8', x, y, y + 0.12, z, 0.12, 0.12, 10);
-      B.mesh('e#ffe2b4/1.8', new THREE.SphereGeometry(0.05, 6, 5).scale(1, 1.7, 1).translate(x, y + 0.19, z));
+      B.mesh('e#ffe2b4/1.8', new THREE.SphereGeometry(0.05, 12, 9).scale(1, 1.7, 1).translate(x, y + 0.19, z)); E.S.glow(x, y + 0.19, z, 0.55);
     },
   };
   // The courtyard sits inside the building footprint, but its furniture is outdoors.
@@ -103,23 +97,27 @@ function lay(B, items) {
   for (const t of E.trees) TREES.push({ kind: t.kind, x: t.Y, z: t.X, y: t.y ?? MEADOW, height: t.height, seed: t.seed });      // (trees.js grows them: main.js builds TREES after the grounds are laid)
   for (const p of F.list) if (!p.y) p.y = level(p.x, p.z) + 0.03;
 
-  const setup = ctx => {
+  const setup = async ctx => {      // (pause: the page has a moment to itself between one part and the next)
     const { scene, renderer, materials, animated } = ctx;
     G.build(scene, renderer, materials.grass);
-    K.P.build(scene, mergeGeometries);
-    F.build(scene);
+    K.P.build(scene, mergeGeometries); await ctx.pause();
+    F.build(scene); await ctx.pause();
     Wd.build(scene);
     pebbles(scene, E.pebbles);
     pebbleBeds(scene, E.beds);
+    for (const { x, z, ...o } of E.rugs) { const g = rushRug(o); g.position.set(x, PAVE, z); scene.add(g); }
     moss(scene, E.mounds);
-    leafFall(ctx, E);
-    swinging(ctx, E);
+    leafFall(ctx, E); await ctx.pause();
+    swinging(ctx, E); await ctx.pause();
     try { caveSetup(ctx, E, Object.getPrototypeOf(ctx).scene ?? ctx.scene); } catch (e) { console.warn('grounds: cave', e); }
-    water(ctx, E);
-    edgePoolWater(ctx);
+    await ctx.pause();
+    try { lookoutSetup(ctx, E, Object.getPrototypeOf(ctx).scene ?? ctx.scene); } catch (e) { console.warn('grounds: lookout', e); }
+    await ctx.pause();
+    water(ctx, E); await ctx.pause();
+    edgePoolWater(ctx); await ctx.pause();
     if (FALLS_ON) falls(ctx);
     for (const n of E.net) net(scene, n);
-    fire(ctx, E);
+    fire(ctx, E); await ctx.pause();
     for (const it of E.interact) { let k = 0; ctx.interact.push({ x: it.x, y: it.y, z: it.z, reach: it.reach, label: () => it.label, act: () => { ctx.flash(it.say[k++ % it.say.length]); } }); }
     if (new URLSearchParams(location.search).get('creatures') !== '0') import('./grounds/grounds_life.js').then(m => m.animals(ctx, E, MEADOW_ON)).catch(e => console.warn('grounds: no animals', e?.message ?? e));
     void animated;
@@ -137,35 +135,12 @@ function pebbles(scene, list) {
   mesh.receiveShadow = true; mesh.castShadow = false; mesh.name = 'pebbles'; mesh.computeBoundingSphere(); scene.add(mesh);
 }
 
-// What hangs and swings in the wind: the festoons (cable, sockets, bulbs with a halo each) and the lanterns on their chains
-// (iron, glass, candles). Each part's vertices carry how far it swings (aSway) and its phase (aPh); the shader moves them
-// with the breeze the planting moves with (cards.js wind), gently and never still. Five draws for all of it.
+// What hangs, climbs and swings in the wind: the festoons, the lanterns on their hooks and cords, the baskets, the vine,
+// the pine's wood. One draw for each of its materials (shared/wind.js, shared/grounds/hanging.js).
 function swinging(ctx, E) {
-  const patch = (mat, key) => { mat.onBeforeCompile = sh => { sh.uniforms.uWind = wind; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aSway; attribute float aPh; uniform float uWind;').replace('#include <begin_vertex>', `#include <begin_vertex>
-  { float sw = 0.55 + 0.45 * sin(uWind * 0.05 + aPh * 0.7);
-    transformed.x += aSway * sw * (0.75 * sin(uWind * 0.24 + aPh) + 0.25 * sin(uWind * 0.53 + aPh * 2.1));
-    transformed.z += aSway * sw * 0.6 * cos(uWind * 0.19 + aPh * 1.3); }`); }; mat.customProgramCacheKey = () => 'sway-' + key; return mat; };
-  const mats = {
-    iron: patch(new THREE.MeshStandardMaterial({ color: 0x1d1b19, roughness: 0.55, metalness: 0.5 }), 'iron'),
-    bulb: patch(new THREE.MeshStandardMaterial({ color: 0xfff0d8, emissive: 0xffb45a, emissiveIntensity: 2, roughness: 0.2, transparent: true, opacity: 0.92 }), 'bulb'),
-    glass: patch(new THREE.MeshStandardMaterial({ color: 0xd8d2c2, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }), 'glass'),
-    candle: patch(new THREE.MeshStandardMaterial({ color: 0xeed9b7, emissive: 0x8e562d, emissiveIntensity: 0.28, roughness: 0.6 }), 'candle'),
-  };
-  for (const k of ['iron', 'bulb', 'glass', 'candle']) if (E.sway[k].length) { const m = new THREE.Mesh(mergeGeometries(E.sway[k].map(g => { for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'aSway', 'aPh'].includes(a)) g.deleteAttribute(a); return g; })), mats[k]); m.name = 'hanging ' + k; if (k === 'iron') m.castShadow = true; ctx.scene.add(m); ctx.track?.(m, 'o:courtyard'); }
-  // a soft halo round each bulb and candle (points, additive)
-  let halo = null;
-  if (E.sway.halo.length) {
-    const pos = [], sw = [], ph = [], sz = []; for (const [x, y, z, a, p, s] of E.sway.halo) { pos.push(x, y, z); sw.push(a); ph.push(p); sz.push(s); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aSway', new THREE.Float32BufferAttribute(sw, 1)); g.setAttribute('aPh', new THREE.Float32BufferAttribute(ph, 1)); g.setAttribute('aSize', new THREE.Float32BufferAttribute(sz, 1));
-    const c = document.createElement('canvas'); c.width = c.height = 64; const q = c.getContext('2d'), grd = q.createRadialGradient(32, 32, 0, 32, 32, 32); grd.addColorStop(0, 'rgba(255,220,160,1)'); grd.addColorStop(0.25, 'rgba(255,190,110,0.45)'); grd.addColorStop(1, 'rgba(255,170,80,0)'); q.fillStyle = grd; q.fillRect(0, 0, 64, 64);
-    halo = new THREE.ShaderMaterial({ uniforms: { map: { value: new THREE.CanvasTexture(c) }, uWind: wind, uOn: { value: 1 }, uPx: { value: 400 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      vertexShader: `attribute float aSway; attribute float aPh; attribute float aSize; uniform float uWind, uPx; void main(){ vec3 p = position; float sw = 0.55 + 0.45 * sin(uWind * 0.05 + aPh * 0.7);
-  p.x += aSway * sw * (0.75 * sin(uWind * 0.24 + aPh) + 0.25 * sin(uWind * 0.53 + aPh * 2.1)); p.z += aSway * sw * 0.6 * cos(uWind * 0.19 + aPh * 1.3);
-  vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_PointSize = min(uPx * aSize / max(0.5, -mv.z), 96.0); gl_Position = projectionMatrix * mv; }`,
-      fragmentShader: 'uniform sampler2D map; uniform float uOn; void main(){ vec4 t = texture2D(map, gl_PointCoord); gl_FragColor = vec4(t.rgb * t.a * uOn, 1.0); }' });
-    const pts = new THREE.Points(g, halo); pts.name = 'bulb halos'; pts.renderOrder = 5; ctx.scene.add(pts); ctx.track?.(pts, 'o:courtyard');
-  }
-  ctx.animated.push(() => { const L = ctx.day.light ?? 1, on = 1 - THREE.MathUtils.smoothstep(L, 0.35, 0.95); Wild.night.value = on * 0.55; mats.bulb.emissiveIntensity = 0.7 + 2.4 * on; if (halo) { halo.uniforms.uOn.value = 0.12 + 0.88 * on; halo.uniforms.uPx.value = ctx.renderer.domElement.height * 0.5; } });
+  const looks = E.looks = { ...hangingLooks(), gloss: leafLook(1), bark: ctx.materials.bark };
+  const { glow } = E.S.build(ctx.scene, looks, { name: 'hanging', shadow: ['iron', 'bark', 'paint', 'leaf'], each: m => ctx.track?.(m, 'o:courtyard') });
+  ctx.animated.push(() => { const L = ctx.day.light ?? 1, on = 1 - THREE.MathUtils.smoothstep(L, 0.35, 0.95); Wild.night.value = on * 0.55; looks.bulb.emissiveIntensity = 0.7 + 2.4 * on; if (glow) { glow.uOn.value = 0.12 + 0.88 * on; glow.uPx.value = ctx.renderer.domElement.height * 0.5; } });
 }
 
 // A tile painted on a canvas, seamless (each mark drawn again where it crosses an edge), as a repeating texture.
@@ -217,36 +192,18 @@ function water(ctx, E) {
   }
   ctx.animated.push(t => { nm.offset.set(t * 0.03, t * 0.05); });
 }
-// The edge pool's surface: the warm pool's own sheet of slow ripples (furnish/pool_chapel_fx.js), cut to the crescent
-// between the brink and the kerb, a hair over the building's water plane; the terrace's lanterns lie broken on it at night.
+// The edge pool's water, in the crescent between the brink and the kerb (engine/src/water.js): the day's own light falls into
+// it, and after dark three round lamps set in the lowest riser, facing the glass, light the tile and the steps
+// (grounds/grounds_edges.js lays their light: EDGE_POOL_LAMPS), and the terrace's lanterns lie broken on it.
 function edgePoolWater(ctx) {
-  const { brink, coping, water: h } = EDGE_POOL, y = h + 0.03, pos = [];
-  for (let i = 0; i < brink.length - 1; i++) for (const [X, Y] of [brink[i], coping[i], coping[i + 1], brink[i], coping[i + 1], brink[i + 1]]) pos.push(Y, y, X);
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  const lamps = [{ x: 21.3, y: 2.3, z: 71.1, k: 1 }];      // (the paper lantern by the loungers: grounds_court.js)
-  waterSheet(ctx, g, lamps, new THREE.Vector3(COURT.Y - COURT.r + 5, h + 1, COURT.X));
-  // Light from inside the water (Anna: "needs some light from inside it"): three small lamps set in the bed along the
-  // glass, each a warm disc with a pool of light on the tile round it; faint by day, the pool's own glow after dark.
-  { const c = document.createElement('canvas'); c.width = c.height = 128; const g2 = c.getContext('2d'), gr = g2.createRadialGradient(64, 64, 0, 64, 64, 64);
-    gr.addColorStop(0, 'rgba(255,238,200,1)'); gr.addColorStop(0.12, 'rgba(255,225,170,.75)'); gr.addColorStop(0.45, 'rgba(170,225,215,.28)'); gr.addColorStop(1, 'rgba(150,220,210,0)'); g2.fillStyle = gr; g2.fillRect(0, 0, 128, 128);
-    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-    const halo = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 });
-    const lens = new THREE.MeshBasicMaterial({ color: 0xffe9c0, toneMapped: false, fog: false }), bed = EDGE_POOL.bed;
-    const uK = { value: 0.3 }, shaft = new THREE.ShaderMaterial({ uniforms: { uK, uH: { value: h - bed } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false,
-      vertexShader: 'varying float vY; varying float vF; void main() { vY = position.y; vec4 mv = modelViewMatrix * vec4(position, 1.0); vF = abs(dot(normalize(normalMatrix * normal), normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }',
-      fragmentShader: 'uniform float uK, uH; varying float vY; varying float vF; void main() { float k = vY / uH; float a = ((1.0 - k) * (1.0 - k) * 0.4 + 0.08 * (1.0 - k)) * vF * vF; gl_FragColor = vec4(vec3(1.0, 0.93, 0.74) * a * uK, 1.0); }' });
-    for (const i of [1.5, 4, 6.5]) { const a = brink[Math.floor(i)], b2 = brink[Math.ceil(i)], k = i % 1, bx = a[0] + (b2[0] - a[0]) * k, by = a[1] + (b2[1] - a[1]) * k, cp = coping[Math.round(i)], d = Math.hypot(cp[0] - bx, cp[1] - by) || 1, X = bx + (cp[0] - bx) / d * 0.55, Y = by + (cp[1] - by) / d * 0.55;
-      const disc = new THREE.Mesh(new THREE.CircleGeometry(0.17, 16).rotateX(-Math.PI / 2), lens); disc.position.set(Y, bed + 0.03, X); disc.name = 'edge pool lamp'; ctx.scene.add(disc);
-      const pool = new THREE.Mesh(new THREE.PlaneGeometry(7, 7).rotateX(-Math.PI / 2), halo); pool.position.set(Y, bed + 0.035, X); pool.renderOrder = -3;      /* (both drawn before the water, which is then laid over them: after it, they were hidden under its surface) */ ctx.scene.add(pool);
-      // its light in the water itself: a cone widening up from the lamp to the surface (it was only on the bed and on top)
-      const cone = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 0.25, h - bed - 0.06, 28, 1, true).translate(0, (h - bed) / 2, 0), shaft); cone.position.set(Y, bed + 0.03, X); cone.renderOrder = -2; cone.name = 'edge pool light'; ctx.scene.add(cone);
-      const glow = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 4.4).rotateX(-Math.PI / 2), halo); glow.position.set(Y, h + 0.045, X); glow.renderOrder = 5; ctx.scene.add(glow); }      // (and coming up through the surface)
-    ctx.animated.push(t => { const nt = ctx.day?.night ?? 0; halo.opacity = (0.16 + 0.7 * nt) * (0.94 + 0.06 * Math.sin(t * 0.8)); const v = 0.55 + 0.45 * nt; lens.color.setRGB(v, v * 0.92, v * 0.76); uK.value = 0.3 + 1.0 * nt; }); }
+  const { brink, coping, water: h } = EDGE_POOL;
+  bathingWater(ctx, { outline: [...brink, ...coping.slice(1, -1).reverse()].map(([X, Y]) => [Y, X]), level: h + 0.03, bed: EDGE_POOL.bed, lamps: [{ x: 21.3, y: 2.3, z: 71.1, k: 1 }], under: EDGE_POOL_LAMPS, glow: 0.8, at: { x: COURT.Y - COURT.r + 5, y: h + 1, z: COURT.X } });      // (the lamp: the paper lantern by the loungers, grounds_court.js)
   // Conway's game here too, in a few odd tiles: a glider on the first step, one on the second, one on the white kerb
   { const P = (i, u) => [coping[i][0], coping[i][1] + (brink[i][1] - coping[i][1]) * u], [g1X, g1Y] = P(4, 0.062), [g2X, g2Y] = P(3, 0.19), k = coping[5];
     layLife(ctx, 'glider', g1X + 1.2, g1Y, 0.56, 0.11, 1); layLife(ctx, 'glider', g2X, g2Y, -0.16, 0.12, 3); layLife(ctx, 'glider', k[0], k[1] + 0.2, 0.94, 0.085, 2); }
-  // the house's A on its bed, in the same tesserae as the warm pool's (furnish/monogram.js), its head to the clouds
-  { const a = brink[4], c = coping[4]; layMonogram(ctx, a[0] + (c[0] - a[0]) * 0.19, a[1] + (c[1] - a[1]) * 0.19, EDGE_POOL.bed, 2.6, [a[0] - c[0], a[1] - c[1]], 'edge pool monogram'); }
+  // the warm pool's own emblem on its bed, smaller (the A in its wreath, wave and vine: furnish/monogram.js), its head to
+  // the clouds. (It was the bare letter: "outside pool needs a similar stylized but smaller A like in the warm pool".)
+  { const a = brink[4], c = coping[4], d = Math.hypot(c[0] - a[0], c[1] - a[1]), u = 0.25; layRound(ctx, 'emblem', a[0] + (c[0] - a[0]) * u, a[1] + (c[1] - a[1]) * u, EDGE_POOL.bed, Math.min(4.6, d * 0.44), [a[0] - c[0], a[1] - c[1]]); }
 }
 // The water falling from the edge pool's rim down the cliff: a thin, broken, translucent sheet hung just outside the rim
 // along its bearings, streaks sliding down it at two speeds, brightest at the lip, thinning and fading out over some 28 ft,
@@ -271,7 +228,7 @@ void main(){
   float v = vUv.y;
   float s1 = texture2D(map, vec2(vUv.x, v * 1.6 - uT * 0.55)).r, s2 = texture2D(map, vec2(vUv.x * 1.7 + 0.37, v * 2.3 - uT * 0.85)).r;
   float streak = max(s1, s2 * 0.8);
-  float lip = smoothstep(0.08, 0.0, v), fade = 1.0 - smoothstep(0.45, 1.0, v), mist = smoothstep(0.55, 0.85, v) * (1.0 - smoothstep(0.85, 1.0, v));
+  float lip = (1.0 - smoothstep(0.0, 0.08, v)), fade = 1.0 - smoothstep(0.45, 1.0, v), mist = smoothstep(0.55, 0.85, v) * (1.0 - smoothstep(0.85, 1.0, v));
   float a = (streak * 0.85 + 0.14) * (0.6 * fade + 0.4 * lip) + lip * 0.4 + mist * 0.18 * (0.6 + 0.4 * s2);
   vec3 col = mix(vec3(0.80, 0.88, 0.90), vec3(1.0), lip + streak * 0.4) * (0.25 + 0.75 * uL);
   gl_FragColor = vec4(col, a * (0.55 + 0.45 * uL));
@@ -336,27 +293,7 @@ function fire(ctx, E) {
       act: () => { fed = 1; ctx.flash('You feed the stove a log.'); },
     });
   }
-  if (E.tub) {
-    const N = 140, tb = E.tub, pos = new Float32Array(N * 3), life = new Float32Array(N), seed = [], r = () => Math.random();
-    for (let i = 0; i < N; i++) { seed.push([r() * Math.PI * 2, Math.sqrt(r()) * tb.r * 0.85, r() * 0.4 + 0.3]); life[i] = i / N; }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('life', new THREE.BufferAttribute(life, 1));
-    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), grd = g.createRadialGradient(32, 32, 0, 32, 32, 32); grd.addColorStop(0, 'rgba(255,255,255,0.9)'); grd.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = grd; g.fillRect(0, 0, 64, 64);
-    const mat = new THREE.ShaderMaterial({
-      uniforms: { map: { value: new THREE.CanvasTexture(c) }, scale: { value: 400 }, strength: { value: 0.3 } }, transparent: true, depthWrite: false,
-      vertexShader: 'attribute float life; varying float vL; uniform float scale; void main(){ vL = life; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = scale * (0.5 + life * 1.3) / -mv.z; gl_Position = projectionMatrix * mv; }',
-      fragmentShader: 'uniform sampler2D map; uniform float strength; varying float vL; void main(){ vec4 t = texture2D(map, gl_PointCoord); gl_FragColor = vec4(vec3(0.93), t.a * strength * sin(3.14159 * vL)); }',
-    });
-    const pts = new THREE.Points(geo, mat); pts.name = 'tub steam'; pts.frustumCulled = false; scene.add(pts);
-    animated.push((t, dt = 0.016) => {
-      mat.uniforms.scale.value = ctx.renderer.domElement.height * 0.5;
-      mat.uniforms.strength.value = 0.05 + 0.06 * (1 - (day.light ?? 1));      // (a faint haze of many small puffs, as the pool's)      // (more of it in the cold of the evening)
-      for (let i = 0; i < N; i++) {
-        life[i] += dt * 0.12 * seed[i][2]; if (life[i] > 1) { life[i] -= 1; seed[i][0] = r() * Math.PI * 2; seed[i][1] = Math.sqrt(r()) * tb.r * 0.85; }
-        const L = life[i], a = seed[i][0], d = seed[i][1];
-        const lean = L * L * (1.8 + 1.2 * Math.sin(t * 0.23) + 0.5 * Math.sin(t * 0.71));
-        pos[i * 3] = tb.x + Math.cos(a) * d + lean * 0.6; pos[i * 3 + 1] = tb.water + 0.1 + L * 3.2; pos[i * 3 + 2] = tb.z + Math.sin(a) * d + lean;
-      }
-      geo.attributes.position.needsUpdate = true; geo.attributes.life.needsUpdate = true;
-    });
-  }
+  if (E.tub) { const { x, z, r, water } = E.tub, ring = Array.from({ length: 28 }, (_, i) => { const a = i / 28 * Math.PI * 2; return [x + Math.cos(a) * (r + 0.1), z + Math.sin(a) * (r + 0.1)]; }), lamps = [{ x: 21.3, y: 2.3, z: 71.1, k: 0.8 }, ...(E.stove ? [{ x: E.stove.x, y: E.stove.y + 0.5, z: E.stove.z, k: 0.5 }] : [])];
+    bathingWater(ctx, { outline: ring, level: water, bed: water - 2, net: false, lamps });
+    makeSteam(ctx, { at: [x - r, x + r, z - r, z + r], round: true, y: water, tall: 4.5, veil: 5, wisps: 10, lean: [0.8, 0.5], lamps, name: 'tub' }); }
 }

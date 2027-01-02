@@ -5,7 +5,7 @@
 // Every helper takes a kit frame first (x along, y depth with the front toward +y, z up) and adds through K.put,
 // so plain `c#` colours share the room's vertex-coloured meshes and each textured family is one draw call.
 import * as THREE from 'three';
-import { lathe, sweep, merge, bev, softBox, sheet } from '../kit/geom.js';
+import { lathe, sweep, merge, bev, softBox, sheet, sides, ballGeo } from 'shared/kit/geom.js';
 
 const TAU = Math.PI * 2;
 export const M = {
@@ -22,13 +22,13 @@ export const M = {
 export function parts(K) {
   const put = (f, mat, g, t) => K.put(f, mat, g, t);
   const ves = (f, mat, x, y, z, prof, seg = 12) => put(f, mat, lathe(prof, { seg }), { at: [x, y, z] });
-  const tube = (f, mat, path, r, seg = 6, caps = false) => put(f, mat, sweep(path, r, { seg, caps }));
+  const tube = (f, mat, path, r, seg = 6, caps = false) => put(f, mat, sweep(path, r, { seg, caps, bend: true }));
   function hcyl(f, mat, ax, x, y, z, len, r0, r1 = r0, seg = 10) {
-    const g = new THREE.CylinderGeometry(r1, r0, len, seg, 1); g.clearGroups();
+    const g = new THREE.CylinderGeometry(r1, r0, len, sides(Math.max(r0, r1), seg), 1); g.clearGroups();
     if (ax === 'x') g.rotateZ(-Math.PI / 2); else if (ax === 'z') g.rotateX(Math.PI / 2);
     g.translate(x, y, z); put(f, mat, g);
   }
-  function ball(f, mat, x, y, z, r, seg = 10, sz = 1) { const g = new THREE.SphereGeometry(r, seg, Math.max(4, Math.round(seg * 0.6))); g.rotateX(Math.PI / 2); g.scale(1, 1, sz); g.translate(x, y, z + r * sz); put(f, mat, g); }
+  function ball(f, mat, x, y, z, r, seg = 10, sz = 1) { const g = ballGeo(r, seg); g.rotateX(Math.PI / 2); g.scale(1, 1, sz); g.translate(x, y, z + r * sz); put(f, mat, g); }
   // a leg from a (top) to b (foot), tapering
   const leg = (f, mat, a, b, r0 = 0.06, r1 = 0.035) => put(f, mat, sweep([a, b], t => r0 + (r1 - r0) * t, { seg: 6, caps: true }));
   // the last kit lamp made only glows (its halo after dark): each room has one lamp that casts
@@ -111,7 +111,7 @@ export function parts(K) {
   function ovalTable(f, x, y, a, b, h = 1.45) {
     put(f, M.WAL, lathe([[0, h - 0.09], [0.96, h - 0.09], [1, h - 0.06], [1, h - 0.02], [0.97, h], [0, h]], { seg: 32, sx: a, sy: b }), { at: [x, y, 0] });
     for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) leg(f, M.WAL, [x + sx * a * 0.5, y + sy * b * 0.45, h - 0.09], [x + sx * a * 0.62, y + sy * b * 0.62, 0], 0.06, 0.035);
-    f.block(x - a * 0.8, x + a * 0.8, y - b * 0.8, y + b * 0.8, 0, h);
+    f.block(x - a * 0.8, x + a * 0.8, y - b * 0.8, y + b * 0.8, 0, h, { low: true });
     return h;
   }
   // ---- Poul Henningsen's PH 5, hanging: three dished shades on a cord, the bulb hidden; ceiling zc above the frame
@@ -166,15 +166,7 @@ export function parts(K) {
     f.block(x0, x1, 0, t, 0, h);
   }
   // ---- a sheepskin lying over a seat (x0..x1, y0..y1 at height z): a lumpy pale pelt with a ragged edge
-  function sheepskin(f, x0, x1, y0, y1, z, o = {}) {
-    const ph = (x0 * 3.1 + y1 * 1.7) % 6;
-    const g = sheet((u, v) => {
-      const a = u * TAU, rx = (x1 - x0) / 2, ry = (y1 - y0) / 2, e = 1 + 0.07 * Math.sin(a * 5 + ph) + 0.05 * Math.sin(a * 9 + ph * 2);
-      const R = v * e, x = (x0 + x1) / 2 + Math.cos(a) * rx * R, y = (y0 + y1) / 2 + Math.sin(a) * ry * R;
-      return [x, y, z + 0.06 * (1 - v * v) + 0.025 * Math.sin(u * 40 + v * 9) * v + (o.drop && v > 0.82 ? -(v - 0.82) * o.drop * 5 * Math.max(0, Math.sin(a + (o.dropA ?? 0))) : 0)];
-    }, 36, 6, { thick: 0.05 });
-    put(f, o.mat ?? M.SHEEP, g);
-  }
+  const sheepskin = (f, x0, x1, y0, y1, z, o = {}) => K.sheepskin(f, (x0 + x1) / 2, (y0 + y1) / 2 + (o.drop ? 0.1 : 0), z, x1 - x0, y1 - y0 + (o.drop ?? 0) * 1.6, o.mat ?? M.SHEEP, o.drop ? { over: [(y1 - y0) / 2 - 0.1, o.drop] } : {});
 
   // ---- LP spines on a shelf (x0..x1 along x, spines at y = front, z the shelf): about 0.03 ft each, in colours
   const SPINE = ['c#1c1b1a/0.6', 'c#e6dfd0/0.7', 'c#7a2c22/0.6', 'c#2b4a5a/0.6', 'c#c9a043/0.6', 'c#3a4a32/0.6', 'c#d8cfbd/0.7', 'c#5a3a5a/0.6', 'c#b85a2a/0.6', 'c#262a33/0.6'];
@@ -270,13 +262,13 @@ export function parts(K) {
     for (let k = 0; k < 3; k++) { const a = k / 3 * TAU + 0.5; leg(f, M.IRON, [x + Math.cos(a) * 0.55, y + Math.sin(a) * 0.55, 0.62], [x + Math.cos(a) * 0.7, y + Math.sin(a) * 0.7, 0.12], 0.05, 0.04); }
     const L = (pts, seg, p0, pl) => { const g = new THREE.LatheGeometry(pts.map(([r, z]) => new THREE.Vector2(r, z)), seg, p0, pl); g.rotateX(Math.PI / 2); g.translate(x, y, 0); g.clearGroups(); return g; };
     const W0 = 0.78, Z0 = 1.05, Z1 = 2.25;                                // the window: +-0.62 rad about south, from z 1.05 to 2.0
-    put(f, M.IRON, L([[0, 0.6], [0.82, 0.6], [0.86, 0.65], [0.86, Z0]], 24));
-    put(f, M.IRON, L([[0.86, Z0], [0.86, Z1]], 24, W0, TAU - 2 * W0));
-    put(f, M.IRON, L([[0.86, Z1], [0.86, 2.8], [0.8, 2.9], [0.3, 3.0], [0.25, 3.05], [0, 3.05]], 24));
-    put(f, 'c#1a1410/0.95', L([[0.74, Z0], [0.74, Z1], [0, Z1]], 16, Math.PI / 2, Math.PI));      // the firebox's back
-    put(f, 'c#1a1410/0.95', L([[0, Z0 + 0.01], [0.84, Z0 + 0.01]], 16));
-    put(f, M.EMBER, L([[0, Z0 + 0.03], [0.5, Z0 + 0.03]], 12));             // the bed of embers
-    put(f, M.GLASS, L([[0.875, Z0], [0.875, Z1]], 8, -W0, 2 * W0));
+    put(f, M.IRON, L([[0, 0.6], [0.82, 0.6], [0.86, 0.65], [0.86, Z0]], 48));
+    put(f, M.IRON, L([[0.86, Z0], [0.86, Z1]], 48, W0, TAU - 2 * W0));
+    put(f, M.IRON, L([[0.86, Z1], [0.86, 2.8], [0.8, 2.9], [0.3, 3.0], [0.25, 3.05], [0, 3.05]], 48));
+    put(f, 'c#1a1410/0.95', L([[0.74, Z0], [0.74, Z1], [0, Z1]], 28, Math.PI / 2, Math.PI));      // the firebox's back
+    put(f, 'c#1a1410/0.95', L([[0, Z0 + 0.01], [0.84, Z0 + 0.01]], 40));
+    put(f, M.EMBER, L([[0, Z0 + 0.03], [0.5, Z0 + 0.03]], 32));             // the bed of embers
+    put(f, M.GLASS, L([[0.875, Z0], [0.875, Z1]], 18, -W0, 2 * W0));
     for (const sg of [-1, 1]) { const a = -Math.PI / 2 + sg * W0; f.box(M.IRON, x + Math.cos(a) * 0.87 - 0.03, x + Math.cos(a) * 0.87 + 0.03, y + Math.sin(a) * 0.87 - 0.03, y + Math.sin(a) * 0.87 + 0.03, Z0, Z1); }
     tube(f, M.BRASS, [[x + 0.53, y - 0.67, 1.8], [x + 0.62, y - 0.79, 1.8], [x + 0.62, y - 0.79, 1.55], [x + 0.53, y - 0.67, 1.55]], 0.028, 6);
     f.cyl(M.IRON, x, y, 3.04, ceil, 0.24, 0.24, 14);

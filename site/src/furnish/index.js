@@ -12,8 +12,10 @@
 //   banya         The Tea Room (with the nail corner), The Banya, The Parnaya, The Treatment Room
 //   up_west       The Gallery, The Suite, The Bath, The Consulting Room
 //   up_east       The Quiet Room
-const ALL = ['stair_hall', 'larder', 'pool_chapel', 'banya', 'up_west', 'up_east', 'laundry'];      // laundry: The Laundry, The Linen Closet
-const FITTED = ['up_east', 'banya', 'pool_chapel', 'stair_hall', 'larder', 'up_west', 'laundry'];      // (none yet: the ground storey was raised 2 ft after the first re-fits; each file is switched on once its agent has checked it against that)
+//   laundry       The Laundry, The Linen Closet
+//   tree          The Tree Room
+const ALL = ['stair_hall', 'larder', 'pool_chapel', 'banya', 'up_west', 'up_east', 'laundry', 'tree'];
+const FITTED = ['up_east', 'banya', 'pool_chapel', 'stair_hall', 'larder', 'up_west', 'laundry', 'tree'];      // (none yet: the ground storey was raised 2 ft after the first re-fits; each file is switched on once its agent has checked it against that)
 const asked = (new URLSearchParams(globalThis.location?.search ?? '').get('fit') ?? '').split(',');
 const want = ALL.filter(k => FITTED.includes(k) || asked.includes(k) || asked.includes('all'));
 const loaded = (await Promise.all(want.map(k => import(`./${k}.js`).then(m => [k, m.default]).catch(e => { console.error('furnish file ' + k + '.js did not load:', e); return null; })))).filter(Boolean);

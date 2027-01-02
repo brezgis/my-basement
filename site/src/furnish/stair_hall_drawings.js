@@ -1,136 +1,89 @@
-// stair_hall: the drawings hung on the stair, painted on canvases from the building's own numbers (spanya.js and
-// campus.js, the three-quarter plan of 21 November 2026), in sepia ink on laid paper, as if the staff had measured the
-// place themselves: a plan of the ground storey with a red dot on the stair, and a long section along the way in.
-// Every line here comes from a figure in spanya.js; nothing is invented except the hand.
+// stair_hall: the three drawings hung on the stair, in the manner of an architect's office of about 1910: the plan of the
+// ground storey, the long section along the way in, and the plan of the upper storey. Everything that is a figure is
+// read from the building as it was built (f.survey(): its walls, doors, flights, rooms and furniture) and from the
+// walks' own record (cliff-walks.js FIT), so that the sheets follow the building; only the words and where they stand
+// are written here. The drawing itself is the engine's (shared/draughting.js). Each is drawn when the stair's lettering
+// is made, and once more when the last room has been furnished.
 
-import { F, paper, T } from '../boards.js';
+import { drawingSheet, planOn, sectionOn } from 'shared/draughting.js';
+// (campus.js's figures and the walks' record come by spanya.js's note of the site: importing them here would go round in a ring)
+let COURT, DOORS, MEADOW, FRONT, FIT, WALKS;
 
-const INK = '#3b2a1c', RED = '#9a3324', WASH = 'rgba(120,150,170,0.32)', POCHE = 'rgba(59,42,28,0.82)';
+const OFFICE = 'OFFICE OF WORKS BELOW', SHEETS = 3;
+const STAMP = { ring: 'EXAMINED BY LAMPLIGHT · AND FOUND DRY · ', lines: ['PASSED', 'mostly', 'No. 30'] };
+const clean = n => n.replace(/^The /, '').toUpperCase();
 
-// a wobbly pen: every segment is cut into short lengths that stray a little, the width breathing
-function pen(g, seed = 1) {
-  let s = seed;
-  const r = () => ((s = (s * 16807) % 2147483647) / 2147483647) - 0.5;
-  const stroke = (pts, lw, col = INK, close = false) => {
-    const P = close ? [...pts, pts[0]] : pts;
-    g.strokeStyle = col; g.lineCap = 'round'; g.lineJoin = 'round';
-    for (let k = 0; k < P.length - 1; k++) {
-      const [x0, y0] = P[k], [x1, y1] = P[k + 1], L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.round(L / 14));
-      g.beginPath(); g.moveTo(x0 + r() * 0.8, y0 + r() * 0.8);
-      for (let i = 1; i <= n; i++) { const t = i / n; g.lineTo(x0 + (x1 - x0) * t + r() * 0.9, y0 + (y1 - y0) * t + r() * 0.9); }
-      g.lineWidth = lw * (0.85 + r() * 0.35); g.stroke();
-    }
-  };
-  return { stroke, r };
+// The storey a room is on: the rooms off the stair's landings are drawn with the ground storey, each cut above its own floor
+const flat = S => S.rooms.find(r => r.name === 'The Hall'), upper = S => S.rooms.find(r => r.name === 'The Suite');
+const landings = S => S.flights.filter(f => f.ax === 'X' && f.lo < DOORS.Y && f.hi > DOORS.Y && f.from < flat(S).X0).sort((a, b) => b.from - a.from);      // the three flights of the way in, from the foot up
+
+// the paths outside: each walk's ledge as it was cut, with its risers, as far as the sheet goes
+const ledges = () => ['west', 'east'].filter(k => FIT[k]).map(k => {
+  const F = FIT[k], C = F.cols.slice(1, F.treads.at(-1).c1 + 1), walk = WALKS[k], back = [...walk.map(p => [p[0], Math.min(p[2], FRONT)]), ...C.map(c => c.back)];
+  return { back, pts: [...walk.map(p => [p[0], p[1]]), ...C.map(c => c.out), ...back.slice().reverse()], treads: F.treads.slice(1).map(t => [C[t.c0]?.out, C[t.c0]?.back]).filter(t => t[0]) };
+});
+// the cliff's line, at the height of the cut: the outermost rock in every two feet of it, and the back of a path where there is one
+function cliff(S, h, X0, X1, paths = []) {
+  const lines = S.cuts.find(c => c.h !== undefined && Math.abs(c.h - h) < 0.1)?.lines ?? [], n = Math.ceil((X1 - X0) / 2), out = Array(n + 1).fill(null);
+  for (const [xa, ya, xb, yb] of lines) for (const [x, y] of [[xa, ya], [xb, yb]]) { const i = Math.round((x - X0) / 2); if (i >= 0 && i <= n && y > -40) out[i] = Math.min(out[i] ?? 99, y); }
+  const pts = []; let last = null; out.forEach((y, i) => { const X = X0 + i * 2; if (X > 13 && X < 107.5) y = FRONT; else y = y === null || y > FRONT + 6 ? last ?? FRONT : y; for (const l of paths) { const q = l.back.filter(p => Math.abs(p[0] - X) < 2.4).map(p => p[1]); if (q.length && (X < 13 || X > 107.5)) y = Math.min(...q) - 0.7; } last = y; pts.push([X, y]); });
+  return pts;
 }
+const block = (D, x0, y0, x1, y1, title, sub, n, more = []) => D.titleBlock(x0, y0, x1, y1, { office: OFFICE, title: title, sub, sheet: `${n}/${SHEETS}`, signed: ['Approved', 'Cosima'],
+  rows: [['Measured', 'Dolly, with a washing line'], ['Drawn', 'Hush, without comment'], ['Checked', 'Ding, seven times'], ...more] });
+const sheet = (survey, draw, paper = '#ebe1ca') => { const d = (g, W, H) => { const S = survey(); ({ COURT, DOORS, MEADOW, FRONT, FIT, WALKS } = S.notes.find(n => n.kind === 'site')); d.late = S.settled ? null : S.ready; g.save(); draw(drawingSheet(g, W, H, { seed: 17, paper }), S, W, H); g.restore(); }; return d; };
+function heading(D, x, y, a, b, k = 1) { D.letters('ANNA’S BASEMENT', x, y, 66 * k, { sp: 0.13 }); D.line([[x - 120 * D.u * k, y + 47 * D.u * k], [x + 120 * D.u * k, y + 47 * D.u * k]], D.PEN.fine); D.letters(a, x, y + 84 * D.u * k, 40 * k, { it: true }); if (b) D.letters(b, x, y + 130 * D.u * k, 24 * k, { it: true }); }
 
-const arc = (cx, cy, rad, a0, a1, n = 48) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + ((a1 - a0) * i) / n; return [cx + rad * Math.cos(a), cy + rad * Math.sin(a)]; });
+// ---- sheet 1: the ground storey, and the way in to it ---------------------------------------------------------------
+export const groundPlan = S => sheet(S, (D, S, W, H) => {
+  const u = D.u, B = D.border(), F1 = flat(S).floor, F2 = upper(S).floor, L = landings(S), west = flat(S).X0 - 2;
+  const cut = (X, Y, w) => { if (X > west || X > -4 && Y > 45) return F1 + 4; const r = S.rooms.find(q => q.name !== 'The Stair' && q.name !== 'The Old Cave' && X > q.X0 - 2 && X < q.X1 + 2 && Y > q.Y0 - 2 && Y < q.Y1 + 2 && q.X1 < west + 4); if (r) return r.floor + 4; const f = L.find(q => X > q.to - 0.01); return !f ? L[2].h1 - 1 : X > f.from ? f.h0 + 4 : Math.min(f.h1 + 1, MEADOW - 1); };
+  const on = (n, r) => n !== 'The Old Cave' && (r.floor === undefined || r.X1 < west + 4 || (r.floor < F2 - 1 && r.floor < F1 + 4));
+  const names = { 'The Hall': { text: 'HALL', at: [24.5, 33] }, 'The Listening Room': { text: 'LISTENING\nROOM', at: [27, 54], it: false }, 'The Cave': { text: 'CAVE', size: 20, at: [4.8, 57] }, 'The Chapel': { text: 'CHAPEL', at: [60, 107.5] }, 'The Pool': { text: 'POOL', at: [60, 56.5] },
+    'The Tea Room': { text: 'TEA\nROOM', at: [95, 30], it: false, size: 22 }, 'The Banya': { text: 'BANYA', at: [95, 48] }, 'The Parnaya': { text: 'PARNAYA', size: 17 }, 'The Treatment Room': { text: 'TREATMENT\nROOM', size: 13, it: false, at: [101, 63.5] }, 'The Laundry': { text: 'LAUNDRY', size: 17 }, 'The Linen Closet': { text: 'linen', size: 15, it: true },
+    'The Stair': null, 'The Tree Room': { text: 'TREE\nROOM', size: 17, it: false }, court: { text: 'COURTYARD\nopen to the sky', at: [60, 33], size: 30 }, edge: { text: 'WARM POOL', at: [60, 8.1], size: 15, clear: false } };
+  for (const n of S.notes) if (n.kind === 'room' && names[n.name]) names[n.name].at = [n.ring.X, n.ring.Y];
+  for (const r of S.rooms) if (on(r.name, r) && !(r.name in names)) names[r.name] = { text: clean(r.name), size: Math.min(20, (r.X1 - r.X0) * 1.5) };      // (a room that was not here when this was written)
+  const paths = ledges(), E = cliff(S, F1 + 4, -64, 122, paths), box = [B.x0 + 4 * u, B.y0 + 4 * u, B.x1 - 4 * u, B.y1 - 10 * u], view = [-62, 120, -9.5, 116];
+  const { P, s } = planOn(D, S, { box, view, cut, rooms: on, names, edge: E, ledges: paths, dot: [(L[2].from + L[1].to) / 2, DOORS.Y], dotSize: 8 });
+  const say = (t, X, Y, k = 20, q = {}) => D.letters(t, ...P(X, Y), k, { it: true, ...q });
+  say('the cellar doors', -47.5, 33.6, 19); say('the way in', 5, 34, 19); say('You are here.', -32.2, 21.3, 19, { col: D.RED });
+  if (FIT.lookout) say('the Lookout', FIT.lookout.X, FIT.lookout.Y, 19); if (FIT.mouth) say('to the Old Cave', 112, -3.6, 19);
+  say('the clouds', 60, -4.5, 26, { sp: 0.3 });
+  heading(D, ...P(-19, 104), 'Plan of the Ground Storey', 'cut four feet above each floor');
+  D.scaleBar(...P(-57, -6.6), s, 30, {}); D.northPoint(...P(-52, 76), 44);
+  const [bx, by] = P(81, 114.5); block(D, bx, by, B.x1, by + 322 * u, 'GROUND STOREY', 'with the walks and the way in', 1, [['Ceilings', `${Math.round(flat(S).ceil - F1)} feet in the hall`]]);
+  D.stamp(...P(-44, 58), 74, STAMP);
+});
 
-// ---- the plan of the ground storey --------------------------------------------------------------------------------
-// The figures, as spanya.js: the box of rooms X 12..108, Y 16..74 (walls 1.5 thick, partitions 0.5); the courtyard a
-// circle at (60, 28), radius 24 to its wall's middle; the way in Y 25..31 from the cellar doors at X -55.2 (three flights:
-// -53.2..-38.2, -26.2..-11.2, -3.2..10.8); the hall | listening room wall at Y 40.5 (opening X 27.5..32.1), the same on
-// the east (opening X 88..92.6); the middle's sides at X 43 and 77; the pool basin X 50..70, Y 57.5..67.5; the chapel
-// X 46..74 to Y 101 with its shaft at (60, 87.5); the cave X -2.5..12, Y 50..64; the banya's walls at Y 55.3 and X 95.3.
-export function drawPlan(g, W, H) {
-  paper(g, W, H, '#eee3c9', 11);
-  const { stroke } = pen(g, 7);
-  const EX0 = -62, EX1 = 112, EY0 = 12, EY1 = 104, top = H * 0.17;
-  const m = W * 0.04, s = Math.min((W - 2 * m) / (EX1 - EX0), (H - top - H * 0.04) / (EY1 - EY0));
-  const ox = m + ((W - 2 * m) - (EX1 - EX0) * s) / 2, P = (X, Y) => [ox + (X - EX0) * s, top + (EY1 - Y) * s];
-  const R = (X0, X1, Y0, Y1) => [P(X0, Y0), P(X1, Y0), P(X1, Y1), P(X0, Y1)];
-  const fillR = (X0, X1, Y0, Y1, c) => { const [a, b] = [P(X0, Y1), P(X1, Y0)]; g.fillStyle = c; g.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); };
-  const lw = Math.max(2.4, s * 0.62), BG = '#eee3c9';
-  // the rock, hatched
-  g.save(); g.strokeStyle = 'rgba(59,42,28,0.3)'; g.lineWidth = 1;
-  for (let x = -H; x < W; x += s * 3.2) { g.beginPath(); g.moveTo(x, top - s * 2); g.lineTo(x + H, top + H); g.stroke(); }
-  g.restore();
-  const clear = (X0, X1, Y0, Y1) => fillR(X0, X1, Y0, Y1, BG);
-  clear(12, 108, 16, 74); clear(-2.5, 12, 50, 64); clear(46, 74, 74, 101); clear(-56, 12, 24.5, 31.5); fillR(-200, 300, 0, 16.75, BG);
-  g.fillStyle = BG; g.beginPath(); arc(...P(60, 28), 25 * s, 0, Math.PI * 2).forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.fill();
-  stroke([P(EX0, 16.75), P(EX1, 16.75)], lw * 0.8);
-  T(g, 'the cliff · the clouds below', ...P(-26, 13.8), s * 3.0, INK, { f: F.caveat, w: 600 });
-  const wall = (X0, X1, Y0, Y1) => fillR(X0, X1, Y0, Y1, POCHE);
-  // the outer walls (the stair's doorway and the cave's door left open), the south walls with their windows
-  wall(12, 13.5, 16, 25.3); wall(12, 13.5, 30.7, 54); wall(12, 13.5, 57, 74); wall(12, 108, 72.5, 74); wall(106.5, 108, 16, 74);
-  wall(13.5, 38.8, 16, 17.5); wall(81.2, 106.5, 16, 17.5);
-  for (const [a, b] of [[16.5, 23.5], [89.5, 96.5]]) { clear(a, b, 16, 17.5); stroke([P(a, 16.75), P(b, 16.75)], lw * 0.5); }
-  // partitions
-  wall(13.5, 27.5, 40.25, 40.75); wall(32.1, 38.2, 40.25, 40.75); wall(81.8, 88, 40.25, 40.75); wall(92.6, 106.5, 40.25, 40.75);
-  for (const X of [43, 77]) { const y0 = 28 + Math.sqrt(24 * 24 - (X - 60) ** 2) + 0.7; wall(X - 0.25, X + 0.25, y0, 59.2); wall(X - 0.25, X + 0.25, 63.8, 72.5); }
-  wall(84.2, 106.5, 55.05, 55.55); clear(86.8, 89.8, 55, 55.6); clear(98, 101, 55, 55.6); wall(84.25, 84.75, 55.3, 72.5); wall(95.05, 95.55, 55.3, 72.5);
-  wall(-3.5, -2.5, 49, 65); wall(-2.5, 12, 49, 50); wall(-2.5, 12, 64, 65);
-  wall(44.5, 46, 74, 102.5); wall(74, 75.5, 74, 102.5); wall(46, 74, 101, 102.5);
-  // the courtyard: its wall with three glazed bays, an old pine, the edge pool at the brink
-  const C = P(60, 28), rr = 24 * s;
-  g.lineWidth = 1.5 * s; g.strokeStyle = POCHE; g.beginPath(); arc(C[0], C[1], rr, Math.PI + 0.5, Math.PI * 2 - 0.5).forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke();
-  stroke(arc(C[0], C[1], rr, 0.5, Math.PI - 0.5, 30), lw * 0.7);
-  for (const [X, Y] of [[36, 28], [60, 52], [84, 28]]) { g.fillStyle = BG; g.beginPath(); g.arc(...P(X, Y), 3.2 * s, 0, Math.PI * 2); g.fill(); }
-  g.fillStyle = 'rgba(70,100,60,0.35)'; g.beginPath(); g.arc(...P(67, 36), 4 * s, 0, Math.PI * 2); g.fill(); stroke(arc(...P(67, 36), 4 * s, 0, Math.PI * 2, 18), lw * 0.4);
-  g.fillStyle = WASH; g.beginPath(); arc(C[0], C[1], rr * 0.97, Math.PI - 0.35, 0.35).forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.fill();
-  // the pool, and the chapel's shaft
-  fillR(50, 70, 57.5, 67.5, WASH); stroke(R(50, 70, 57.5, 67.5), lw * 0.6, INK, true);
-  for (let i = 1; i < 6; i++) stroke([P(50 + i, 57.9), P(50 + i, 67.1)], lw * 0.3);
-  stroke(arc(...P(60, 87.5), 3 * s, 0, Math.PI * 2, 20), lw * 0.6); stroke(arc(...P(60, 87.5), 3.7 * s, 0, Math.PI * 2, 20), lw * 0.3);
-  // the stair to the upper floor (in the listening room), and the way in
-  stroke(R(17.5, 32, 68.4, 72.4), lw * 0.5, INK, true); for (let i = 1; i < 16; i++) { const X = 17.5 + i * (14.5 / 16); stroke([P(X, 68.4), P(X, 72.4)], lw * 0.3); }
-  stroke([P(-56, 24.5), P(12, 24.5)], lw * 1.3); stroke([P(-56, 31.5), P(12, 31.5)], lw * 1.3); stroke([P(-55.7, 24.5), P(-55.7, 31.5)], lw * 1.3);
-  for (const [foot, head, N] of [[-38.2, -53.2, 16], [-11.2, -26.2, 16], [10.8, -3.2, 16]]) { stroke(R(head, foot, 25, 31), lw * 0.4, INK, true); for (let i = 1; i < N; i++) { const X = foot - i * ((foot - head) / N); stroke([P(X, 25), P(X, 31)], lw * 0.25); } }
-  stroke([P(-52, 28), P(8, 28)], lw * 0.5, RED); stroke([P(5.8, 29.3), P(8.6, 28), P(5.8, 26.7)], lw * 0.5, RED);
-  T(g, 'DOWN', ...P(-46, 34.5), s * 2.8, RED, { f: F.goudy, ls: s * 0.4 });
-  stroke([P(-55.2, 25), P(-39.2, 31)], lw * 0.25); stroke([P(-55.2, 31), P(-39.2, 25)], lw * 0.25);
-  g.fillStyle = RED; g.beginPath(); g.arc(...P(-32.2, 28), s * 1.1, 0, Math.PI * 2); g.fill();
-  // names, by hand
-  const name = (t, X, Y, k = 1) => T(g, t, ...P(X, Y), s * 3.4 * k, INK, { f: F.caveat, w: 600 });
-  name('The Hall', 22, 34); name('Listening Room', 27, 50); name('Cave', 4.7, 57, 0.8); name('Pool', 60, 70.2, 0.9); name('Chapel', 60, 95, 0.9); name('Courtyard', 60, 33, 1.1);
-  name('Tea Room', 95, 33); name('Banya', 95, 48); name('Parnaya', 90, 64, 0.8); name('Treatment', 101, 64, 0.65); name('the way in', -20, 21);
-  // the title, a north arrow and a scale
-  T(g, 'ANNA’S BASEMENT', W / 2, H * 0.06, H * 0.06, INK, { f: F.goudy, ls: H * 0.012 });
-  T(g, 'plan of the ground storey', W / 2, H * 0.115, H * 0.032, INK, { f: F.goudy, it: true });
-  const [nx, ny] = [W - m - s * 6, H * 0.08];
-  stroke([[nx, ny + s * 5], [nx, ny - s * 3]], lw * 0.6); stroke([[nx - s * 1.4, ny - s * 1], [nx, ny - s * 3.2], [nx + s * 1.4, ny - s * 1]], lw * 0.6); T(g, 'N', nx, ny + s * 7, s * 2.4, INK, { f: F.goudy });
-  const [sx, sy] = [m + s * 2, H * 0.09];
-  for (let i = 0; i < 3; i++) { g.fillStyle = i % 2 ? BG : INK; g.fillRect(sx + i * 10 * s, sy, 10 * s, s * 0.9); }
-  g.strokeStyle = INK; g.lineWidth = 1; g.strokeRect(sx, sy, 30 * s, s * 0.9);
-  for (const [i, t] of [[0, '0'], [1, '10'], [3, '30 ft']]) T(g, t, sx + i * 10 * s, sy + s * 2.6, s * 1.8, INK, { f: F.goudy });
-}
+// ---- sheet 2: the long section, along the way in and across the courtyard, looking north -----------------------------------
+export const longSection = (S, at) => sheet(S, (D, S, W, H) => {
+  const u = D.u, B = D.border(), F1 = flat(S).floor, L = landings(S), west = flat(S).X0, view = [-64, 112, -8, 42];
+  const top = L[2].h1, roof = S.notes.find(n => n.kind === 'soffit'), holes = [[[L[2].to - 2, top], ...roof.pts, [west, F1],
+    [L[0].from, F1], [L[0].to, L[0].h1], [L[1].from, L[1].h0], [L[1].to, L[1].h1], [L[2].from, L[2].h0], [L[2].to, top]]];
+  const box = [B.x0 + 2 * u, B.y0 + 92 * u, B.x1 - 2 * u, B.y1 - 6 * u];
+  const names = { 'The Hall': { text: 'HALL', size: 21, at: [21, 6] }, 'The Suite': { text: 'SUITE', size: 19 }, 'The Tea Room': { text: 'TEA ROOM', size: 21, at: [99.6, 6] }, court: { text: 'COURTYARD', at: [60, 26], size: 26 } };
+  const { P, s } = sectionOn(D, S, { box, view, Y: DOORS.Y, names, holes, shaped: ['The Stair'], rooms: n => n !== 'The Stair' && n !== 'The Old Cave', air: [{ X: COURT.X, h0: 0.34, h1: 45, reach: COURT.r + 1.5 }], doors: w => w.ax === 'X' && w.c > DOORS.Y && w.c < DOORS.Y + 5 && w.b < west + 1, ground: 0.34, curveTop: MEADOW,
+    bays: w => w.ax === 'X' && Math.abs(w.c - (COURT.Y + Math.sqrt(COURT.r ** 2 - 4.45 ** 2))) < 0.3 && w.a > 50 && w.b < 70, wall: (a, b) => a > west - 2.2, slab: l => !(l.b < west && l.h1 > 20.5), dot: [at, L[1].h0 + (L[1].h1 - L[1].h0) * (L[1].from - at) / (L[1].from - L[1].to) + 3.6], dotSize: 7 });
+  D.line(roof.pts.map(p => P(...p)), D.PEN.mid); D.line(roof.doors.map(p => P(...p)), D.PEN.heavy);
+  D.fill([[L[2].from, L[1].h1], [L[1].to, L[1].h1], [L[1].to, L[1].h1 - 0.35], [L[2].from, L[1].h1 - 0.35]].map(p => P(...p)));
+  const mid = (a, b) => (a + b) / 2, say = (t, X, h, k = 19, q = {}) => { const [x, y] = P(X, h), w = t.length * 0.24 * k * u, e = k * 0.62 * u; D.fill([[x - w, y - e], [x + w, y - e], [x + w, y + e], [x - w, y + e]], D.PAPER, 0.82); D.letters(t, x, y, k, { it: true, ...q }); };
+  say('the cellar doors', L[2].to + 3, top + 6); say('first landing', mid(L[2].from, L[1].to), L[1].h1 - 2.4); say('second landing', mid(L[1].from, L[0].to), L[0].h1 - 2.4); say('You are here.', at + 2, L[1].h0 + 17.4, 19, { col: D.RED });
+  // the heights, on a staff at the left
+  const X = -62; D.line([P(X, 0), P(X, top)], D.PEN.fine); for (const [h, t] of [[0, 'courtyard, 0'], [L[0].h1, `${Math.round(L[0].h1)} ft`], [L[1].h1, `${Math.round(L[1].h1)} ft`], [top, `${Math.round(top)} ft`]]) { D.line([P(X - 0.8, h), P(X + 0.8, h)], D.PEN.fine); D.letters(t, ...P(X + 1.6, h), 16, { it: true, a: 'left' }); }
+  const cx = (B.x0 + B.x1) / 2 - 60 * u; D.letters('SECTION ALONG THE WAY IN', cx, B.y0 + 34 * u, 46, { sp: 0.14 }); D.letters('looking north, from the cellar doors to the tea room', cx, B.y0 + 76 * u, 25, { it: true });
+  D.scaleBar(P(-58, 0)[0], B.y1 - 34 * u, s, 30); block(D, B.x1 - 400 * u, B.y0, B.x1, B.y0 + 250 * u, 'SECTION', 'on the axis of the courtyard', 2, []); D.stamp(B.x0 + 120 * u, B.y0 + 96 * u, 66, { ...STAMP, turn: 0.13 });
+});
 
-// ---- the long section along the way in, looking north ----------------------------------------------------------------
-export function drawSection(g, W, H) {
-  paper(g, W, H, '#efe5cc', 21);
-  const { stroke, r } = pen(g, 13);
-  const EX0 = -64, EX1 = 112, h0 = -10, h1 = 44;
-  const m = W * 0.03, top = H * 0.16, s = Math.min((W - 2 * m) / (EX1 - EX0), (H - top - H * 0.04) / (h1 - h0));
-  const P = (X, h) => [m + (X - EX0) * s, top + (h1 - h) * s], lw = Math.max(2.4, s * 0.55);
-  const poly = (pts, c) => { g.fillStyle = c; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(...P(...p)) : g.moveTo(...P(...p)))); g.closePath(); g.fill(); };
-  poly([[EX0, 30], [EX1, 30], [EX1, h1], [EX0, h1]], 'rgba(150,180,200,0.18)');
-  const rock = [[EX0, h0], [EX1, h0], [EX1, 30], [EX0, 30]];
-  poly(rock, 'rgba(110,92,70,0.28)');
-  g.save(); g.beginPath(); rock.forEach((p, i) => (i ? g.lineTo(...P(...p)) : g.moveTo(...P(...p)))); g.closePath(); g.clip();
-  g.strokeStyle = 'rgba(59,42,28,0.25)'; g.lineWidth = 1; for (let x = -H; x < W; x += s * 2.4) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + H, H); g.stroke(); }
-  g.restore();
-  const hole = (pts) => poly(pts, '#efe5cc');
-  // the way in, the west wing's two storeys, the courtyard under its vault of rock, the east wing
-  hole([[-56.2, 30.8], [-39.2, 30.8], [-39.2, 28.6], [-26.2, 28.6], [-11.2, 18.6], [-3.2, 18.6], [12, 9.1], [12, 0.4], [10.8, 0.4], [-3.2, 10], [-11.2, 10], [-26.2, 20], [-38.2, 20], [-53.2, 30]]);
-  hole([[13.5, 0.4], [36, 0.4], [36, 10.6], [13.5, 10.6]]); hole([[13.5, 11.5], [36, 11.5], [36, 19.8], [13.5, 19.8]]);
-  hole([[36, 0.34], [84, 0.34], [84, 22], [78, 27], [60, 29], [42, 27], [36, 22]]);
-  hole([[84, 0.4], [106.5, 0.4], [106.5, 10.6], [84, 10.6]]);
-  for (const [foot, head, lo, hi] of [[-38.2, -53.2, 20, 30], [-11.2, -26.2, 10, 20], [10.8, -3.2, 0.4, 10]]) {
-    const N = Math.round((hi - lo) / 0.62), rise = (hi - lo) / N, run = (foot - head) / N, pts = [[foot, lo]];
-    for (let i = 0; i < N; i++) { const u = foot - i * run; pts.push([u, lo + (i + 1) * rise], [u - run, lo + (i + 1) * rise]); }
-    stroke(pts.map(p => P(...p)), lw * 0.7);
-  }
-  stroke([P(-38.2, 20), P(-26.2, 20)], lw * 0.7); stroke([P(-11.2, 10), P(-3.2, 10)], lw * 0.7); stroke([P(10.8, 0.4), P(36, 0.4)], lw * 0.9);
-  stroke([P(EX0, 30), P(-56.2, 30)], lw);
-  for (let X = EX0 + 1; X < -57; X += 1.6) stroke([P(X, 30), P(X + r() * 0.8, 30.7 + r() * 0.5)], lw * 0.35, '#5d6b3c');
-  stroke([P(-56.2, 30.6), P(-47.7, 36.2), P(-39.2, 30.6)], lw * 1.1, '#39503f');      // the cellar doors, shut
-  stroke([P(36, 0.4), P(36, 9.3)], lw * 0.4); stroke([P(84, 0.4), P(84, 9.3)], lw * 0.4); stroke([P(36, 11.5), P(36, 19.8)], lw * 0.6);
-  stroke([P(36, 0.34), P(84, 0.34)], lw * 0.8);
-  stroke([P(67, 0.34), P(66.4, 8), P(67.6, 14)], lw * 0.9, '#4b3a28');
-  g.fillStyle = 'rgba(60,85,55,0.55)'; for (const [X, h, rad] of [[65, 13, 2.8], [69, 15, 3.0], [67, 17, 2.4]]) { g.beginPath(); g.ellipse(...P(X, h), rad * s, rad * s * 0.45, 0, 0, Math.PI * 2); g.fill(); }
-  const say = (t, X, h, k = 1, col = INK) => T(g, t, ...P(X, h), s * 3.0 * k, col, { f: F.caveat, w: 600 });
-  say('the meadow', -20, 33.5); say('cellar doors', -47.7, 38.8, 0.85); say('landing', -32.2, 23.4, 0.85); say('landing', -7.2, 13.4, 0.85);
-  say('The Hall', 24.7, 5.5); say('the suite', 24.7, 15.5, 0.9); say('the courtyard', 60, 4.5, 0.95); say('the rock', -20, -5, 1.1, '#5a4a38');
-  T(g, 'Section along the way in, looking north', W / 2, H * 0.06, H * 0.055, INK, { f: F.goudy, it: true });
-  T(g, 'from the cellar doors, 30 ft down by three flights and two landings, to the hall', W / 2, H * 0.115, H * 0.034, INK, { f: F.goudy });
-}
+// ---- sheet 3: the upper storey ------------------------------------------------------------------------------------------
+export const upperPlan = S => sheet(S, (D, S, W, H) => {
+  const u = D.u, B = D.border(), F2 = upper(S).floor, lo = flat(S).floor, view = [-2, 122, 3, 80];
+  const on = (n, r) => n !== 'The Old Cave' && n !== 'The Stair' && r.X0 > 11 && ((r.floor > F2 - 1 && r.floor < F2 + 4) || n === 'The Listening Room' && r.floor < F2 && r.floor > lo + 4);
+  const names = { 'The Suite': { text: 'SUITE', at: [30.5, 32] }, 'The Bath': { text: 'BATH', size: 18 }, 'The Gallery': { text: 'GALLERY', size: 20, at: [19.3, 47] }, 'The Consulting Room': { text: 'CONSULTING\nROOM', size: 19, it: false, at: [34, 48] }, 'The Quiet Room': { text: 'QUIET ROOM', size: 28, at: [60, 65] },
+    'The East Suite': { text: 'EAST SUITE', size: 24, at: [90, 57] }, 'The East Bath': { text: 'BATH', size: 18 }, 'The Listening Room': { text: 'open to the\nlistening room', it: true, size: 17, at: [34, 66.6], fixed: true }, court: { text: 'the courtyard, below', it: true, at: [60, 32], size: 24 } };
+  for (const r of S.rooms) if (on(r.name, r) && !(r.name in names)) names[r.name] = { text: clean(r.name), size: 18 };
+  const box = [B.x0 + 4 * u, B.y0 + 150 * u, B.x1 - 4 * u, B.y1 - 8 * u];
+  const { P, s } = planOn(D, S, { box, view, cut: F2 + 4, rooms: on, names, edge: cliff(S, F2 + 4, -4, 124), reach: 7, plain: ['The Listening Room'], notes: n => n.kind === 'paving' || n.name === 'edge pool' });
+  heading(D, (B.x0 + B.x1) / 2 - 90 * u, B.y0 + 54 * u, 'Plan of the Upper Storey', null, 0.95);
+  D.scaleBar(...P(14, 8), s, 20); D.northPoint(B.x0 + 74 * u, B.y0 + 92 * u, 42); block(D, B.x1 - 400 * u, B.y0, B.x1, B.y0 + 300 * u, 'UPPER STOREY', 'the bedrooms and the quiet rooms', 3, [['Noise', 'None was found.']]); D.stamp(...P(112.5, 33), 70, { ...STAMP, turn: -0.3 });
+}, '#d8ccb0');      // (it hangs under the landing's lamp, which bleached a paler sheet)

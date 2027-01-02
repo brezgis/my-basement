@@ -2,6 +2,8 @@
   {
     "slug": "sh_piranesi_metella",
     "title": "Plan of the Mausoleum of Caecilia Metella (Le Antichità Romane, tome 3, tavola 49)",
+    "artist": "Giovanni Battista Piranesi",
+    "year": "1756-57",
     "source": "Giovanni Battista Piranesi, 1756-57, etching; The Metropolitan Museum of Art, 360363, https://www.metmuseum.org/art/collection/search/360363",
     "licence": "Public domain (The Met Open Access, CC0)",
     "width_px": 600,
@@ -10,6 +12,8 @@
   {
     "slug": "sh_suavius_terme",
     "title": "Cross-section of a round temple [Pinaculu Termar], from Ruinarum variarum fabricarum delineationes",
+    "artist": "Lambert Suavius",
+    "year": "1554",
     "source": "Lambert Suavius, 1554, etching; The Metropolitan Museum of Art, 408629, https://www.metmuseum.org/art/collection/search/408629",
     "licence": "Public domain (The Met Open Access, CC0)",
     "width_px": 600,
@@ -18,6 +22,9 @@
   {
     "slug": "hokusai_cranes_pine",
     "title": "Cranes on a Snow-covered Pine (Katsushika Hokusai, c. 1834)",
+    "short": "Cranes on a Snow-covered Pine",
+    "artist": "Katsushika Hokusai",
+    "year": "c. 1834",
     "source": "https://www.artic.edu/artworks/21720",
     "licence": "Public domain (Art Institute of Chicago, CC0 open access)",
     "width_px": 471,
@@ -26,6 +33,8 @@
   {
     "slug": "kustodiev_russian_venus",
     "title": "Russian Venus",
+    "artist": "Boris Kustodiev",
+    "year": "1925-26",
     "source": "Boris Kustodiev, 1925-26, oil on canvas; Nizhny Novgorod State Art Museum; Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Kustodiev_russian_venus.jpg",
     "licence": "Public domain (the artist died in 1927)",
     "width_px": 866,
@@ -45,6 +54,8 @@
   {
     "slug": "uw_klee_knotted_net",
     "title": "Drawing Knotted in the Manner of a Net",
+    "artist": "Paul Klee",
+    "year": "1920",
     "source": "Paul Klee, 1920, ink on paper; The Metropolitan Museum of Art, Berggruen Klee Collection (1984.315.20), via Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Drawing_Knotted_in_the_Manner_of_a_Net_MET_DT7790.jpg",
     "licence": "CC0 (marked on Commons; the artist died in 1940)",
     "width_px": 670,
@@ -53,6 +64,8 @@
   {
     "slug": "uw_klee_rider",
     "title": "Rider Unhorsed and Bewitched",
+    "artist": "Paul Klee",
+    "year": "1920",
     "source": "Paul Klee, 1920, ink on paper; The Metropolitan Museum of Art, Berggruen Klee Collection, via Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Rider_Unhorsed_and_Bewitched_MET_DT7791.jpg",
     "licence": "CC0 (marked on Commons)",
     "width_px": 1000,
@@ -61,6 +74,8 @@
   {
     "slug": "uw_klee_kairouan_b",
     "title": "Episode B at Kairouan",
+    "artist": "Paul Klee",
+    "year": "1931",
     "source": "Paul Klee, 1931, ink on paper; The Metropolitan Museum of Art, Berggruen Klee Collection, via Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Episode_B_at_Kairouan_MET_DT7820.jpg",
     "licence": "CC0 (marked on Commons)",
     "width_px": 1000,
@@ -69,6 +84,8 @@
   {
     "slug": "uw_klee_forgetful_angel",
     "title": "Forgetful Angel (vergesslicher Engel)",
+    "artist": "Paul Klee",
+    "year": "1939",
     "source": "Paul Klee, 1939, pencil on paper; Zentrum Paul Klee, Bern; via Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Paul_Klee_~_vergesslicher_Engel_~_1939.jpg",
     "licence": "Public domain (the artist died in 1940)",
     "width_px": 597,
@@ -77,6 +94,8 @@
   {
     "slug": "uw_klee_phantom",
     "title": "Phantom Perspective",
+    "artist": "Paul Klee",
+    "year": "1920",
     "source": "Paul Klee, 1920, ink on paper; The Metropolitan Museum of Art, Berggruen Klee Collection, via Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Phantom_Perspective_MET_DT7788.jpg",
     "licence": "CC0 (marked on Commons)",
     "width_px": 1000,
@@ -85,6 +104,9 @@
   {
     "slug": "hiroshige_mishima_mist",
     "title": "Mishima: Morning Mist (Fifty-three Stations of the Tokaido) (Utagawa Hiroshige, c. 1833/34)",
+    "short": "Mishima: Morning Mist",
+    "artist": "Utagawa Hiroshige",
+    "year": "c. 1833/34",
     "source": "Art Institute of Chicago, https://www.artic.edu/artworks/10926",
     "licence": "Public domain (Art Institute of Chicago, CC0 open access)",
     "width_px": 1024,
@@ -93,6 +115,9 @@
   {
     "slug": "ue_hammershoi_rest",
     "title": "Rest (Hvile), Vilhelm Hammershøi, 1905",
+    "short": "Rest (Hvile)",
+    "artist": "Vilhelm Hammershøi",
+    "year": "1905",
     "source": "Musée d'Orsay, Paris; via Wikimedia Commons (Google Art Project), https://commons.wikimedia.org/wiki/File:Wilhelm_Hammersh%C3%B8i_-_Rest_-_Google_Art_Project.jpg",
     "licence": "Public domain",
     "width_px": 994,
@@ -101,6 +126,9 @@
   {
     "slug": "ue_hiroshige_shower",
     "title": "Sudden Shower over Shin-Ōhashi Bridge and Atake, Utagawa Hiroshige, 1857",
+    "short": "Sudden Shower over Shin-Ōhashi Bridge and Atake",
+    "artist": "Utagawa Hiroshige",
+    "year": "1857",
     "source": "One Hundred Famous Views of Edo; The Metropolitan Museum of Art (DP123602), via Wikimedia Commons",
     "licence": "CC0 / public domain",
     "width_px": 723,
@@ -109,6 +137,9 @@
   {
     "slug": "ue_goyo_combing",
     "title": "Woman in Blue Combing Her Hair, Hashiguchi Goyō, 1920",
+    "short": "Woman in Blue Combing Her Hair",
+    "artist": "Hashiguchi Goyō",
+    "year": "1920",
     "source": "Walters Art Museum (95.880), Baltimore, via Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Hashiguchi_Goyo_-_Woman_in_Blue_Combing_Her_Hair_-_Walters_95880.jpg",
     "licence": "Public domain",
     "width_px": 805,
@@ -117,6 +148,8 @@
   {
     "slug": "kustodiev_merchant_wife_tea",
     "title": "Merchant's Wife at Tea",
+    "artist": "Boris Kustodiev",
+    "year": "1918",
     "source": "Boris Kustodiev, 1918, oil on canvas; State Russian Museum, St Petersburg; Wikimedia Commons (Google Art Project), https://commons.wikimedia.org/wiki/File:Boris_Kustodiev_-_Merchant%27s_Wife_at_Tea_-_Google_Art_Project.jpg",
     "licence": "Public domain (the artist died in 1927)",
     "width_px": 1097,
@@ -125,6 +158,8 @@
   {
     "slug": "la_hokusai_stretching_cloth",
     "title": "Women on a Veranda Stretching Cloth to Dry",
+    "artist": "Katsushika Hokusai",
+    "year": "c. 1799",
     "source": "Katsushika Hokusai, c. 1799, colour woodblock print (surimono); Art Institute of Chicago 1925.3292, Clarence Buckingham Collection, https://www.artic.edu/artworks/24830",
     "licence": "Public domain (CC0, Art Institute of Chicago open access)",
     "width_px": 1200,
@@ -133,6 +168,9 @@
   {
     "slug": "hiroshige_kameido_plum",
     "title": "Plum Garden at Kameido (One Hundred Famous Views of Edo) (Utagawa Hiroshige, 1857)",
+    "short": "Plum Garden at Kameido",
+    "artist": "Utagawa Hiroshige",
+    "year": "1857",
     "source": "https://commons.wikimedia.org/wiki/File:Plum_garden_at_Kameido_(Kameido_umeyashiki)_(CBL_J_2693).jpg",
     "licence": "Public domain (Wikimedia Commons: Public domain)",
     "width_px": 704,
@@ -211,6 +249,9 @@
   {
     "slug": "aic_kandinsky_cannons",
     "title": "Improvisation No. 30 (Cannons), Vasily Kandinsky, 1913",
+    "short": "Improvisation No. 30 (Cannons)",
+    "artist": "Vasily Kandinsky",
+    "year": "1913",
     "source": "Art Institute of Chicago, 1931.511, https://www.artic.edu/artworks/8991",
     "licence": "Public domain (Art Institute of Chicago, CC0 open access)",
     "width_px": 843,
@@ -219,6 +260,9 @@
   {
     "slug": "aic_kandinsky_murnau",
     "title": "Houses at Murnau, Vasily Kandinsky, 1909",
+    "short": "Houses at Murnau",
+    "artist": "Vasily Kandinsky",
+    "year": "1909",
     "source": "Art Institute of Chicago, https://www.artic.edu/artworks/129849",
     "licence": "Public domain (Art Institute of Chicago, CC0 open access)",
     "width_px": 843,
@@ -227,6 +271,9 @@
   {
     "slug": "aic_marc_mill",
     "title": "The Bewitched Mill, Franz Marc, 1913",
+    "short": "The Bewitched Mill",
+    "artist": "Franz Marc",
+    "year": "1913",
     "source": "Art Institute of Chicago, https://www.artic.edu/artworks/9021",
     "licence": "Public domain (Art Institute of Chicago, CC0 open access)",
     "width_px": 829,
@@ -235,6 +282,9 @@
   {
     "slug": "aic_redon_flowers",
     "title": "Still Life with Flowers, Odilon Redon, about 1905",
+    "short": "Still Life with Flowers",
+    "artist": "Odilon Redon",
+    "year": "about 1905",
     "source": "Art Institute of Chicago, https://www.artic.edu/artworks/110982",
     "licence": "Public domain (Art Institute of Chicago, CC0 open access)",
     "width_px": 821,
@@ -263,6 +313,9 @@
   {
     "slug": "golden_autumn",
     "title": "Golden Autumn (Isaac Levitan, 1895)",
+    "short": "Golden Autumn",
+    "artist": "Isaac Levitan",
+    "year": "1895",
     "source": "https://commons.wikimedia.org/wiki/File:Levitan_Zolotaya_Osen.jpg",
     "licence": "Public domain (Wikimedia Commons). Pre-existing file; source identified after the fact by matching aspect ratio, so treat the exact file as probable.",
     "width_px": 1024,
@@ -291,6 +344,8 @@
   {
     "slug": "serov_girl_with_peaches",
     "title": "Girl with Peaches (Portrait of Vera Mamontova)",
+    "artist": "Valentin Serov",
+    "year": "1887",
     "source": "Valentin Serov, 1887, oil on canvas; State Tretyakov Gallery, Moscow; Wikimedia Commons (Google Art Project), https://commons.wikimedia.org/wiki/File:Valentin_Serov_-_%D0%94%D0%B5%D0%B2%D0%BE%D1%87%D0%BA%D0%B0_%D1%81_%D0%BF%D0%B5%D1%80%D1%81%D0%B8%D0%BA%D0%B0%D0%BC%D0%B8._%D0%9F%D0%BE%D1%80%D1%82%D1%80%D0%B5%D1%82_%D0%92.%D0%A1.%D0%9C%D0%B0%D0%BC%D0%BE%D0%BD%D1%82%D0%BE%D0%B2%D0%BE%D0%B9_-_Google_Art_Project.jpg",
     "licence": "Public domain (the artist died in 1911)",
     "width_px": 978,
@@ -309,6 +364,8 @@
   {
     "slug": "uw_van_gogh_irises",
     "title": "Irises",
+    "artist": "Vincent van Gogh",
+    "year": "1889",
     "source": "Vincent van Gogh, 1889, oil on canvas; J. Paul Getty Museum, Los Angeles; via Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Irises-Vincent_van_Gogh.jpg",
     "licence": "Public domain",
     "width_px": 1000,
@@ -550,5 +607,95 @@
     "licence": "Public domain",
     "width_px": 676,
     "height_px": 900
+  },
+  {
+    "slug": "la_morisot_laundry",
+    "title": "Hanging the Laundry out to Dry",
+    "artist": "Berthe Morisot",
+    "year": "1875",
+    "source": "Berthe Morisot, 1875, oil on canvas; National Gallery of Art, Washington, 1985.64.28, Collection of Mr. and Mrs. Paul Mellon, https://www.nga.gov/artworks/66426-hanging-laundry-out-dry",
+    "licence": "Public domain (CC0, National Gallery of Art open access)",
+    "width_px": 1600,
+    "height_px": 1299
+  },
+  {
+    "slug": "russow_1584_f34v",
+    "title": "Chronica der Provintz Lyfflandt, leaf 34 verso",
+    "artist": "Balthasar Russow",
+    "year": "1584",
+    "source": "Bavarian State Library (Bayerische Staatsbibliothek), Munich, bsb10208618, scan 84, https://www.digitale-sammlungen.de/view/bsb10208618?page=84",
+    "licence": "No Copyright, Non-Commercial Use Only (rightsstatements.org NoC-NC 1.0). Not covered by the licence of this repository.",
+    "width_px": 1200,
+    "height_px": 1547
+  },
+  {
+    "slug": "russow_1584_f34v_tree",
+    "title": "Chronica der Provintz Lyfflandt, leaf 34 verso, first paragraph",
+    "artist": "Balthasar Russow",
+    "year": "1584",
+    "source": "Bavarian State Library (Bayerische Staatsbibliothek), Munich, bsb10208618, scan 84, https://www.digitale-sammlungen.de/view/bsb10208618?page=84",
+    "licence": "No Copyright, Non-Commercial Use Only (rightsstatements.org NoC-NC 1.0). Not covered by the licence of this repository.",
+    "width_px": 1580,
+    "height_px": 880
+  },
+  {
+    "slug": "record_1441_ed1889",
+    "title": "Rules of the Blackheads of Reval, 1441, section 3",
+    "artist": "ed. Hermann Hildebrand",
+    "year": "1889",
+    "source": "Liv-, Est- und Curländisches Urkundenbuch, vol. 9, no. 696, p. 487, https://archive.org/details/bub_gb_DT0PAAAAYAAJ",
+    "licence": "Public Domain Mark 1.0 (scanned by Google, copy of the New York Public Library)",
+    "width_px": 1620,
+    "height_px": 470
+  },
+  {
+    "slug": "record_1510_ed1896",
+    "title": "Rules of the Blackheads of Riga, 1510, section 215",
+    "artist": "ed. Wilhelm Stieda and Constantin Mettig",
+    "year": "1896",
+    "source": "Schragen der Gilden und Aemter der Stadt Riga bis 1621, no. 113, p. 623, https://digi.econbiz.de/viewer/image/832850500/643/",
+    "licence": "Public Domain Mark 1.0 (ZBW, Kiel and Hamburg)",
+    "width_px": 1620,
+    "height_px": 470
+  },
+  {
+    "slug": "purvitis_winter",
+    "title": "Winter",
+    "artist": "Vilhelms Purvītis",
+    "year": "about 1910",
+    "source": "Latvian National Museum of Art, via Google Arts & Culture, https://commons.wikimedia.org/wiki/File:Vilhelms_Purv%C4%ABtis_-_Winter_-_Google_Art_Project.jpg",
+    "licence": "Public domain",
+    "width_px": 1700,
+    "height_px": 1167
+  },
+  {
+    "slug": "kaya_mantel",
+    "title": "Kaya",
+    "artist": "Dosseman (photograph)",
+    "year": "2010",
+    "source": "https://commons.wikimedia.org/wiki/File:Urfa_old_museum_Animal_statue,_Limestone,_Neolithic,_G%C3%B6bekli_Tepe_9172.jpg",
+    "licence": "CC BY-SA 4.0, scaled down",
+    "width_px": 420,
+    "height_px": 280
+  },
+  {
+    "slug": "family_mantel",
+    "title": "The family",
+    "artist": "Dosseman (photograph)",
+    "year": "2019",
+    "source": "https://commons.wikimedia.org/wiki/File:Urfa_museum_Animal_statues_G%C3%B6bekli_Tepe_-_Neolithic_age_4778.jpg",
+    "licence": "CC BY-SA 4.0, scaled down",
+    "width_px": 640,
+    "height_px": 426
+  },
+  {
+    "slug": "yavuz_mantel",
+    "title": "Yavuz",
+    "artist": "Bautsch (photograph)",
+    "year": "2026",
+    "source": "https://commons.wikimedia.org/wiki/File:Wildschweinskulptur.Kalkstein.Goebeliktepe.MNR.25853.Replik.P1067669.jpg",
+    "licence": "CC0, scaled down",
+    "width_px": 420,
+    "height_px": 315
   }
 ]

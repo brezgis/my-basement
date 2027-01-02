@@ -1,10 +1,10 @@
 // pool_chapel_parts.js: the pieces the Pool and the Chapel are furnished with (pool_chapel.js places them).
 // Everything is built in a kit frame (x along, y out toward the front, z up) and goes in through K.put, so it is
 // drawn with the room it stands in. Plants are grown the way Frond grows them on Vesper Street (the leaf and the
-// palm of ~/projects/town_walk/site/src/shops/plants.js, written again here for this kit).
+// palm of town/src/shops/plants.js, written again here for this kit).
 import * as THREE from 'three';
+import { leafKit, floorPot, kentia, fountainFern } from 'shared/kit/houseplants.js';
 
-const TAU = Math.PI * 2;
 
 // ---- materials: few families, so few draw calls -------------------------------------------------------------
 export const MAT = {
@@ -16,31 +16,11 @@ export const MAT = {
   CLAY: 'plaster#c07a58', CLAYD: 'plaster#8a5a44', SOIL: 'plaster#3a2214', GLAZE: 'plaster#2f4a44', GLAZE2: 'plaster#6b5a3e',
   STONE: 'limestone_smooth#b7ad9a', STONED: 'limestone_smooth#7c7366',     // a pale bench stone and a dark one
 };
-const LEAF = ['c#3f6233/0.55', 'c#4d7339/0.55', 'c#365a30/0.5'], FROND = ['c#4f7a3a/0.6', 'c#5f8a42/0.6', 'c#46703a/0.6'];
 
 // ---- small geometry ---------------------------------------------------------------------------------------------
-// The kit's leaf collector: triangles in a frame's feet, both faces, one mesh per colour (as Frond's buckets)
-export function leaves(K) {
-  const B = new Map();
-  const add = (f, col, list) => { let m = B.get(f); if (!m) B.set(f, (m = {})); (m[col] ??= []).push(...list); };
-  // one leaf from base, heading az, pitched up by pitch, L long, W half-wide: shape [[t, w], ...] along it
-  const SHAPE = { oval: [[0, 0], [0.35, 1], [0.72, 0.78], [1, 0]], lance: [[0, 0.25], [0.4, 1], [1, 0]], strap: [[0, 0.9], [0.55, 1], [1, 0]], heart: [[0, 0], [0.1, 0.85], [0.42, 1], [1, 0]] };
-  function leaf(f, col, base, az, pitch, L, W, o = {}) {
-    const st = SHAPE[o.shape ?? 'oval'], fold = o.fold ?? 0.3, droop = o.droop ?? 0.4, out = [];
-    const ca = Math.cos(az), sa = Math.sin(az), cp = Math.cos(pitch), sp = Math.sin(pitch);
-    const P = (u, s, lift) => { const up = lift - droop * u * u / L, al = u * cp - up * sp; return [base[0] + ca * al - sa * s, base[1] + sa * al + ca * s, base[2] + u * sp + up * cp]; };
-    const rows = st.map(([t, w]) => { if (!w) { const p = P(t * L, 0, 0); return [p, p, p]; } return [P(t * L, -w * W, w * W * fold), P(t * L, 0, 0), P(t * L, w * W, w * W * fold)]; });
-    const tri = (a, b, c) => { if (a !== b && b !== c && a !== c) out.push(a, b, c, a, c, b); };
-    for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < 2; i++) { const a = rows[j][i], b = rows[j][i + 1], c = rows[j + 1][i + 1], d = rows[j + 1][i]; tri(a, b, c); tri(a, c, d); }
-    add(f, col, out);
-  }
-  const flush = () => { for (const [f, m] of B) for (const [col, list] of Object.entries(m)) if (list.length) K.put(f, col, K.geom.tris(list)); B.clear(); };
-  return { leaf, flush };
-}
-
 // a turned vessel: profile [[r, z], ...]
 const vessel = (K, f, mat, x, y, z, prof, seg = 16) => K.put(f, mat, K.geom.lathe(prof, { seg }), { at: [x, y, z] });
-const tube = (K, f, mat, path, r, seg = 5) => K.put(f, mat, K.geom.sweep(path, r, { seg }));
+const tube = (K, f, mat, path, r, seg = 5) => K.put(f, mat, K.geom.sweep(path, r, { seg, bend: true }));
 // a cylinder lying along x (a rolled towel), centred at (x, y, z)
 export function roll(K, f, mat, x, y, z, r, len, o = {}) {
   const h = len / 2, P = [[0, -h], [r * 0.55, -h], [r * 0.86, -h + r * 0.08], [r * 0.98, -h + r * 0.3], [r, -h + r * 0.6], [r * 1.01, 0], [r, h - r * 0.6], [r * 0.98, h - r * 0.3], [r * 0.86, h - r * 0.08], [r * 0.55, h], [0, h]];
@@ -56,52 +36,16 @@ export function roll(K, f, mat, x, y, z, r, len, o = {}) {
 
 // ---- pots and plants -----------------------------------------------------------------------------------------
 // A big pot standing at (x, y) of a floor frame; returns the soil height
-export function pot(K, f, x, y, r, h, mat = MAT.CLAY, style = 'urn') {
-  const P = style === 'urn'
-    ? [[0, 0], [r * 0.55, 0], [r * 0.6, h * 0.06], [r * 0.5, h * 0.1], [r * 0.82, h * 0.35], [r, h * 0.7], [r * 0.95, h * 0.88], [r * 1.06, h * 0.92], [r * 1.06, h], [r * 0.96, h], [r * 0.94, h * 0.93], [0, h * 0.93]]
-    : style === 'bowl' ? [[0, 0], [r * 0.5, 0], [r * 0.85, h * 0.35], [r, h], [r * 0.93, h], [r * 0.9, h * 0.9], [0, h * 0.9]]
-      : [[0, 0], [r * 0.78, 0], [r * 0.92, h * 0.85], [r * 1.02, h * 0.87], [r * 1.02, h], [r * 0.95, h], [r * 0.92, h * 0.92], [0, h * 0.92]];
-  const [innerRadius, soilHeight] = P.at(-2);
-  vessel(K,f,mat,x,y,0,P.slice(0,-1),r>0.6?24:18);
-  f.cyl(MAT.SOIL,x,y,soilHeight-0.025,soilHeight+0.005,innerRadius,innerRadius,24);
-  return soilHeight;
-}
-// A kentia palm: arching fronds of narrow leaflets from a few canes, after Frond's palm()
-export function palm(K, L, f, x, y, z, s = 1, seed = 1) {
-  let k = seed * 9301 + 49297; const rnd = () => ((k = (k * 16807) % 2147483647) / 2147483647);
-  const n = 15, canes = [], ribs = [];
-  for (let c = 0; c < 4; c++) {                                     // the canes
-    const a = c * 2.1 + rnd(), top = [x + Math.cos(a) * 0.18 * s, y + Math.sin(a) * 0.18 * s, z + (1.6 + c * 0.5) * s];
-    canes.push(K.geom.sweep([[x + Math.cos(a) * 0.05, y + Math.sin(a) * 0.05, z], [(x + top[0]) / 2, (y + top[1]) / 2, z + (top[2] - z) * 0.55], top], 0.035 * s, { seg: 5 }));
-  }
-  for (let i = 0; i < n; i++) {
-    const az = i * 2.4 + rnd() * 0.5, ll = 3.2 * s * (0.7 + rnd() * 0.45), rs = 1.25 * (0.7 + rnd() * 0.5), dr = 0.85, c = Math.cos(az), sn = Math.sin(az), col = FROND[i % 3];
-    const h0 = z + (1.4 + rnd() * 1.4) * s;
-    const pt = t => [x + c * ll * 0.8 * t, y + sn * ll * 0.8 * t, h0 + ll * (rs * t - dr * t * t)];
-    ribs.push(K.geom.sweep([[x, y, z + 0.3 * s], pt(0), pt(0.35), pt(0.7), pt(1)], 0.018 * s, { seg: 3 }));
-    const m = 9;
-    for (let j = 1; j <= m; j++) { const t = 0.16 + 0.8 * j / m, p = pt(t), sl = Math.atan(rs - 2 * dr * t) * 0.5, q = 0.85 * s * (1 - 0.6 * t * t); for (const sd of [-1, 1]) L.leaf(f, col, p, az + sd * 1.0, sl - 0.15, q, 0.055 * s, { shape: 'lance', fold: 0.15, droop: 0.5 }); }
-  }
-  K.put(f, 'c#6b6a3a/0.8', K.geom.merge(canes)); K.put(f, 'c#5d7a3a/0.8', K.geom.merge(ribs));      // (one piece each, so the plant is drawn with the room its pot stands in)
-}
-// A Boston fern: a fountain of long arching fronds with leaflets down both sides
-export function fern(K, L, f, x, y, z, s = 1, seed = 2) {
-  let k = seed * 7919 + 13; const rnd = () => ((k = (k * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < 22; i++) {
-    const az = i * 2.4 + rnd() * 0.4, ll = (1.3 + rnd() * 0.9) * s, up = 0.7 + rnd() * 0.9, c = Math.cos(az), sn = Math.sin(az), col = LEAF[i % 3];
-    const pt = t => [x + c * ll * t * 0.95, y + sn * ll * t * 0.95, z + ll * (up * t - (up + 0.55) * t * t)];
-    K.put(f, col, K.geom.sweep([0,0.16,0.3,0.44,0.58,0.72,0.86,1].map(pt), 0.014*s, {seg: 4}));
-    const m = 8;
-    for (let j = 1; j <= m; j++) { const t = 0.08 + 0.9 * j / m, p = pt(t), q = 0.26 * s * Math.sin(Math.PI * Math.min(1, 0.15 + t)); for (const sd of [-1, 1]) L.leaf(f, col, p, az + sd * 1.25, -0.2, q, 0.045 * s, { shape: 'oval', fold: 0.2, droop: 0.3 }); }
-  }
-}
-
+export const leaves = leafKit;
+export const pot = (K, f, x, y, r, h, mat = MAT.CLAY, style = 'urn') => floorPot(K, f, x, y, r, h, mat, style, MAT.SOIL);
+export const palm = (K, L, f, x, y, z, s = 1, seed = 1, o = {}) => kentia(K, L, f, x, y, z, s, { seed, ...o });
+export const fern = (K, L, f, x, y, z, s = 1, seed = 2) => fountainFern(K, L, f, x, y, z, s, { seed });
 // ---- candles ---------------------------------------------------------------------------------------------------
 // A pillar candle standing at (x, y, z) of a frame, r and tall; its flame (world) goes on `flames`
 export function pillar(K, f, x, y, z, tall, r, flames, o = {}) {
   vessel(K, f, o.wax ?? MAT.WAX, x, y, z, [[0, 0], [r, 0], [r, tall], [r - 0.02, tall + 0.008], [r * 0.55, tall - 0.025], [0, tall - 0.03]], r > 0.15 ? 16 : 12);
   K.put(f, MAT.WICK, K.geom.lathe([[0.006, tall - 0.03], [0.005, tall + 0.03], [0, tall + 0.03]], { seg: 4 }), { at: [x, y, z] });
-  const [X, Y] = f.map(x, y); flames.push({ X, Y, h: f.h + z + tall + 0.02, s: o.s ?? (r > 0.15 ? 1.15 : 0.9) });
+  const [X, Y] = f.map(x, y); flames.push({ X, Y, h: f.h + z + tall + 0.02, s: o.s ?? (r > 0.15 ? 1.15 : 0.9), r0: o.r0, halo: o.halo });
 }
 // A taper in a plain brass stick
 export function taper(K, f, x, y, z, tall, flames) {
@@ -186,7 +130,7 @@ export function towelShelves(K, f, w, o = {}) {
   const d = o.d ?? 1.3, tall = o.tall ?? 6.6, zs = [0.35, 1.9, 3.35, 4.8, 6.25], hw = w / 2;
   for (const x of [-hw, hw - 0.12, -0.06]) f.bev(MAT.OAK, x, x + 0.12, 0.05, d, 0, tall, 0.015);
   for (const z of zs) f.bev(MAT.OAKP, -hw, hw, 0.05, d, z - 0.1, z, 0.012);
-  if (o.lit) for (const z of zs.slice(1)) f.box('e#ffb060/1.6', -hw + 0.2, hw - 0.2, d - 0.16, d - 0.11, z - 0.13, z - 0.105);      // (a strip of light under the front of each shelf)
+  if (o.lit) for (const z of zs.slice(1)) f.box('e#ffb060/1.6', -hw + 0.2, hw - 0.2, d - 0.16, d - 0.11, z - 0.13, z - 0.105), K.stripLight(f, -hw, hw, d + 0.12, z - 0.16, { every: 5, power: 0.1, reach: 3.4, r0: 0.75 });      // (a strip of light under the front of each shelf, and what it gives to the towels below it)
   f.box('plaster#4a3b2c', -hw, hw, 0.02, 0.06, 0, tall);                                         // the back, dark
   const C = [MAT.TERRY, MAT.TERRY, MAT.TERRY2, MAT.TERRY3, MAT.TERRY, MAT.TERRY4];
   zs.slice(0, 4).forEach((z, i) => {
@@ -232,7 +176,7 @@ export function poolRail(K, f, x, n, run, rise) {
   const P = [[x, -0.55, 0.0], [x, -0.55, 3.0], [x, -0.42, 3.32], [x, -0.12, 3.45], [x, 0.3, 3.38]];
   for (let k = 1; k <= n - 1; k++) P.push([x, 0.3 + k * run, 3.38 - k * rise + 0.15 * (k === 1 ? 0.5 : 0)]);
   const end = P[P.length - 1]; P.push([x, end[1] + 0.3, end[2] - 0.25], [x, end[1] + 0.42, end[2] - 0.7], [x, end[1] + 0.45, -(n - 0.6) * rise]);
-  K.put(f, MAT.BRASS, K.geom.sweep(P, 0.065, { seg: 10 }));
+  K.put(f, MAT.BRASS, K.geom.sweep(P, 0.065, { seg: 12, bend: 0.2, caps: true }));
   K.put(f, MAT.BRASS, K.geom.lathe([[0.15, 0], [0.15, 0.03], [0.08, 0.06], [0, 0.06]], { seg: 14 }), { at: [x, -0.55, 0] });
 }
 
@@ -266,6 +210,7 @@ export function zafu(K, f, x, y, o = {}) {
   const prof = []; for (let i = 0; i <= 8; i++) { const a = -Math.PI / 2 + i / 8 * Math.PI; prof.push([0.62 * Math.pow(Math.max(0, Math.cos(a)), 0.3), 0.21 + 0.24 + 0.24 * Math.sign(Math.sin(a)) * Math.pow(Math.abs(Math.sin(a)), 0.8)]); }
   prof[0] = [0, 0.21]; prof[8] = [0, 0.69];
   K.put(f, mat, K.geom.lathe(prof, { seg: 24, mod: (t, j) => 1 + 0.04 * Math.abs(Math.sin(t * 12)) * Math.sin(j / 8 * Math.PI) }), { at: [x, y - 0.25, 0] });
+  f.block(x - 0.6, x + 0.6, y - 0.85, y + 0.35, 0, 0.69, { low: true });      // (the cushion itself: walked round, not through; the mat under it is stepped on)
   K.seat(f, x, y - 0.25, 0.62, o.label ?? 'sit, and be still');
 }
 // A plain oak bench, after the one in Bruder Klaus: a thick plank on two slab ends; seats along it

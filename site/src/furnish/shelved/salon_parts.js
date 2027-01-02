@@ -8,7 +8,7 @@
 // the manicure bar are after Finn Juhl's 45 chair (Niels Vodder, 1945), the wooden frame carrying the upholstery as
 // if it floated.
 import * as THREE from 'three';
-import { lathe, sweep, softBox } from '../../kit/geom.js';
+import { lathe, sweep, softBox } from 'shared/kit/geom.js';
 
 const TAU = Math.PI * 2;
 export const C = {
@@ -153,7 +153,7 @@ export function parts(K) {
     f.box(C.WALNUT, x - 0.12, x + 0.12, y - 0.08, y + 0.08, z, z + 0.05); f.box(C.BRASS, x - 0.012, x + 0.012, y - 0.012, y + 0.012, z + 0.05, z + 0.2);
     const zc = z + 0.2 + r;
     hcyl(f, 'c#f4f1ea/0.4', 'y', x, y, zc, 0.024, r * 0.35, r * 0.35, 12);
-    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, g = new THREE.SphereGeometry(0.06, 5, 3); g.scale(0.7, 0.18, 1.25); g.rotateY(-a + Math.PI / 2); g.translate(Math.cos(a) * r * 0.72, 0, Math.sin(a) * r * 0.72); put(f, cols[i % cols.length], g, { at: [x, y, zc] }); }
+    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, g = new THREE.SphereGeometry(0.06, 12, 6); g.scale(0.7, 0.18, 1.25); g.rotateY(-a + Math.PI / 2); g.translate(Math.cos(a) * r * 0.72, 0, Math.sin(a) * r * 0.72); put(f, cols[i % cols.length], g, { at: [x, y, zc] }); }
   }
   // fruit for the tray
   function fruit(f, kind, x, y, z) {
@@ -172,6 +172,6 @@ const mat = (T, color, rough = 0.6) => new T.MeshStandardMaterial({ color, rough
 export const EAT = {
   macaron: col => T => { const g = new T.Group(); [[0, col, 0.08, 0.045], [0.045, 0xf4ece0, 0.07, 0.018], [0.063, col, 0.08, 0.045]].forEach(([y, c, r, h]) => { const m = new T.Mesh(new T.CylinderGeometry(r * 0.95, r, h, 14), mat(T, c, 0.7)); m.position.y = y + h / 2; g.add(m); }); return g; },
   mandarin: T => { const m = new T.Mesh(new T.SphereGeometry(0.11, 12, 9), mat(T, 0xe0851f, 0.6)); m.scale.y = 0.85; return m; },
-  fig: T => { const pts = [[0, 0], [0.06, 0.01], [0.085, 0.06], [0.07, 0.12], [0.03, 0.16], [0, 0.17]].map(([r, y]) => new T.Vector2(r, y)); return new T.Mesh(new T.LatheGeometry(pts, 10), mat(T, 0x4a2240, 0.5)); },
-  strawberry: T => { const pts = [[0, 0], [0.035, 0.01], [0.06, 0.06], [0.055, 0.1], [0, 0.11]].map(([r, y]) => new T.Vector2(r, y)); const m = new T.Mesh(new T.LatheGeometry(pts, 10), mat(T, 0xc0201c, 0.4)); m.rotation.x = Math.PI; return m; },
+  fig: T => { const pts = [[0, 0], [0.06, 0.01], [0.085, 0.06], [0.07, 0.12], [0.03, 0.16], [0, 0.17]].map(([r, y]) => new T.Vector2(r, y)); return new T.Mesh(new T.LatheGeometry(pts, 18), mat(T, 0x4a2240, 0.5)); },
+  strawberry: T => { const pts = [[0, 0], [0.035, 0.01], [0.06, 0.06], [0.055, 0.1], [0, 0.11]].map(([r, y]) => new T.Vector2(r, y)); const m = new T.Mesh(new T.LatheGeometry(pts, 18), mat(T, 0xc0201c, 0.4)); m.rotation.x = Math.PI; return m; },
 };

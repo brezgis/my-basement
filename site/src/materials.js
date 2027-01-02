@@ -1,65 +1,41 @@
 // Photographic materials. Textures are CC0, from Poly Haven and ambientCG
 // (see assets/CREDITS.md). `size` is how many feet one texture tile covers.
 
-import { woodTexture } from './kit/firewood.js';
+import { rockMaterial } from 'shared/rock/material.js';
+import { woodTexture } from 'shared/kit/firewood.js';
 import * as THREE from 'three';
-import { decodedImage } from './engine/load.js';
-import { indoorLit } from './lighting.js';
+import { sharedTexture } from 'shared/textures.js';
+import { indoorLit } from 'shared/lighting.js';
 
-// Each photo is loaded once and shared: materials that use the same photo at different
-// scales get clones, which share one copy in GPU memory. On the lower quality tiers some
-// or all photos come from assets/tex/512/, half the size (tools/textures.py makes them).
-const shared = new Map();
-let texTier = 'full';
-export function setTextureTier(t) { texTier = t ?? 'full'; }
-// Every photo arrives first at half size (a quarter of the bytes: the whole set is 5 MB instead of 20), so the street
-// is dressed almost at once; those the quality tier wants at full size are then fetched one at a time once the
-// street is up (sharpenTextures, called from main.js) and swapped in, which nobody sees happen.
-const ROUGH_FULL = typeof location !== 'undefined' && new URLSearchParams(location.search).has('roughfull');      // (for comparing)
-export function sharedTexture(file) {
-  // (a roughness map is kept at half size on every tier: it only shades the sheen, which has no edges to lose, and the
-  // full ones were 140 MB of the graphics card's memory)
-  const wantFull = !(texTier === 'half' || (/_rough$/.test(file) && !ROUGH_FULL) || (texTier === 'detail' && /_normal$/.test(file)));
-  const url = `assets/tex/512/${file}.jpg`;
-  let e = shared.get(url);
-  if (!e) {
-    e = { clones: [], loaded: false, full: wantFull ? `assets/tex/${file}.jpg` : null };
-    e.base = new THREE.Texture();
-    const applyImage = img => {
-      e.base.image = img;
-      e.loaded = true;
-      e.base.needsUpdate = true;
-      for (const clone of e.clones) clone.needsUpdate = true;
-    };
-    decodedImage(url, applyImage, () => {
-      e.full = null;
-      decodedImage(`assets/tex/${file}.jpg`, applyImage);
-    });
-    shared.set(url, e);
-  }
-  // (a clone is born "needing an update"; until the photo has arrived that only made the renderer
-  // warn, every frame, that there was nothing to upload)
-  const t = e.base.clone(); if (e.loaded) t.needsUpdate = true; else t.version = 0; e.clones.push(t);
-  return t;
+// The cellar doors at the head of the stair, seen from below (buildings/spanya.js): leaves, frame and ironwork are one piece
+// of joinery and are lit as one. The two lanterns stand at different heights on opposite walls, one of them a foot from a
+// leaf: as lights of the pool they burnt a patch on that leaf and left the other, and the frame, nearly black; the pool
+// may also trade either away as the visitor walks up. So these materials pass over the pool's candles and have both
+// lanterns worked in here, softened, with the light the pale walls throw back. And being indoors on every face you can
+// see from the stair, they take no sun, and next to none of the sky's reflection (it drew thin pale edges round
+// everything by day). CELLAR.a and .b are the lanterns, in the world, set by spanya.js.
+export const CELLAR = { a: { value: new THREE.Vector3() }, b: { value: new THREE.Vector3() } };
+function cellarLit(m) {
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uCellarA = CELLAR.a; sh.uniforms.uCellarB = CELLAR.b;
+    let lights = THREE.ShaderChunk.lights_fragment_begin;
+    const swap = (a, b) => { if (!lights.includes(a)) console.warn('cellar doors: three has changed, not found:', a); lights = lights.replace(a, b); };
+    swap('if ( ! receiveShadow ) directLight.color *= 1.0 - hlIn;', 'directLight.color *= 1.0 - hlIn * cellarUnder;');
+    swap('getPointLightInfo( pointLight, geometryPosition, directLight );', 'getPointLightInfo( pointLight, geometryPosition, directLight );\n\t\tif ( pointLight.distance < 12.5 ) directLight.color *= 1.0 - cellarUnder;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('void main() {', `uniform vec3 uCellarA, uCellarB;
+vec3 cellarGlow(vec3 p, vec3 n) {
+  vec3 a = uCellarA - p, b = uCellarB - p; float a2 = dot(a, a), b2 = dot(b, b);
+  float s = (0.55 + 0.45 * dot(n, a) * inversesqrt(a2)) / (a2 + 9.0) + 1.9 * (0.55 + 0.45 * dot(n, b) * inversesqrt(b2)) / (b2 + 9.0);
+  return vec3(1.0, 0.72, 0.47) * (1.15 + 0.5 * uInK.w / 0.7) * (0.55 + 9.0 * s);
 }
-// (the gate the threshold and the streaming share: engine/load.js)
-export { dressed, markDressed } from './engine/load.js';
-// Fetch the full-size photos, one after another, and swap each in. (The textures are let go of first: a texture's
-// size cannot change once it is on the GPU.)
-export function sharpenTextures(gap = 220) {
-  // These are replacements for already loaded maps. Keep them out of the
-  // startup loading manager, whose completion also rebuilds the sun shadow.
-  const upgrades = new THREE.LoadingManager();
-  const todo = [...shared.values()].filter(e => e.full && e.loaded);
-  const next = () => {
-    const e = todo.shift(); if (!e) return;
-    const url = e.full; e.full = null;
-    decodedImage(url, img => {
-      if (e.loaded) { for (const t of [e.base, ...e.clones]) t.dispose(); e.base.image = img; e.base.needsUpdate = true; for (const c of e.clones) c.needsUpdate = true; }
-      setTimeout(next, gap);
-    }, () => setTimeout(next, gap), upgrades);
+void main() {`)
+      .replace('#include <lights_fragment_begin>', `float cellarUnder = 1.0 - smoothstep( 0.55, 0.78, inverseTransformDirection( normal, viewMatrix ).y );\n${lights}`)
+      .replace('#include <lights_fragment_end>', `  if (hlIn > 0.5) { irradiance += cellarUnder * cellarGlow(hlP, inverseTransformDirection(normal, viewMatrix)); radiance *= mix(1.0, 0.03, cellarUnder); }
+#include <lights_fragment_end>`);
   };
-  next();
+  m.customProgramCacheKey = () => 'cellar';
+  return m;
 }
 
 export function makeMaterials(renderer, quality = {}) {
@@ -77,7 +53,7 @@ export function makeMaterials(renderer, quality = {}) {
 
   function pbr(name, size, o = {}) {
     return new THREE.MeshStandardMaterial({
-      map: tex(name + '_color', size, true),
+      map: tex((o.map ?? name) + '_color', size, true),
       normalMap: tex(name + '_normal', size),
       roughnessMap: o.flat ? null : tex(name + '_rough', size),
       color: o.color ?? 0xffffff,
@@ -122,7 +98,7 @@ export function makeMaterials(renderer, quality = {}) {
       // A textured material in another colour: 'linen#8a9a7b', 'velvet#2f3b52', 'painted_wood#66755e' ...
       const t = /^([a-z_]+)#([0-9a-f]{6})$/i.exec(name);
       if (!t || !(t[1] in all)) return null;
-      made[name] = all[t[1]].clone(); made[name].color.set(parseInt(t[2], 16)).multiplyScalar(TINT_GAIN[t[1]] ?? 1.5);
+      made[name] = all[t[1]].clone(); made[name].color.copy(all.tint(t[1], parseInt(t[2], 16)));
       return made[name];
     }
     let color = m[1] === 'e' ? parseInt(m[2], 16) : new THREE.Color(parseInt(m[2], 16)).multiplyScalar(0.78), eK = Number(m[3] ?? 1.5), eBase = color;
@@ -153,6 +129,9 @@ export function makeMaterials(renderer, quality = {}) {
 
   // How much to lift a tint so that it lands near the colour typed (the base photos are mid-toned)
   const TINT_GAIN = { linen: 1.5, wool: 2.2, velvet: 2.4, curtain: 1.2, leather: 2.2, painted_wood: 1.2, wicker: 1.5, oak_light: 1.4, marble: 1.1 };
+  // ... and where the photo's own colour is to be taken out altogether: its mean, in linear light
+  const PHOTO = { wood_wet: [0.356, 0.209, 0.098], wood_plain: [0.356, 0.209, 0.098], wood_boards: [0.5, 0.5, 0.5] };
+  const true_ = (name, hex) => { const c = new THREE.Color(hex), p = PHOTO[name]; return c.setRGB(c.r / p[0], c.g / p[1], c.b / p[2], THREE.LinearSRGBColorSpace); };
   // Speckled surfaces with no photograph: the road and the kerbstones
   function speckle(base, spread, size, o = {}) {
     const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
@@ -257,7 +236,7 @@ export function makeMaterials(renderer, quality = {}) {
     cheese_rind: () => speckle('#c3ad8e', 95, 0.92, {seed:37,patches:42}),
     salami: () => speckle('#ba9a8f', 110, 0.44, {seed:81,patches:24}),
     soil: () => new THREE.MeshStandardMaterial({ color: 0x3b2a1f, roughness: 1 }),
-    water: () => new THREE.MeshStandardMaterial({ color: 0x1f3b3a, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.82, envMapIntensity: 1.6 }),
+    water: () => new THREE.MeshStandardMaterial({ color: 0x1f3b3a, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.55, envMapIntensity: 1.2 }),
     pool_surface: () => new THREE.MeshStandardMaterial({ color: 0x488780, roughness: 0.13, transparent: true, opacity: 0.36, depthWrite: false, side: THREE.DoubleSide }),
     pool_glass: () => new THREE.MeshStandardMaterial({ color: 0x8cbfb7, roughness: 0.08, transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide }),
     shade: () => {
@@ -276,6 +255,12 @@ export function makeMaterials(renderer, quality = {}) {
     soot: () => new THREE.MeshStandardMaterial({ color: 0x15110e, roughness: 1, envMapIntensity: 0.2 }),
 
     glass: () => new THREE.MeshStandardMaterial({ color: 0x3a4648, transparent: true, opacity: 0.26, roughness: 0.03, metalness: 0, envMapIntensity: 3.0, depthWrite: false, side: THREE.DoubleSide, }),
+    hearth_relief: () => { const l = f => new THREE.TextureLoader().load(`assets/tex/tree_hearth_${f}.webp`), map = l('c'), normalMap = l('n'); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = normalMap.anisotropy = 4; return new THREE.MeshStandardMaterial({ map, normalMap, roughness: 0.92, normalScale: new THREE.Vector2(1.3, 1.3) }); },      // (engine/tools/carve.py, from assets/tex/src/tree_hearth.json)
+    weaves: () => { const l = f => new THREE.TextureLoader().load(`assets/tex/tree_weaves_${f}.webp`), map = l('c'), normalMap = l('n'); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = normalMap.anisotropy = 8; return new THREE.MeshStandardMaterial({ map, normalMap, roughness: 0.95, normalScale: new THREE.Vector2(0.9, 0.9) }); },      // (five Latvian cloths: assets/credits/tree.md)
+    mittens: () => { const l = f => new THREE.TextureLoader().load(`assets/tex/tree_mittens_${f}.webp`), map = l('c'), normalMap = l('n'); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = normalMap.anisotropy = 8; return new THREE.MeshStandardMaterial({ map, normalMap, roughness: 0.95, normalScale: new THREE.Vector2(0.9, 0.9) }); },      // (six pairs of Latvian mittens: assets/credits/tree.md)
+    contact: () => { const c = document.createElement('canvas'); c.width = 4; c.height = 32; const g = c.getContext('2d'); for (let y = 0; y < 32; y++) { const e = 1 - Math.abs(y - 15.5) / 15.5; g.fillStyle = `rgba(20,14,8,${(0.6 * e * e).toFixed(3)})`; g.fillRect(0, y, 4, 1); } const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); },      // (the soft dark under the edge of a thing that stands on a shelf)
+    old_cards: () => { const map = new THREE.TextureLoader().load('assets/tex/tree_cards.webp'); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; return new THREE.MeshStandardMaterial({ map, roughness: 0.8 }); },      // (two postcards side by side: assets/credits/tree.md)
+    glass_clear: () => new THREE.MeshStandardMaterial({ color: 0x3a4648, transparent: true, opacity: 0.07, roughness: 0.03, metalness: 0, envMapIntensity: 0.25, depthWrite: false, side: THREE.DoubleSide }),      // (between two rooms)
     screen: () => new THREE.MeshStandardMaterial({ color: 0x2a2622, transparent: true, opacity: 0.2, roughness: 1, depthWrite: false, side: THREE.DoubleSide, }),
     copper: () => new THREE.MeshStandardMaterial({ color: 0x4a3426, roughness: 0.5, metalness: 0.8 }),
     glow: () => new THREE.MeshStandardMaterial({ color: 0xffe2a8, emissive: 0xffb65c, emissiveIntensity: 2.2, roughness: 0.6 }),
@@ -309,27 +294,12 @@ export function makeMaterials(renderer, quality = {}) {
     // Continuous rock across overhangs, the crown and the underside. It has no light of its own: the court's lamps
     // (lighting.js, fixedExteriorLight) light it exactly as they light the walls under it. Projection in
     // world feet avoids a stretched strip at the wrap seam or a change of UV chart.
-    bedrock: () => {
-      const m = new THREE.MeshStandardMaterial({ map: tex('cliffrock_color', 1, true), color: 0xe5d5c1, roughness: 0.96, envMapIntensity: 0.3 });
-      m.onBeforeCompile = shader => {
-        shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRockP, vRockN;')
-          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRockP = position; vRockN = normal;');
-        shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRockP, vRockN;')
-          .replace('#include <map_fragment>', `
-            vec3 p = vRockP;
-            p.y += 1.4 * sin(p.x * 0.072 + p.z * 0.046) + 0.14 * p.z;
-            vec3 w = pow(abs(normalize(vRockN)), vec3(4.0));
-            w /= max(w.x + w.y + w.z, 0.0001);
-            vec3 stone = w.x * texture2D(map, p.zy / vec2(19., 14.)).rgb
-                       + w.y * texture2D(map, p.xz / 21.).rgb
-                       + w.z * texture2D(map, p.xy / vec2(19., 14.)).rgb;
-            float bed = smoothstep(-0.7, 0.7, sin(p.y * 0.22 + sin(p.z * 0.04)));
-            float weather = sin(dot(p, vec3(.069, .043, .051)) + sin(p.x * .09));
-            diffuseColor.rgb *= stone * mix(vec3(0.84, 0.77, 0.70), vec3(1.13, 1.09, 1.03), bed) * (1.0 + .12 * weather);
-          `);
-      };
-      return m;
-    },
+    bedrock: () => rockMaterial({ map: tex('cliffrock_color', 1, true), color: 0xe5d5c1 }),
+    rockface: () => rockMaterial({ map: tex('cliffrock_color', 1, true), color: 0xe5d5c1, env: 0.85, skin: true }),      // (the cliff and the Old Cave, whose skin has its own colours: cliff-rock.js)
+    wornrock: () => rockMaterial({ map: tex('cliffrock_color', 1, true), color: 0xe5d5c1, feet: [19, 14, 13], env: 0.6, skin: true, relief: 0.9, beds: null }),      // (the lookout's floor, cut from it and walked on)
+    // the same stone washed smooth and pale: what lies loose in the Old Cave, and its calcite (which has its own colours)
+    cavestone: () => rockMaterial({ map: tex('cliffrock_color', 1, true), color: new THREE.Color().setRGB(1.25, 1.14, 0.98, THREE.LinearSRGBColorSpace), grain: 0.5, beds: null }),
+    calcite: () => { const m = rockMaterial({ map: tex('cliffrock_color', 1, true), color: new THREE.Color().setRGB(1.5, 1.42, 1.28, THREE.LinearSRGBColorSpace), roughness: 0.62, grain: 0.22, relief: 0.6, beds: null }); m.vertexColors = true; m.side = THREE.DoubleSide; return m; },
     cliffrock: () => { const m = pbr('flagstone', [25, 8.3], { color: new THREE.Color().setRGB(1.05, 0.9, 0.72, THREE.LinearSRGBColorSpace), bump: 1.6, flat: true, roughness: 1, env: 0.4 });
       m.onBeforeCompile = sh => {
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCliffP;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vCliffP = (modelMatrix * vec4(position, 1.0)).xyz;');
@@ -349,12 +319,21 @@ export function makeMaterials(renderer, quality = {}) {
       };
       m.customProgramCacheKey = () => 'cliffrock-strata'; return m; },
     coursed: () => pbr('fieldstone', [17, 8], { color: new THREE.Color().setRGB(1.42, 1.33, 1.2, THREE.LinearSRGBColorSpace), bump: 0.6, flat: true, roughness: 0.96, env: 0.3 }),      // pale warm stone in long thin courses: the walls of the main rooms, after the pool's and the chapel's own lining
+    cellar_leaf: () => cellarLit(pbr('oak_light', 2.5, { color: 0x7c6a58, roughness: 0.9 })),
+    cellar_frame: () => cellarLit(pbr('oak_light', 2.5, { color: 0x6b5946, roughness: 0.9 })),
+    cellar_iron: () => cellarLit(new THREE.MeshStandardMaterial({ color: 0x35302b, roughness: 0.6, metalness: 0.15 })),
     boards: () => pbr('oak_light', [7, 2.2], { color: 0xd9c4a0, roughness: 0.82, env: IN }),                                                                              // honey boards: ceilings
     hewn: () => pbr('flagstone', [16, 5.3], { color: new THREE.Color().setRGB(1.5, 1.38, 1.2, THREE.LinearSRGBColorSpace), bump: 0.8, flat: true, roughness: 1, env: 0.4 }),      // the same stone cut back and dressed, paler: the courtyard's wall and the fronts
     slate_floor: () => pbr('slate_floor', 8, { color: 0x8f887e, flat: true, roughness: 0.82, env: 0.3 }),   // big dark slate flags: the ground storey's floors
     walnut: () => pbr('walnut', 3.6, { color: 0xa87d58, flat: true, roughness: 0.85, env: IN }),           // dark walnut panelling and joinery
     boards_dark: () => pbr('boards_dark', 6.6, { color: 0xd0b08c, roughness: 0.8, env: IN }),  // dark boards: ceilings
     hinoki: () => pbr('hinoki', 6.6, { color: 0xe6cfa6, roughness: 0.7, env: IN }),            // pale cypress boards: the wet rooms
+    // The same two photographs with their own orange taken out of them, so that wood can be any wood: 'wood_plain#rrggbb' (no
+    // boards drawn on it: furniture) and 'wood_boards#rrggbb' (walls) come out on the average in the very colour that is typed.
+    // (hinoki_calm is the same boards with their knots at half strength and no colour of their own.)
+    wood_plain: () => pbr('oak_light', 2.5, { color: true_('wood_plain', '#a58d6e'), roughness: 0.86, env: IN }),
+    wood_boards: () => pbr('hinoki', 6.6, { map: 'hinoki_calm', color: true_('wood_boards', '#b39c7a'), roughness: 0.84, env: IN }),
+    wood_wet: () => pbr('oak_light', 2.5, { flat: true, color: true_('wood_wet', '#8a8172'), roughness: 0.2, bump: 0.35, env: IN }),      // (boards with water standing on them: they shine)
     tatami: () => pbr('tatami', 6, { color: 0xd8cfa8, roughness: 0.95, env: IN }),             // woven rush mats
 
     // Masonry and roofing for the school's buildings (building.js). No photographs: painted here (masonry, below).
@@ -378,7 +357,7 @@ export function makeMaterials(renderer, quality = {}) {
   // vertex-coloured copy of the material that all of them are drawn with (vcOf; not 'vc',
   // which is the name of the plain-colour material that make('vc') returns).
   const vcs = {};
-  all.tint = (name, hex) => (hex === undefined ? all[name].color.clone() : new THREE.Color(hex).multiplyScalar(TINT_GAIN[name] ?? 1.5));
+  all.tint = (name, hex) => (hex === undefined ? all[name].color.clone() : PHOTO[name] ? true_(name, hex) : new THREE.Color(hex).multiplyScalar(TINT_GAIN[name] ?? 1.5));
   all.vcOf = name => (vcs[name] ??= (c => (all[name].userData.indoor ? indoorLit(c) : c))(Object.assign(all[name].clone(), { vertexColors: true, color: new THREE.Color(1, 1, 1) })));      // (a tinted plaster is plaster still: indoors)
   return all;
 }

@@ -3,12 +3,13 @@
 // and a shelf unit with thickness, rounded nosings, chamfered uprights, a plinth and a crown.
 // Every helper takes a kit frame (x along the shelf, y out from the wall, z up) and a point on a shelf.
 import * as THREE from 'three';
-import { lathe, sweep } from '../kit/geom.js';
+import { lathe, sweep } from 'shared/kit/geom.js';
+import { folded } from 'shared/kit/linen.js';
 
 const TAU = Math.PI * 2;
 export function goods(K, P, flame = () => {}) {
   const put = (f, m, g, t) => K.put(f, m, g, t), ves = (f, m, x, y, z, prof, seg = 12) => put(f, m, lathe(prof, { seg }), { at: [x, y, z] });
-  const tube = (f, m, path, r, seg = 5) => put(f, m, sweep(path, r, { seg }));
+  const tube = (f, m, path, r, seg = 5) => put(f, m, sweep(path, r, { seg, bend: true }));
   const OAK = 'oak_light#c9a070', OAKD = 'c#7a5636/0.6', LINEN = 'c#e8e0cc/0.9', BRASS = 'c#b08d4a/0.3/1', WIRE = 'c#b9b8b2/0.3/1';
 
   // ---- the shelf unit: x0..x1 along the wall, d deep; zs the tops of the shelves (taller spaces at the bottom); up to top
@@ -19,10 +20,11 @@ export function goods(K, P, flame = () => {}) {
     const ups = o.ups ?? [x0, x1];
     for (const x of ups) f.bev(wood, x - 0.07, x + 0.07, 0.07, d, o.plinth === false ? base : 0, top, 0.025);      // uprights, their edges chamfered
     if (o.plinth !== false) { f.box(OAKD, x0 + 0.06, x1 - 0.06, 0.2, d - 0.1, 0, base - th); f.bev(wood, x0, x1, 0.07, d + 0.02, base - th - 0.04, base - th, 0.01); }
-    for (const z of zs) {
-      f.bev(wood, x0 + 0.06, x1 - 0.06, 0.07, d - 0.03, z - th, z, 0.012);                                  // the board
-      put(f, wood, new THREE.CylinderGeometry(th / 2, th / 2, x1 - x0 - 0.12, 8, 1).rotateZ(Math.PI / 2).translate((x0 + x1) / 2, d - 0.04, z - th / 2));      // its rounded nosing
-      if (o.gallery) { f.box(BRASS, x0 + 0.1, x1 - 0.1, d - 0.07, d - 0.05, z + 0.14, z + 0.16); for (let x = x0 + 0.4; x < x1 - 0.2; x += 0.9) f.box(BRASS, x - 0.008, x + 0.008, d - 0.07, d - 0.05, z, z + 0.14); }
+    // (o.tall: [xa, xb, za, zb], one bay left open from za to zb: the boards between stop at its uprights)
+    for (const z of zs) for (const [a, b] of o.tall && z > o.tall[2] && z < o.tall[3] ? [[x0, o.tall[0]], [o.tall[1], x1]] : [[x0, x1]]) {
+      f.bev(wood, a + 0.06, b - 0.06, 0.07, d - 0.03, z - th, z, 0.012);                                  // the board
+      put(f, wood, new THREE.CylinderGeometry(th / 2, th / 2, b - a - 0.12, 14, 1).rotateZ(Math.PI / 2).translate((a + b) / 2, d - 0.04, z - th / 2));      // its rounded nosing
+      if (o.gallery) { f.box(BRASS, a + 0.1, b - 0.1, d - 0.07, d - 0.05, z + 0.14, z + 0.16); for (let x = a + 0.3; x < b - 0.2; x += 0.9) f.box(BRASS, x - 0.008, x + 0.008, d - 0.07, d - 0.05, z, z + 0.14); }
     }
     // the crown: a frieze board, a cove and a cap, stepping forward
     f.bev(wood, x0 - 0.02, x1 + 0.02, 0.07, d + 0.02, top, top + 0.28, 0.01);
@@ -83,7 +85,7 @@ export function goods(K, P, flame = () => {}) {
     for (let i = 0; i < n; i++) ves(f, col, x, y, z + sh + i * 0.12, [[0.06, 0], [0.11, 0.06], [0.125, 0.17], [0.11, 0.17], [0.09, 0.08], [0, 0.04]], 10);
   }
   function glassesOnCloth(f, x0, x1, y, z, n) {
-    f.bev(LINEN, x0, x1, y - 0.28, y + 0.28, z, z + 0.04, 0.012);
+    K.put(f, LINEN, folded(x1 - x0, 0.56, 0.042, { plies: 2, lite: true }), { at: [(x0 + x1) / 2, y, z] });
     for (let i = 0; i < n; i++) { const x = x0 + 0.2 + i * (x1 - x0 - 0.4) / Math.max(1, n - 1);
       ves(f, 'glass', x, y, z + 0.045, [[0, 0], [0.1, 0], [0.105, 0.12], [0.07, 0.22], [0.012, 0.28], [0.012, 0.52], [0.08, 0.54], [0, 0.555]], 8); }
   }
@@ -92,7 +94,7 @@ export function goods(K, P, flame = () => {}) {
     P.cutWheel(f, x, y, z + 0.36, 0.34, 0.24, 0.8, 'c#f1e6cc/0.6', 'c#c99a5a/0.6');                      // a lemon drizzle cake, cut
     ves(f, 'glass', x, y, z + 0.34, [[0.52, 0], [0.52, 0.3], [0.44, 0.52], [0.24, 0.64], [0.06, 0.68], [0.05, 0.75], [0.08, 0.77], [0, 0.8]], 16);
   }
-  // ---- a wooden bowl of lemons; a few books lying flat; a candle; a trailing plant; a small framed print leaning
+  // ---- a wooden bowl of lemons; a few books lying flat; a candle
   function lemonBowl(f, x, y, z) {
     ves(f, 'c#8a5a32/0.6', x, y, z, [[0, 0], [0.18, 0], [0.32, 0.08], [0.4, 0.2], [0.38, 0.21], [0.3, 0.1], [0, 0.04]], 16);
     for (const [dx, dy, dz] of [[-0.12, -0.06, 0.04], [0.12, 0.05, 0.04], [0, 0.13, 0.05], [0.03, -0.12, 0.04], [0, 0, 0.14]]) P.fruit(f, 'lemon', x + dx, y + dy, z + dz);
@@ -107,19 +109,6 @@ export function goods(K, P, flame = () => {}) {
     ves(f, 'c#efe6d2/0.6', x, y, z + 0.04, [[0, 0], [r, 0], [r, tall], [r * 0.6, tall - 0.02], [0, tall - 0.03]], 12);
     flame(f, x, y, z + 0.04 + tall, 0.85);
   }
-  function trailing(f, x, y, z, s = 1) {
-    ves(f, 'c#b8755a/0.85', x, y, z, [[0, 0], [0.16 * s, 0], [0.22 * s, 0.32 * s], [0.24 * s, 0.34 * s], [0, 0.32 * s]], 12);
-    for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + 0.3, L = (0.8 + (i % 3) * 0.45) * s, pts = [];
-      for (let k = 0; k <= 5; k++) { const t = k / 5; pts.push([x + Math.cos(a) * (0.12 + 0.35 * t) * s, y + Math.max(-0.05, Math.sin(a) * (0.12 + 0.3 * t) * s) + t * 0.3, z + 0.32 * s + 0.08 - L * t * t]); }
-      tube(f, 'c#3f5a32/0.8', pts, 0.008, 3);
-      for (let k = 1; k <= 5; k += 2) { const [px, py, pz] = pts[k]; put(f, k % 2 ? 'c#5d7a45/0.7' : 'c#4f6b3c/0.7', new THREE.SphereGeometry(0.05, 5, 3).scale(1.3, 0.4, 0.9).translate(px, py, pz)); } }
-  }
-  function leaningPrint(f, x, y, z, w, h, draw) {
-    const t = 0.18, sub = f.sub(x, y + 0.12, z, 0);
-    put(sub, 'c#3a2a1c/0.5', new THREE.BoxGeometry(w, 0.05, h).translate(0, 0, h / 2), { rx: -t });
-    K.sign(sub, 0, 0.03 + Math.sin(t) * h * 0.5, h / 2 * Math.cos(t), w - 0.12, h - 0.12, draw, { cw: 160, ch: Math.round(160 * h / w), tilt: t });
-  }
-
   // A complete bottle lying on its shoulder and heel, with its neck toward the room.
   function bottleLying(f, x, yFront, shelf, kind, col, foil, label) {
     const profile = BOT[kind], length = profile.at(-1)[1], radius = Math.max(...profile.map(([r]) => r));
@@ -189,5 +178,5 @@ export function goods(K, P, flame = () => {}) {
     put(f, o.leafMat ?? 'c#3f6a34/0.45', K.geom.merge(leaves), { at: [x, y, z] });
     if (o.block !== false) f.block(x - pr, x + pr, y - pr, y + pr, z, z + Math.max(1.5, ph + 0.5));
   }
-  return { lushPlant, martini, fries, hotChoc, bottleLying, coupe, coupePyramid, punchBowl, bistro, tableLampB, unit, bottle, clipJar, clothJar, crock, jug, coffeeTin, caddy, cupStack, glassesOnCloth, cakeDome, lemonBowl, booksFlat, candle, trailing, leaningPrint };
+  return { lushPlant, martini, fries, hotChoc, bottleLying, coupe, coupePyramid, punchBowl, bistro, tableLampB, unit, bottle, clipJar, clothJar, crock, jug, coffeeTin, caddy, cupStack, glassesOnCloth, cakeDome, lemonBowl, booksFlat, candle };
 }

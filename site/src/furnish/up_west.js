@@ -3,12 +3,12 @@
 // language is notes/STYLE.md: warm Scandinavian brutalism with the outside in: walnut, low mid-century furniture,
 // wool and sheepskin, cream linen and paper, amber light; Japanese where it meets the water.
 //
-// THE SUITE. The only bedroom, after the podium beds of Villa Vals (research/photos/11.jpg: a bed on a plain
-//   platform, a striped wool blanket, a stack of white shades for a lamp, a shaggy pelt): a low walnut podium with a
-//   line of light under its edge, the bed on it with its head to the west, so that from the pillow the eye goes out of
-//   the east bay window and up to the sky over the courtyard's far rim (lie down with E); four pillows and one
-//   blanket; a Noguchi lantern either side. The window daybed Anna loves, now under the arched window over the
-//   clouds. A round iron stove (Morsø's) with a chair drawn up to it, a wardrobe, a brass telescope at the bay.
+// THE SUITE. Pale and airy, turned to the clouds: chalk walls, washed boards, undyed linen, and one colour, the
+//   blue-grey of a cloud's underside. After the podium beds of Villa Vals, a low platform of pale oak with a line of
+//   light under its edge and the bed on it with its head to the north wall, so that from the pillow the eye goes down
+//   the room to the arched window and the sky (lie down with E). A cupboard and a lamp to read by either side. Two
+//   chairs on an undyed rug, one drawn up to the bay, one to the arched window, half facing each other; the window
+//   daybed; a round iron stove with a chair turned to it; long white curtains; a brass telescope; much bare floor.
 // THE BATH. A small Japanese bathroom in hinoki and slate: an ofuro of hinoki boards under the window over the
 //   clouds (get in with E), a duckboard, a floating walnut washstand with a stone basin and an arched mirror, towels
 //   on bronze rails, a stool and a bucket, a tall paper lantern, a plant.
@@ -40,10 +40,12 @@
 //     (X 29.2, Y 22.4, facing south). Serves from the podium's north ledge (X 28.0, Y 35.5, h 14.0).
 //   The Bath: none needed; if one draws the bath, it stands at X 19.0, Y 22.3, facing south.
 //   The Gallery: none (it is a way through). If a librarian is wanted: X 16.5, Y 47.0, facing west (the books).
-import { burningLogs, storedLogs } from '../kit/firewood.js';
+import { telescope } from 'shared/kit/telescope.js';
+import { burningLogs, storedLogs } from 'shared/kit/firewood.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { makeFlames } from '../flame.js';
+import { makeFlames } from 'shared/flame.js';
+import { concealedLight } from 'shared/concealed.js';
 import { parts, M, squiggle, qashqai } from './up_west_parts.js';
 
 let F = 13.5, CEIL = 21.8, H = CEIL - F; const XC = 60, YC = 28, TAU = Math.PI * 2;
@@ -51,6 +53,7 @@ let F = 13.5, CEIL = 21.8, H = CEIL - F; const XC = 60, YC = 28, TAU = Math.PI *
 export default function (f) {
   { const r = f.room('The Suite'); F = r.floor; CEIL = r.ceil; H = CEIL - F; }     // the upper floor's levels, from the building
   const K = f.kit, P = parts(K), G = f.fr(0, 0, F, 0);                // G: x = plan X, y = plan Y, z above the floor
+  const washes = [];                                                   // hidden strips' light on what is beside them: [room, frame, a, b, n, d, k] (concealed.js's words, in the frame)
   const later = [];                                                    // things made once the scene exists (f.later)
   // a seat at plan (X, Y), the seat top h above the floor, facing plan angle a
   const seatAt = (X, Y, h, a, label) => { const [x, z] = K.world(G, X, Y); K.seats.push({ x, y: F + h + 2.45, z, yaw: Math.atan2(-Math.cos(a), Math.sin(a)), label }); };
@@ -90,14 +93,21 @@ export default function (f) {
     const W = o.wood ?? M.WAL, WD = o.back ?? M.WALD;
     const SH = []; for (let z = 0.35; z + 1.0 < top - 0.15; z += 1.1) SH.unshift(z);
     const bw = (xa - xb) / nb;
-    fr.box(WD, xb + 0.04, xa - 0.04, 0.035, 0.085, 0.02, top - 0.01);
+    fr.box(WD, xb + 0.04, xa - 0.04, 0.035, 0.128, 0.02, top - 0.01);
     fr.box(M.BLACK, xb + 0.05, xa - 0.05, 0.13, d - 0.1, 0, 0.27);
     for (let i = 0; i <= nb; i++) { const x = xa - i * bw; fr.bev(W, x - 0.05, x + 0.05, 0.075, d, 0, top, 0.01, { grain: 'z' }); }
     for (let i = 0; i < nb; i++) { const x1 = xa - i * bw, x0 = x1 - bw;
       fr.bev(W, x0 + 0.046, x1 - 0.046, d - 0.035, d + 0.043, top - 0.2, top - 0.011, 0.008, { grain: 'x' });
       for (const z of SH) { fr.bev(W, x0 + 0.045, x1 - 0.045, 0.13, d - 0.02, z - 0.07, z, 0.01, { grain: 'x' }); if (!skip(i, z)) K.shelf(fr, x0 + 0.08, x1 - 0.08, 0.14, z, Math.min(1.02, top - z - 0.25), { front: d - 0.1, run }); } }
     fr.bev(W, xb - 0.05, xa + 0.05, 0.075, d + 0.06, top, top + 0.1, 0.015, { grain: 'x' });
-    if (o.cove !== false) P.strip(fr, xb + 0.05, xa - 0.05, d - 0.14, d - 0.08, top - 0.18, top - 0.15);
+    // the light: a cornice standing out from the case, with an unbroken strip behind its front board, in front of the books,
+    // so that it falls down their spines and into the shelves (inside the case it was cut up by the uprights, and lit nothing)
+    if (o.cove !== false) { const c = d + 0.5;
+      fr.bev(W, xb - 0.05, xa + 0.05, d + 0.055, c, top + 0.004, top + 0.094, 0.012, { grain: 'x' });
+      fr.bev(W, xb - 0.05, xa + 0.05, c - 0.06, c - 0.004, top - 0.17, top + 0.008, 0.01, { grain: 'x' });
+      for (const x of [xb - 0.045, xa - 0.005]) fr.bev(W, x, x + 0.05, d + 0.04, c - 0.055, top - 0.165, top + 0.008, 0.008, { grain: 'y' });
+      P.strip(fr, xb + 0.02, xa - 0.02, c - 0.14, c - 0.075, top - 0.05, top - 0.015);
+      K.stripLight(fr, xb, xa, c + 0.55, top - 0.2, { power: o.power ?? 0.42, reach: 10, r0: 1.0 }); }
     fr.block(xb, xa, 0, d + 0.06, 0, top);
     return { bw, SH };
   }
@@ -110,6 +120,11 @@ export default function (f) {
   suite();
   bath();
   f.later(ctx => { for (const fn of later) fn(ctx); });
+  // the hidden strips' light on what is beside them, a sheet to a room
+  f.later(ctx => { const rooms = new Map();
+    for (const [room, fr, a, b, n, d, k] of washes) { const w = ([x, y, z]) => { const [X, Y] = fr.map(x, y), p = f.world(X, Y, fr.h + z); return [p.x, p.y, p.z]; }, A = w(a), to = v => w(a.map((q, i) => q + v[i])).map((q, i) => q - A[i]);
+      if (!rooms.has(room)) rooms.set(room, []); rooms.get(room).push({ a: A, b: w(b), n: to(n), d: to(d), k }); }
+    for (const list of rooms.values()) { const [p] = list, up = p.d[1] ? 0 : 2; concealedLight(ctx, list, { at: { x: (p.a[0] + p.b[0]) / 2 + p.n[0], y: p.a[1] + up, z: (p.a[2] + p.b[2]) / 2 + p.n[2] }, name: 'west' }); } });
 
   // =================================================================================================================
   //  THE CONSULTING ROOM  (X 25.45..35.8 by Y 40.75..53.05, and east to X 42.75 by the courtyard's glass; the door in
@@ -161,9 +176,9 @@ export default function (f) {
 
     // ---- the wall the chair and the couch face: books from floor to near the ceiling, one bay lit for a few antiquities
     { const E = f.fr(42.68, 48.95, F, 1);                                 // x = Y - 49.3: +x north, the reader's left
-      const { bw } = wallCase(E, 3.35, -3.35, 1.0, 3, 'consulting', 7.4, (i, z) => i === 1 && z > 4.5);
-      const xc = 3.35 - 1.5 * bw;
-      P.strip(E, xc - bw / 2 + 0.1, xc + bw / 2 - 0.1, 0.75, 0.8, 7.17, 7.2);
+      const { bw } = wallCase(E, 3.85, -2.14, 1.0, 3, 'consulting', 7.4, (i, z) => i === 1 && z > 4.5);
+      const xc = 3.85 - 1.5 * bw;      // (from the corner to the oak post by the window, which stood through its last bay)
+      washes.push(['consulting', E, [xc - bw / 2 + 0.06, 0.13, 7.18], [xc + bw / 2 - 0.06, 0.13, 7.18], [0, 1, 0], [0, 0, -2.4], 0.5]);      // (down the board behind them)
       f.model('x_athena_hope', E, xc - 0.35, 0.5, 4.75, 0, { scale: 0.6, turn: 0.2 });
       for (const [dx, c] of [[0.3, 'c#3f8a86/0.35'], [0.55, 'c#4a9a90/0.35']]) P.ushabti(E, xc + dx, 0.5, 4.75, 1.5, c);
       f.model('x_sphinx_four_headed', E, xc, 0.5, 5.85, 0, { scale: 0.62, turn: -0.3 });
@@ -206,9 +221,10 @@ export default function (f) {
       lantern(Bn, 1.6, 0.8, 1.5);
       for (const x of [-1.2, 0.5]) K.seat(Bn, x, 0.9, 1.5, 'sit on the bench'); }
     // a nook by the consulting room's door: one comfortable oak-and-linen chair, a small table with a candle lantern, a plant
-    P.loungeChair(f.fr(24.95, 51.0, F, 1), { fabric: 'linen#cfc2a6', wood: OAKD, label: 'sit for a while' });
-    K.throwBlanket(f.fr(24.95, 51.0, F, 1), -1.22, -0.99, 0.73, 2.0, 1.79, M.RUST, { over: 'arm', drop: { l: 0.64, r: 0.39 }, rho: 0.06, folds: 0.024 });
-    { const t = f.fr(24.35, 49.15, F, 0); P.ves(t, OAK, 0, 0, 0, [[0, 0], [0.3, 0], [0.28, 0.05], [0.06, 0.1], [0.05, 1.7], [0.36, 1.72], [0.36, 1.8], [0, 1.8]], 16); t.block(-0.36, 0.36, -0.36, 0.36, 0, 1.8);
+    // (the chair is drawn out of the corner and turned to the landing, its lantern and whoever comes up the stair)
+    { const c = K.facing(23.3, 50.9, F, 18.6, 46.0).sub(0, -1.3); P.loungeChair(c, { fabric: 'linen#cfc2a6', wood: OAKD, label: 'sit for a while' });
+      K.throwBlanket(c, -1.22, -0.99, 0.73, 2.0, 1.79, M.RUST, { over: 'arm', drop: { l: 0.64, r: 0.39 }, rho: 0.06, folds: 0.024 }); }
+    { const t = f.fr(24.4, 49.15, F, 0); P.ves(t, OAK, 0, 0, 0, [[0, 0], [0.3, 0], [0.28, 0.05], [0.06, 0.1], [0.05, 1.7], [0.36, 1.72], [0.36, 1.8], [0, 1.8]], 16); t.block(-0.36, 0.36, -0.36, 0.36, 0, 1.8);
       lantern(t, 0.05, -0.05, 1.8); K.bookStack(t, 0, 0.12, 1.8, 2, { subject: 'poetry' }); }
     fernPot(24.2, 52.85, { model: 'fern_clump_a', scale: 0.95, pot: 'c#9a6a48/0.6' });
     // a candle lantern hanging over the landing (its light), and undyed wool runners along the strip and the bridge
@@ -217,7 +233,7 @@ export default function (f) {
     f.rug(14.2, 19.8, 54.0, 67.8, F, 'runner'); f.rug(21.2, 42.0, 60.6, 63.4, F, 'runner');      // warm striped wool runners
     f.rug(15.0, 22.0, 44.5, 52.0, F, 'kilim');
 
-    // ---- the strip's long stone wall, dressed from the top down (Anna: "something at the top that can go down"): a tall
+    // ---- the strip's long stone wall, dressed from the top down: a tall
     // kilim on an oak pole, falling seven feet; two lanterns on oak brackets high either side of it
     hanging(f.fr(13.5, 61.4, F, 3), 3.4, 7.85, 7.0, kilimTall(41), 41);
     for (const Y of [56.9, 65.9]) {
@@ -321,7 +337,7 @@ export default function (f) {
     const s = 0.28, h = 0.9;
     fr.bev('oak_light#8f6c4c', x - s, x + s, y - s, y + s, z, z + 0.06, 0.01); fr.bev('oak_light#8f6c4c', x - s, x + s, y - s, y + s, z + h - 0.06, z + h, 0.01);
     for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) fr.box('oak_light#8f6c4c', x + sx * (s - 0.03) - 0.025, x + sx * (s - 0.03) + 0.025, y + sy * (s - 0.03) - 0.025, y + sy * (s - 0.03) + 0.025, z + 0.06, z + h - 0.06);
-    fr.box(M.GLASS, x - s + 0.04, x + s - 0.04, y - s + 0.04, y + s - 0.04, z + 0.07, z + h - 0.07);
+    K.put(fr, M.GLASS, K.geom.panes(s - 0.04, z + 0.06, z + h - 0.06), { at: [x, y, 0] });
     P.tube(fr, M.IRON, [[x - 0.12, y, z + h], [x, y, z + h + 0.15], [x + 0.12, y, z + h]], 0.012, 4);
     K.pillarCandle(fr, x, y, z + 0.06, 0.4, 0.09);
   }
@@ -335,69 +351,58 @@ export default function (f) {
     // ---- the podium and the bed on it, against the north wall in the east half: its head to the wall, so that from the
     // pillow the eye goes south down the room to the arched window and the clouds (and the bay's light falls across it);
     // the west half is left open, a clear way from the door to the bath, the window daybed and the stove
-    const X0 = 26.6, X1 = 35.0, Y0 = 31.6, Y1 = 40.1, zp = 0.5, zm = zp + 1.1, BX = 30.75;
+    const PALE = 'oak_light#c8c8c2', SKY = 'wool#8ea3ae', CHALK = 'linen#efeae0', WHITE = 'curtain#f4f0e6';      // pale oak, undyed linen, and one colour: the blue-grey of the clouds' undersides
+    const X0 = 26.5, X1 = 35.0, Y0 = 31.9, Y1 = 40.2, zp = 0.45, zm = zp + 1.2, BX = 30.75;
     G.box(M.BLACK, X0 + 0.2, X1 - 0.2, Y0 + 0.2, Y1 - 0.2, 0, 0.1);
     P.strip(G, X0 + 0.28, X1 - 0.28, Y0 + 0.28, Y1 - 0.28, 0.03, 0.06);
-    G.bev(M.WALD, X0, X1, Y0, Y1, 0.1, zp, 0.02, { grain: 'y' });
+    for (let i = 0; i < 9; i++) { const x = X0 + i * (X1 - X0) / 9; G.bev(PALE, x + 0.004, x + (X1 - X0) / 9 - 0.004, Y0, Y1, 0.1, zp, 0.015, { grain: 'y' }); }
+    for (const [a, b, d] of [[[X0, Y0 + 0.1], [X1, Y0 + 0.1], [0, -1.5]], [[X0 + 0.1, Y1], [X0 + 0.1, Y0], [-1.5, 0]], [[X1 - 0.1, Y0], [X1 - 0.1, Y1], [0.8, 0]]]) washes.push(['suite', G, [...a, 0.012], [...b, 0.012], [0, 0, 1], [...d, 0], 0.7]);      // (its light on the boards round it)
     G.block(X0, X1, Y0, Y1, 0, zp);                                      // (low enough to step up onto)
-    G.bev(M.WAL, BX - 2.75, BX + 2.75, 32.65, 39.45, zp, zp + 0.3, 0.02, { grain: 'y' });
-    G.cushion(M.CREAM, BX - 2.7, BX + 2.7, 32.7, 39.4, zp + 0.3, zm, 0.12, { n: [4, 4, 1], crown: 0.025, welt: 0.012 });
-    // the duvet, turned down, and one wool blanket across the foot
-    G.cushion('linen#e9e1cf', BX - 2.8, BX + 2.8, 32.6, 37.9, zm - 0.06, zm + 0.16, 0.08, { n: [6, 6, 1], crown: 0.04, sag: [[0.2, -0.3, 0.03, 0.5], [-0.3, 0.4, 0.02, 0.6]] });
-    G.cushion('linen#ddd3bd', BX - 2.82, BX + 2.82, 37.6, 38.4, zm - 0.03, zm + 0.22, 0.08, { crown: 0.03 });
-    K.cloth(G, 'wool#a8762e', { cx: BX, cy: 33.77, z: zm + 0.19, a: 2.84, b: 1.2, l: 0.6, r: 0.63, bk: 0.48, fr: 0, folds: 0.026, rho: 0.04, fringe: 0.085, fringeSides: ['l', 'r', 'b'],
-      pre: (x, y) => [x + 0.039 * Math.sin(2.6 * y), y + 0.043 * Math.sin(1.8 * x) + 0.019 * Math.sin(4.7 * x)] });      // one wool blanket across the foot, falling over its end and sides
-    // the headboard: a low walnut panel against the wall
-    G.bev(M.WAL, BX - 3.1, BX + 3.1, 39.55, 39.9, zp, zp + 2.6, 0.02, { grain: 'x' });
-    G.bev(M.WAL, BX - 3.1, BX + 3.1, 39.5, 40.05, zp + 2.6, zp + 2.7, 0.015, { grain: 'x' });
-    // four pillows: two square shams and two to sleep on
-    { const Pf = f.fr(BX, 39.5, F + zm, 2);                              // x runs west, y south (toward the foot)
-      for (const x of [-1.35, 1.35]) K.cushion(Pf, x, 0.66, 0.04, 2.35, 1.35, M.CREAM, { tilt: 0.57, thick: 0.37 });
-      for (const x of [-1.3, 1.3]) K.cushion(Pf, x, 1.36, 0.035, 2.1, 1.07, 'linen#efe8d8', { tilt: 0.8, thick: 0.31 }); }
-    K.seat(f.fr(BX - 2.9, 35.5, F, 1), 0, 0, zm - 0.05, 'sit on the bed');
-    lie(BX, 38.6, zm + 0.78, BX - 1.0, 20.0, 0.1, 'lie down on the bed');
-    G.block(BX - 2.75, BX + 2.75, 32.6, 39.5, zp, zm + 0.3);
-    // either side, on the podium: a Noguchi lantern; books on one side, water on the other
-    P.paperLamp(G, 27.25, 39.25, zp, 1.0, 0.33); P.paperLamp(G, 34.3, 39.25, zp, 1.0, 0.33);
-    K.bookStack(G, 27.3, 37.9, zp, 2, { subject: 'poetry' }); P.carafe(G, 34.3, 38.0, zp);
-    // ---- the middle of the room: a big soft rug, a blanket chest at the bed's foot, two low chairs and a round table
-    // between them, turned to the window daybed and the clouds; a paper floor lantern. (Ways kept: the lane from the door to
-    // the bath west of X 25, and the band in front of the daybed, Y 20 to 25, clear.)
-    f.rug(25.6, 35.0, 21.0, 31.2, F, 'tabriz');
-    { const C = f.fr(BX, 30.0, F, 0);                                   // x = X - BX; y north toward the podium
-      C.box(M.BLACK, -2.15, 2.15, 0.1, 1.4, 0, 0.12);
-      C.bev(M.WAL, -2.3, 2.3, 0.0, 1.5, 0.12, 1.45, 0.02, { grain: 'x' });
-      C.bev(M.WAL, -2.35, 2.35, -0.03, 1.53, 1.45, 1.55, 0.015, { grain: 'x' });
-      for (const x of [-1.3, 1.3]) P.ves(C, M.BRONZE, x, -0.02, 0.85, [[0, 0], [0.08, 0], [0.08, 0.02], [0, 0.03]], 10);
-      C.block(-2.35, 2.35, 0, 1.53, 0, 1.55);
-      K.cloth(C, 'wool#3f4d38', { cx: 0.6, cy: 0.75, z: 1.57, a: 1.0, b: 0.78, l: 0, r: 0, fr: 0, bk: 0.85, folds: 0.05, fringe: true });      // a green wool throw over the chest's front
-      K.foldedStack(C, -1.3, 0.75, 1.55, 2, ['wool#cbbd9c', 'wool#a8762e'], { w: 1.2, d: 0.9, t: 0.14 });
-      K.seat(f.fr(BX - 0.4, 29.7, F, 2), 0, 0, 1.55, 'sit on the chest'); }
-    for (const [X, colour, turn] of [[27.4, M.GREEN, -0.11], [33.7, M.OCHRE, 0.14]]) {
-      const chair = f.fr(X, 28.0, F, 2);
-      P.loungeChair(chair, { fabric: 'linen#d9cdb4', w: 2.3, d: 2.4, low: true, label: 'sit and look at the clouds' });
-      K.cushion(chair, turn * 2.5, 0.83, 1.37, 1.11, 0.85, colour, { tilt: 0.49, turn, thick: 0.23 });
+    // the bed: a linen headboard in soft channels, white linen with air in it, one wool blanket the colour of the sky
+    { const Bf = f.fr(BX, 40.18, F, 2);                                  // x runs west, y south (toward the foot)
+      K.headboard(Bf, 5.7, zp, 4.5, 'linen#d9d2c3');
+      const bed = Bf.sub(0, 0.34);
+      bed.bev(PALE, -2.68, 2.68, 0, 6.85, zp, zp + 0.42, 0.03, { grain: 'y' });
+      K.madeBed(bed, 5.5, 6.85, zm, { under: 0.8, side: [0.75, 0.68], foot: 0.55, loft: 0.2, turn: 2.35, corner: 0.5, duvet: WHITE, sheet: WHITE, lining: 'curtain#dfe3e2', pillow: WHITE, sham: 'linen#cfd3d1', seed: 4,
+        throw: { colours: [[SKY, 1.1], [CHALK, 0.14], [SKY, 0.2], [CHALK, 0.14], [SKY, 6], [CHALK, 0.14], [SKY, 0.2], [CHALK, 0.14], [SKY, 1.1]], size: [7.2, 2.5], at: [0.35, 5.35], angle: 0.13 } }); }
+    K.seat(f.fr(BX - 2.9, 35.5, F, 1), 0, 0, zm - 0.05, 'sit on the bed'); K.seat(f.fr(BX + 2.9, 35.5, F, 3), 0, 0, zm - 0.05, 'sit on the bed');
+    lie(BX - 0.2, 37.7, zm + 1.15, BX - 1.0, 20.0, 0.05, 'lie down on the bed');
+    G.block(BX - 2.75, BX + 2.75, 32.9, 40.1, zp, zm + 0.3);
+    // either side a small cupboard with a lamp to read by: water and a book on hers, somebody's place kept on his
+    for (const [X, lit] of [[27.2, true], [34.3, false]]) {
+      const n = f.fr(X, 40.16, F + zp, 2), h = K.nightstand(n, { w: 1.36, d: 1.4, h: 1.75, wood: PALE, pull: 'brass' });
+      K.tableLamp(n, lit ? 0.12 : -0.12, 0.55, h, 'c#aebcc0/0.35', { base: 'gourd', shade: 'drum' });
+      const l = K.lamps[K.lamps.length - 1]; l.power = 0.5; if (!lit) { l.kind = 'glow'; }
+      if (lit) { P.ves(n, M.GLASS, -0.42, 1.05, h, [[0, 0], [0.1, 0], [0.11, 0.34], [0.105, 0.34], [0, 0.03]], 14); P.ves(n, 'c#dfe8ea/0.05', -0.42, 1.05, h + 0.02, [[0, 0], [0.095, 0], [0.1, 0.2], [0, 0.2]], 12); K.bookStack(n, 0.22, 1.1, h, 1, { subject: 'poetry' }); }
+      else K.openBook(n, 0.05, 1.0, h, { cover: 'c#8a4a32/0.7', turn: -0.35 });
     }
-    { const t = P.ovalTable(G, 30.55, 24.55, 1.0, 1.0, 1.35);
-      K.posy(G, 30.35, 24.35, t, ['c#f2ead8/0.8', 'c#e8a0a8/0.8', 'c#d9534f/0.8', 'c#e7c64a/0.8']);
-      K.bookStack(G, 30.95, 24.8, t, 3, { subject: 'travel' }); K.cup(G, 30.0, 24.95, t, 'c#efe9dd'); }
-    P.paperLamp(G, 25.95, 30.4, 0, 2.6, 0.42, { shape: 'cyl', halo: 1.2 }); G.block(25.5, 26.4, 29.95, 30.85, 0, 1.6);
+    // ---- the chairs: one drawn up to the bay, the other to the arched window, so that the two half face each other over
+    // a small table and neither stands in the other's view; an undyed rug under both, along the line from the first
+    // to the bay. (Ways kept: the lane from the door to the bath west of X 25.5, and the band before the daybed, Y 20 to 23.)
+    const toBay = [28.1, 26.6, 35.7, 27.9], chair = (X, Y, tx, ty, o) => { const c = K.facing(X, Y, F, tx, ty).sub(0, -1.3); P.loungeChair(c, { wood: 'oak_light#b9a07c', label: 'sit and look at the clouds', ...o }); return c; };
+    f.rug(26.3, 34.7, 23.7, 30.3, F, { weave: 'plain', colours: ['#e6dfd0', '#8ea3ae', '#d3cbb9', '#6f848f', '#b9a888'] }, Math.atan2(toBay[3] - toBay[1], toBay[2] - toBay[0]));
+    { const c = chair(...toBay, { fabric: 'linen#e0d8c6' }); K.cushion(c, 0.25, 0.83, 1.37, 1.15, 0.9, SKY, { tilt: 0.49, turn: 0.2, thick: 0.25 });
+      const d = chair(32.7, 29.0, 29.6, 17.5, { fabric: SKY }); K.throwBlanket(d, -1.22, -0.99, 0.73, 2.0, 1.79, CHALK, { over: 'arm', drop: { l: 0.74, r: 0.42 }, rho: 0.06, folds: 0.024 }); }
+    { const t = P.ovalTable(G, 31.0, 25.9, 0.85, 0.85, 1.35);
+      K.posy(G, 31.15, 26.15, t, ['c#f4efe4/0.8', 'c#dfe3e6/0.8', 'c#ead9a0/0.8']); K.cup(G, 30.55, 25.65, t, 'c#efe9dd'); }
 
-    // ---- the window daybed, under the arched window over the clouds (Anna: "the daybed by the window is awesome")
+    // ---- the window daybed, under the arched window over the clouds
     { const Ws = f.fr(29.2, 17.5, F, 0), a = -3.3, b = 3.3, d = 2.35;     // x = X - 29.2
       Ws.box(M.BLACK, a + 0.1, b - 0.1, 0.06, d - 0.2, 0, 0.22);
-      Ws.bev(M.WAL, a, b, 0.05, d, 0.22, 1.15, 0.02, { grain: 'x' });
-      Ws.box(M.GLOW, a + 0.15, b - 0.15, d - 0.22, d - 0.17, 0.15, 0.18);
-      Ws.cushion(M.SAND, a + 0.05, b - 0.05, 0.1, d - 0.05, 1.15, 1.45, 0.1, { n: [6, 2, 1], crown: 0.03, welt: 0.012 });
+      Ws.bev(PALE, a, b, 0.05, d, 0.22, 1.15, 0.02, { grain: 'x' });
+      Ws.box(M.GLOW, a + 0.15, b - 0.15, d - 0.22, d - 0.17, 0.15, 0.18); washes.push(['suite', Ws, [a, d - 0.16, 0.012], [b, d - 0.16, 0.012], [0, 0, 1], [0, 1.5, 0], 0.7]);
+      K.seatPads(Ws, 'linen#d5cfc0', a + 0.05, b - 0.05, 0.1, d - 0.05, 1.15, 1.5, { n: 1, crown: 0.05 });
       Ws.block(a, b, 0, d, 0, 1.45);
-      for (const [x, c] of [[-2.4, M.OCHRE], [-0.9, M.CREAM], [0.7, M.GREEN], [2.3, M.OAT]]) K.cushion(Ws, x, 0.32, 1.45, 1.4, 0.72, c, { tilt: 0.2 });
-      P.sheepskin(Ws, -2.0, 0.6, 0.6, 2.2, 1.46, { drop: 0.3, dropA: Math.PI / 2 });
-      K.foldedStack(Ws, 2.3, 1.5, 1.45, 2, ['wool#a8762e', 'wool#cbbd9c'], { w: 1.2, d: 0.9, t: 0.14 });
-      K.openBook(Ws, 0.9, 1.5, 1.45, { cover: 'c#2f3a33/0.7', turn: 0.4 });
-      for (const x of [-2.0, 0.0, 2.0]) K.seat(Ws, x, 1.3, 1.45, 'sit in the window'); }
-    P.tieredLamp(G, 33.55, 18.6, 6); P.glowAt(G, 33.55, 18.6, 2.2, 1.0);
+      for (const [x, c, tilt, turn] of [[-2.45, CHALK, 0.22, 0.05], [-1.2, SKY, 0.34, -0.12], [2.3, CHALK, 0.3, -0.1]]) K.cushion(Ws, x, 0.36, 1.52, 1.4, 1.0, c, { tilt, turn });      // (heaped at the end one leans on, one left at the other)
+      P.sheepskin(Ws, -1.0, 1.4, 0.6, 2.2, 1.54, { drop: 0.3, dropA: Math.PI / 2 });
+      K.openBook(Ws, 1.9, 1.35, 1.54, { cover: 'c#2f3a33/0.7', turn: 0.4 });
+      for (const x of [-2.0, 0.0, 2.0]) K.seat(Ws, x, 1.3, 1.45, 'sit in the window');
+      K.drapes(Ws, -3.85, 3.85, 0.05, 7.72, 'drape#f0ece1', { gather: 0.95, out: 0.3, rod: 'c#b9a27a/0.4/0.6' }); }
+    // white linen to the floor at the bay too
+    K.drapes(f.fr(35.66, 28.0, F, 1), -2.5, 2.5, 0.05, 7.3, 'drape#f0ece1', { gather: 1.15, out: 0.36, rod: 'c#b9a27a/0.4/0.6' });
+    P.tieredLamp(G, 34.55, 19.4, 6); P.glowAt(G, 34.55, 19.4, 2.2, 1.0);
 
-    // ---- the stove in the north-west corner, a chair drawn up to it; the wardrobe on the bath's wall
+    // ---- the stove in the north-west corner, a chair turned to it; the wardrobe on the bath's wall
     const sv = P.stove(G, 15.3, 37.9, H);
     const fire = f.lamp(15.3, 36.6, F + 1.5, { power: 0.9, kind: 'candle' });      // the fire's light, in front of the glass: it flickers on the floor
     later.push(ctx => {
@@ -416,25 +421,20 @@ export default function (f) {
       P.put(b, 'wicker', P.latheG([[0, 0], [0.4, 0], [0.46, 0.5], [0.48, 0.55], [0.45, 0.55], [0.43, 0.51], [0.38, 0.06], [0, 0.06]], 16));
       storedLogs(K, b, 0, 0, .08, .94, .14, 3, 3);
       b.block(-0.5, 0.5, -0.5, 0.5, 0, 1.5); }
-    P.loungeChair(f.fr(15.9, 32.3, F, 0), { fabric: M.OCHRE, label: 'sit by the stove' });
-    K.throwBlanket(f.fr(15.9, 32.3, F, 0), -1.22, -0.99, 0.76, 2.05, 1.79, M.GREEN, { over: 'arm', drop: { l: 0.7, r: 0.38 }, rho: 0.06, folds: 0.024 });
-    P.sheepskin(G, 14.6, 17.2, 35.05, 36.15, 0.03);
-    f.rug(13.9, 23.8, 30.4, 36.2, F, 'kilim');
-    K.wardrobe(f.fr(19.0, 27.55, F, 0), 5.0, 7.2, { wood: 'c#5a3e2c', d: 2.0, pull: 'wood' });
+    { const c = chair(18.5, 33.1, 15.3, 37.7, { fabric: 'wool#b99a5a', label: 'sit by the stove' });
+      K.throwBlanket(c, -1.22, -0.99, 0.76, 2.05, 1.79, CHALK, { over: 'arm', drop: { l: 0.7, r: 0.38 }, rho: 0.06, folds: 0.024 });
+      K.sheepskin(c, 0.1, 3.3, 0.03, 2.7, 1.9, M.SHEEP, { rz: 0.35 }); }
+    K.wardrobe(f.fr(19.0, 27.55, F, 0), 5.0, 7.2, { wood: PALE, d: 2.0, pull: 'wood' });
 
     // ---- the bay: a brass telescope on a walnut tripod at its south end; a plant by the podium
-    { const t = f.fr(34.5, 24.4, F, 0);
-      for (let k = 0; k < 3; k++) { const a = k / 3 * TAU + 0.3; P.leg(t, M.WAL, [0, 0, 3.6], [Math.cos(a) * 0.85, Math.sin(a) * 0.85, 0], 0.045, 0.03); }
-      P.ves(t, M.BRASS, 0, 0, 3.55, [[0, 0], [0.1, 0], [0.1, 0.12], [0, 0.14]], 10);
-      const dir = [1, 0.45, 0.25], L = Math.hypot(...dir), u = dir.map(v => v / L);
-      P.tube(t, M.BRASS, [[-u[0] * 1.2, -u[1] * 1.2, 3.75 - u[2] * 1.2], [u[0] * 0.6, u[1] * 0.6, 3.75 + u[2] * 0.6]], 0.1, 12, true);
-      P.tube(t, M.BRASS, [[u[0] * 0.6, u[1] * 0.6, 3.75 + u[2] * 0.6], [u[0] * 0.85, u[1] * 0.85, 3.75 + u[2] * 0.85]], 0.14, 12, true);
-      P.tube(t, M.BLACK, [[-u[0] * 1.2, -u[1] * 1.2, 3.75 - u[2] * 1.2], [-u[0] * 1.45, -u[1] * 1.45, 3.75 - u[2] * 1.45]], 0.04, 8, true);
-      t.block(-0.85, 0.85, -0.85, 0.85, 0, 3.6);
-      f.label(t, -u[0] * 1.3, -u[1] * 1.3, 3.75 - u[2] * 1.3, { label: 'look through the telescope', reach: 4, note: 'The far rim of the courtyard, a gull standing on it, and a great deal of sky.' }); }
+    { const t = K.facing(33.4, 22.7, F, 37.5, 18.1, true), S = telescope({ up: 0.2, pivot: 4.3, long: 3.0, r: 0.14 }), [ex, ez, ey] = S.eye;      // (its x looks along the tube, at the courtyard's corner window)
+      const IN = { brass: M.BRASS, dark: M.BLACK, leather: 'leather#3e2618', glass: 'c#2c3a42/0.05', wood: 'oak_light#b9a07c', iron: M.IRON };
+      for (const [k, g] of Object.entries(S.parts)) if (g) K.put(t, IN[k], g, { rx: Math.PI / 2 });
+      t.block(-S.foot * 0.8, S.foot * 0.8, -S.foot * 0.8, S.foot * 0.8, 0, 3.6);
+      f.label(t, ex, -ey, ez, { label: 'look through the telescope', reach: 4, note: 'The far rim of the courtyard, a gull standing on it, and a great deal of sky.' }); }
     fernPot(25.6, 39.2, { tall: true, model: 'fern_clump_c', scale: 0.85 });
     // Van Gogh's bedroom, centred on the headboard
-    f.framed(f.fr(BX, 40.25, F, 2), 0, 5.35, 3.0, 2.35, 'van_gogh_bedroom', { frame: 'walnut#5a3e2c', border: 0.12, mat: 0, title: 'The Bedroom', kicker: 'Vincent van Gogh, 1889',
+    f.framed(f.fr(BX, 40.25, F, 2), 0, 6.05, 2.7, 2.11, 'van_gogh_bedroom', { frame: 'oak_light#c9b791', border: 0.12, mat: 0, title: 'The Bedroom', kicker: 'Vincent van Gogh, 1889',
       text: 'His room in the Yellow House at Arles: the blue walls, the red blanket, the two chairs, the shutters closed. He wrote that looking at it should rest the brain.', foot: 'The Art Institute of Chicago (1926.417). Public domain.' });
   }
 

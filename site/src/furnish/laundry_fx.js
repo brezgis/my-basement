@@ -4,14 +4,15 @@
 // out of sight. Per frame: a few uniforms, and the drums and the tap only while they run.
 //
 //   hexFloor()    the floor: one-inch unglazed porcelain hexagons, white with a black band and black flowers, and
-//                 ANNA'S BASEMENT set in black hexes in a ruled panel inside the door (one canvas for both rooms)
+//                 ANNA'S BASEMENT set in black hexes in a ruled panel inside the door (one canvas for both rooms, and a finer one
+//                 over the panel, which is read from six or eight feet away at a slant)
 //   wallpaper()   Morris's Willow Bough (1887) on the north wall, at its own scale
-//   windowView()  the "window" over the sink: a painted view of a drying green, a linen blind backlit at its head
 //   laylight()    the glass ceiling light over the folding table: daylight by day, warm lamplight at night
 //   machines()    the washer's and the dryer's drums: E starts a wash or a dry; the drum turns, glows a little, stops
 //   tap()         E on the bridge tap: a thread of water into the Belfast sink
 //   clock()       the hands of the clock over the closet door, at the place's own hour
 import * as THREE from 'three';
+import { crumpled } from 'shared/kit/linen.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const smooth = THREE.MathUtils.smoothstep;
@@ -36,7 +37,8 @@ const faceToward = (g, toward) => {
 
 // ---- the floor ------------------------------------------------------------------------------------------------------
 // o: { X0, X1, Y0, Y1 (the canvas's extent in plan), rooms: [[X0, X1, Y0, Y1, kind]], h, panel: { X, Y } }. kind 'laundry'
-// (band, flowers, the name) or 'plain' (the closet: plain field). Pointy-topped hexagons one inch across the flats, in
+// (a broad band, flowers, the name) or 'closet' (two fine lines that follow the walls, and a scatter of single black
+// tiles, for a small room): PATTERN, below. Pointy-topped hexagons one inch across the flats, in
 // rows running along X (offset half a tile each row), drawn on one canvas at about 8.75 pixels a tile.
 export function hexFloor(ctx, W, o) {
   const IN = 12, spanX = (o.X1 - o.X0) * IN, spanY = (o.Y1 - o.Y0) * IN;      // inches
@@ -46,34 +48,35 @@ export function hexFloor(ctx, W, o) {
   // in inches from the canvas's top left (plan X0, Y1): x east, y south
   const toIn = (X, Y) => [(X - o.X0) * IN, (o.Y1 - Y) * IN];
   // ---- the name, on the lattice itself: strokes as polylines in (x inches, y rows), measured from a letter's top left
-  const L = 0.75, R = 4.75, T = 0.5, B = 6.5, Mid = 3.5;
+  // (narrow letters, nine rows tall: the whole of both words has to show between the jambs to somebody out on the landing)
+  const L = 0.75, R = 3.95, T = 0.5, B = 8.5, Mid = 4.5, q = 1.45, e = 3.1;
   const GLYPH = {
-    A: { adv: 7, s: [[[L, B], [L, 1.6], [1.75, T], [3.75, T], [R, 1.6], [R, B]], [[L, 4.5], [R, 4.5]]] },
-    N: { adv: 7, s: [[[L, B], [L, T]], [[L, T], [R, B]], [[R, B], [R, T]]] },
-    S: { adv: 7, s: [[[R, 1.3], [3.75, T], [1.75, T], [L, 1.3], [L, 2.6], [1.75, Mid], [3.75, Mid], [R, 4.4], [R, 5.7], [3.75, B], [1.75, B], [L, 5.7]]] },
-    "'": { adv: 3, s: [[[L, T], [L, 2.1]]] },
-    B: { adv: 7, s: [[[L, T], [L, B]], [[L, T], [3.7, T], [R, 1.3], [R, 2.7], [3.7, Mid], [L, Mid]], [[3.7, Mid], [R, 4.3], [R, 5.7], [3.7, B], [L, B]]] },
-    E: { adv: 7, s: [[[R, T], [L, T], [L, B], [R, B]], [[L, Mid], [3.75, Mid]]] },
-    M: { adv: 8, s: [[[L, B], [L, T], [3.25, 4.2], [5.75, T], [5.75, B]]] },
-    T: { adv: 7, s: [[[0.25, T], [5.25, T]], [[2.75, T], [2.75, B]]] },
+    A: { adv: 6, s: [[[L, B], [L, 2.0], [q, T], [e, T], [R, 2.0], [R, B]], [[L, 5.4], [R, 5.4]]] },
+    N: { adv: 7, pen: 0.6, s: [[[L, B], [L, T]], [[L + 0.2, T + 0.3], [4.75, B - 0.3]], [[4.95, B], [4.95, T]]] },
+    S: { adv: 6, s: [[[R, 1.6], [e, T], [q, T], [L, 1.5], [L, 3.5], [q, Mid], [e, Mid], [R, 5.5], [R, 7.5], [e, B], [q, B], [L, 7.4]]] },
+    "'": { adv: 3, s: [[[L, T], [L, 2.5]]] },
+    B: { adv: 6, s: [[[L, T], [L, B]], [[L, T], [e, T], [R, 1.5], [R, 3.5], [e, Mid], [L, Mid]], [[e, Mid], [R, 5.5], [R, 7.5], [e, B], [L, B]]] },
+    E: { adv: 6, s: [[[R, T], [L, T], [L, B], [R, B]], [[L, Mid], [e, Mid]]] },
+    M: { adv: 8, pen: 0.6, s: [[[L, B], [L, T], [3.35, 5.0], [5.95, T], [5.95, B]]] },
+    T: { adv: 6, s: [[[0.3, T], [4.4, T]], [[2.35, T], [2.35, B]]] },
   };
   const width = s => [...s].reduce((a, ch) => a + GLYPH[ch].adv, 0) - 1.5;
-  // the panel: two lines, 7 rows tall each, 3 rows apart, a margin of 3 rows / 5 inches, ruled round in black
-  const lines = ["ANNA'S", 'BASEMENT'], Wt = Math.max(...lines.map(width)), MX = 5, MR = 3;
-  const panelW = Math.ceil(Wt + 2 * MX), panelRows = MR + 7 + 3 + 7 + MR;
+  // the panel: two lines, 9 rows tall each, 3 rows apart, a margin of 3 rows / 4 inches, ruled round in black
+  const lines = ["ANNA'S", 'BASEMENT'], Wt = Math.max(...lines.map(width)), MX = 4, MR = 3;
+  const panelW = Math.ceil(Wt + 2 * MX), panelRows = MR + 9 + 3 + 9 + MR;
   const [pcx, pcy] = toIn(o.panel.X, o.panel.Y);
   const r0 = Math.round(pcy / RH - panelRows / 2), c0 = Math.round(pcx - panelW / 2);     // the panel's top row, its left inch
-  const segs = [];      // [x0, y0, x1, y1] in inches (y in inches: rows * RH)
+  const segs = [];      // [x0, y0, x1, y1, the pen's half width] in inches (y in inches: rows * RH)
   lines.forEach((s, li) => {
-    let x = Math.round(c0 + (panelW - width(s)) / 2); const rowTop = r0 + MR + li * 10;
-    for (const ch of s) { for (const st of GLYPH[ch].s) for (let i = 0; i < st.length - 1; i++) segs.push([x + st[i][0], (rowTop + st[i][1]) * RH, x + st[i + 1][0], (rowTop + st[i + 1][1]) * RH]); x += GLYPH[ch].adv; }
+    let x = Math.round(c0 + (panelW - width(s)) / 2); const rowTop = r0 + MR + li * 12;
+    for (const ch of s) { for (const st of GLYPH[ch].s) for (let i = 0; i < st.length - 1; i++) segs.push([x + st[i][0], (rowTop + st[i][1]) * RH, x + st[i + 1][0], (rowTop + st[i + 1][1]) * RH, GLYPH[ch].pen ?? 0.75]); x += GLYPH[ch].adv; }
   });
   const onStroke = (x, y) => {
-    for (const [ax, ay, bx, by] of segs) {
+    for (const [ax, ay, bx, by, pen] of segs) {
       const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy, t = l2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2)) : 0;
       const vx = x - (ax + t * dx), vy = y - (ay + t * dy);
-      // a pen wider than it is tall: two tiles across an upright, two rows through a horizontal
-      if ((vx / 1.0) ** 2 + (vy / 0.5) ** 2 <= 1) return true;
+      // a pen wider than it is tall: a tile or two across an upright, two rows through a horizontal
+      if ((vx / pen) ** 2 + (vy / 0.5) ** 2 <= 1) return true;
     }
     return false;
   };
@@ -88,42 +91,50 @@ export function hexFloor(ctx, W, o) {
     }
     return false;
   };
-  // flowers: a ring of six black tiles round a white one, on a lattice every 10 tiles and 8 rows, offset alternately
+  // Each room's pattern: lines: [how far in from the walls, how wide] in inches; every: a flower to so many tiles and rows,
+  // offset alternately; clear: how far in from the walls the first may stand; small: one black tile and not a ring of six
+  const PATTERN = { laundry: { lines: [[6.2, 1.8]], every: [10, 8], clear: 13 }, closet: { lines: [[4.4, 0.9], [6.6, 0.9]], every: [8, 6], clear: 10.5, small: true } };
+  // a line of tiles round a room: whole rows along the walls that run with the rows, whole tiles along the others, so that it is as broad on every side
+  const onLine = ([X0, X1, Y0, Y1, kind], x, y, r) => PATTERN[kind]?.lines.some(([a, w]) => {
+    const [l, t] = toIn(X0, Y1), [rt, bt] = toIn(X1, Y0), x0 = l + a, x1 = rt - a, n = Math.max(1, Math.round(w / RH)), ra = Math.round((t + a) / RH), rb = Math.round((bt - a) / RH);
+    if (r < ra || r > rb || x < x0 - 0.26 || x > x1 + 0.26) return false;
+    return r < ra + n || r > rb - n || x < x0 + w - 0.24 || x > x1 - w + 0.24;
+  });
+  // flowers: a ring of six black tiles round a white one
   const flowerCells = new Set();
   const rows = Math.ceil(spanY / RH) + 2, cols = Math.ceil(spanX) + 2;
   const cellXY = (c, r) => [c + ((r & 1) ? 0.5 : 0), r * RH];
   const neighbours = (c, r) => { const odd = r & 1; return [[c - 1, r], [c + 1, r], [c - 1 + odd, r - 1], [c + odd, r - 1], [c - 1 + odd, r + 1], [c + odd, r + 1]]; };
-  for (let r = 4; r < rows; r += 8) for (let c = ((r / 8) | 0) % 2 ? 5 : 0; c < cols; c += 10) {
-    const [x, y] = cellXY(c, r), X = o.X0 + x / IN, Y = o.Y1 - y / IN;
-    const room = o.rooms.find(q => X > q[0] && X < q[1] && Y > q[2] && Y < q[3]);
-    if (!room || room[4] !== 'laundry') continue;
-    const d = Math.min(X - room[0], room[1] - X, Y - room[2], room[3] - Y) * IN;
-    if (d < 13 || inPanel(x, y, 4)) continue;
-    for (const [cc, rr] of neighbours(c, r)) flowerCells.add(cc + ',' + rr);
+  for (const room of o.rooms) {      // (set out from the room's middle, so that what is left over at the walls is the same on both sides)
+    const { every: [ec, er], clear, small } = PATTERN[room[4]], [l, t] = toIn(room[0], room[3]), [rt, bt] = toIn(room[1], room[2]), mc = Math.round((l + rt) / 2), mr = Math.round((t + bt) / 4 / RH) * 2;
+    for (let j = -40; j <= 40; j++) for (let i = -40; i <= 40; i++) {
+      const r = mr + j * er, c = mc + i * ec + (j & 1 ? ec / 2 : 0); if (r < 0 || r > rows || c < 0 || c > cols) continue;
+      const [x, y] = cellXY(c, r); if (Math.min(x - l, rt - x, y - t, bt - y) < clear || (room[4] === 'laundry' && inPanel(x, y, 4))) continue;
+      if (small) flowerCells.add(c + ',' + r); else for (const [cc, rr] of neighbours(c, r)) flowerCells.add(cc + ',' + rr);
+    }
   }
   for (const [kx, ky] of [[px0 - 2.5, py0 - 2.5 * RH], [px1 + 2.5, py0 - 2.5 * RH], [px0 - 2.5, py1 + 2.5 * RH], [px1 + 2.5, py1 + 2.5 * RH]]) {
     const r = Math.round(ky / RH), c = Math.round(kx - ((r & 1) ? 0.5 : 0)); for (const [cc, rr] of neighbours(c, r)) flowerCells.add(cc + ',' + rr); flowerCells.add(c + ',' + r + '!');
   }
-  // paint: grout first (a warm grey, close to the white so it does not shimmer), then every tile
-  g.fillStyle = '#c3beb3'; g.fillRect(0, 0, CW, CH);
-  let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const rad = P / Math.sqrt(3) * 0.93, ang = [0, 1, 2, 3, 4, 5].map(k => Math.PI / 6 + k * Math.PI / 3), vx = ang.map(a => Math.cos(a) * rad), vy = ang.map(a => Math.sin(a) * rad);
-  for (let r = -1; r < rows; r++) for (let c = -1; c < cols; c++) {
-    const [x, y] = cellXY(c, r), X = o.X0 + x / IN, Y = o.Y1 - y / IN;
-    const room = o.rooms.find(q => X > q[0] - 0.05 && X < q[1] + 0.05 && Y > q[2] - 0.05 && Y < q[3] + 0.05);
-    if (!room) continue;
-    let black = false;
-    if (room[4] === 'laundry') {
-      const d = Math.min(X - room[0], room[1] - X, Y - room[2], room[3] - Y) * IN;
-      black = (d > 6.2 && d < 8.0) || flowerCells.has(c + ',' + r) || flowerCells.has(c + ',' + r + '!') || onRule(x, y) || (inPanel(x, y) && onStroke(x, y));
+  // paint: grout first (a warm grey, close to the white so it does not shimmer), then every tile. ox, oy: the canvas's corner, in inches
+  const paint = (g, P, ox, oy, wIn, hIn) => {
+    g.fillStyle = '#c3beb3'; g.fillRect(0, 0, wIn * P, hIn * P);
+    const rnd = (c, r) => { const v = Math.sin(c * 127.1 + r * 311.7) * 43758.5453; return v - Math.floor(v); };
+    const rad = P / Math.sqrt(3) * 0.93, ang = [0, 1, 2, 3, 4, 5].map(k => Math.PI / 6 + k * Math.PI / 3), vx = ang.map(a => Math.cos(a) * rad), vy = ang.map(a => Math.sin(a) * rad);
+    for (let r = Math.floor(oy / RH) - 1; r < Math.min(rows, (oy + hIn) / RH + 1); r++) for (let c = Math.floor(ox) - 1; c < Math.min(cols, ox + wIn + 1); c++) {
+      const [x, y] = cellXY(c, r), X = o.X0 + x / IN, Y = o.Y1 - y / IN;
+      const room = o.rooms.find(q => X > q[0] - 0.05 && X < q[1] + 0.05 && Y > q[2] - 0.05 && Y < q[3] + 0.05) ?? [0, 0, 0, 0, 'plain'];
+      const black = onLine(room, x, y, r) || flowerCells.has(c + ',' + r) || flowerCells.has(c + ',' + r + '!') || (room[4] === 'laundry' && (onRule(x, y) || (inPanel(x, y) && onStroke(x, y)))), j = rnd(c, r);
+      g.fillStyle = black ? `rgb(${30 + j * 10 | 0},${29 + j * 9 | 0},${28 + j * 8 | 0})` : `rgb(${236 + j * 9 | 0},${233 + j * 9 | 0},${225 + j * 8 | 0})`;
+      const cx = (x - ox) * P, cy = (y - oy) * P, s = black ? 1.07 : 1;      // (the joints between two black tiles have gone dark with them)
+      g.beginPath(); g.moveTo(cx + vx[0] * s, cy + vy[0] * s); for (let k = 1; k < 6; k++) g.lineTo(cx + vx[k] * s, cy + vy[k] * s); g.closePath(); g.fill();
     }
-    const j = rnd();
-    g.fillStyle = black ? `rgb(${30 + j * 10 | 0},${29 + j * 9 | 0},${28 + j * 8 | 0})` : `rgb(${236 + j * 9 | 0},${233 + j * 9 | 0},${225 + j * 8 | 0})`;
-    const cx = x * P, cy = y * P;
-    g.beginPath(); g.moveTo(cx + vx[0], cy + vy[0]); for (let k = 1; k < 6; k++) g.lineTo(cx + vx[k], cy + vy[k]); g.closePath(); g.fill();
-  }
-  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 16;
-  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.62, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  };
+  paint(g, P, 0, 0, spanX, spanY);
+  const skin = (cv, lift) => { const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 16; return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.62, metalness: 0, polygonOffset: true, polygonOffsetFactor: -lift, polygonOffsetUnits: -lift }); }, mat = skin(cv, 1);
+  { // the panel over again, three times as fine: the same tiles on the same lattice, so that nothing shows where it begins
+    const x0 = Math.floor(px0 - 5), x1 = Math.ceil(px1 + 5), y0 = py0 - 5, y1 = py1 + 5, F = Math.min(28, 2048 / (x1 - x0)), c2 = document.createElement('canvas'); c2.width = Math.round((x1 - x0) * F); c2.height = Math.round((y1 - y0) * F); paint(c2.getContext('2d'), F, x0, y0, x1 - x0, y1 - y0);
+    const X = [o.X0 + x0 / IN, o.X0 + x1 / IN], Y = [o.Y1 - y1 / IN, o.Y1 - y0 / IN], h = o.h + 0.002, m2 = new THREE.Mesh(faceToward(quadGeo(W, [[X[0], Y[0], h], [X[1], Y[0], h], [X[1], Y[1], h], [X[0], Y[1], h]], [[0, 0], [1, 0], [1, 1], [0, 1]]), W(X[0], Y[0], h + 5)), skin(c2, 3)); m2.receiveShadow = true; m2.name = 'laundry floor lettering'; add(ctx, m2, W((X[0] + X[1]) / 2, (Y[0] + Y[1]) / 2, h + 1), (X[1] - X[0]) / 2); }
   const uvOf = (X, Y) => [(X - o.X0) / (o.X1 - o.X0), (Y - o.Y0) / (o.Y1 - o.Y0)];
   const geos = o.rooms.map(([X0, X1, Y0, Y1]) => { const pts = [[X0, Y0, o.h], [X1, Y0, o.h], [X1, Y1, o.h], [X0, Y1, o.h]]; return faceToward(quadGeo(W, pts, pts.map(([X, Y]) => uvOf(X, Y))), W((X0 + X1) / 2, (Y0 + Y1) / 2, o.h + 5)); });
   const m = new THREE.Mesh(mergeGeometries(geos), mat); m.receiveShadow = true; m.name = 'laundry hex floor';
@@ -174,61 +185,6 @@ export function wallpaper(ctx, W, { y, rects, tw, th, url, room }) {
   }
   const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.name = 'laundry wallpaper';
   add(ctx, m, W(room.cx, y - 1, room.floor + 6), 1);
-}
-
-// ---- the painted view in the window ---------------------------------------------------------------------------------
-// A drying green on a bright day: sky, a line of hills, a hedge, the lawn, a line of sheets between two posts; at the
-// head, the linen blind drawn a third of the way down, lit through from outside. o: { X0, X1, y, h0, h1 } (the glass
-// lies in the plane Y = y, facing -Y). By day bright as daylight; at night the view goes to dusk blue, the blind stays
-// faintly warm.
-export function windowView(ctx, W, o) {
-  const cw = 384, ch = Math.round(cw * (o.h1 - o.h0) / (o.X1 - o.X0)), cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; const g = cv.getContext('2d');
-  const blind = 0.3;                                                       // the blind covers the top 30 per cent
-  const sky = g.createLinearGradient(0, 0, 0, ch * 0.72); sky.addColorStop(0, '#9fc3e4'); sky.addColorStop(0.6, '#cfe1ee'); sky.addColorStop(1, '#f2efe4'); g.fillStyle = sky; g.fillRect(0, 0, cw, ch);
-  // clouds
-  let s = 5; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < 26; i++) { const x = rnd() * cw, y = ch * (0.3 + rnd() * 0.22), r = 14 + rnd() * 26; const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, r * 1.8, r * 0.7, 0, 0, Math.PI * 2); g.fill(); }
-  // hills, far and near
-  const hill = (y0, amp, col, k) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, ch); for (let x = 0; x <= cw; x += 8) g.lineTo(x, y0 + Math.sin(x / cw * k + y0) * amp + Math.sin(x / cw * k * 2.7) * amp * 0.4); g.lineTo(cw, ch); g.closePath(); g.fill(); };
-  hill(ch * 0.62, 10, '#a9bccb', 5); hill(ch * 0.67, 8, '#8fae8a', 7);
-  // a hedge with round trees in it, then the lawn
-  g.fillStyle = '#5f8355'; for (let i = 0; i < 18; i++) { const x = i / 17 * cw, r = 14 + rnd() * 16; g.beginPath(); g.arc(x, ch * 0.71 - r * 0.5, r, 0, Math.PI * 2); g.fill(); }
-  g.fillStyle = '#6e9460'; g.fillRect(0, ch * 0.71, cw, ch);
-  const lawn = g.createLinearGradient(0, ch * 0.71, 0, ch); lawn.addColorStop(0, '#86a96a'); lawn.addColorStop(1, '#a4c07e'); g.fillStyle = lawn; g.fillRect(0, ch * 0.72, cw, ch);
-  for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(${60 + rnd() * 40},${100 + rnd() * 40},${50},${0.25})`; g.fillRect(rnd() * cw, ch * 0.72 + rnd() * ch * 0.28, 1.5, 3); }
-  // the drying line: two posts, a sagging line, sheets on it
-  const p0 = [cw * 0.12, ch * 0.62], p1 = [cw * 0.9, ch * 0.6], lineY = x => p0[1] + (p1[1] - p0[1]) * (x - p0[0]) / (p1[0] - p0[0]) + Math.sin((x - p0[0]) / (p1[0] - p0[0]) * Math.PI) * ch * 0.025;
-  g.fillStyle = '#7a6248'; for (const p of [p0, p1]) g.fillRect(p[0] - 2, p[1] - 4, 4, ch * 0.84 - p[1]);
-  g.strokeStyle = '#6e6458'; g.lineWidth = 1.2; g.beginPath(); for (let x = p0[0]; x <= p1[0]; x += 4) (x === p0[0] ? g.moveTo(x, lineY(x)) : g.lineTo(x, lineY(x))); g.stroke();
-  const sheet = (x0, x1, drop, col, stripe) => { g.fillStyle = col; g.beginPath(); g.moveTo(x0, lineY(x0)); for (let x = x0; x <= x1; x += 3) g.lineTo(x, lineY(x)); g.lineTo(x1 + 3, lineY(x1) + drop); for (let x = x1; x >= x0; x -= 6) g.lineTo(x, lineY(x) + drop + Math.sin(x * 0.3) * 3); g.closePath(); g.fill();
-    g.fillStyle = 'rgba(120,130,140,.18)'; for (let x = x0 + 6; x < x1; x += 11) g.fillRect(x, lineY(x) + 2, 3, drop - 4);
-    if (stripe) { g.fillStyle = stripe; for (let k = 0; k < 3; k++) g.fillRect(x0, lineY(x0) + drop * (0.25 + k * 0.22), x1 - x0, 2.5); } };
-  sheet(cw * 0.17, cw * 0.38, ch * 0.13, '#fbfaf6'); sheet(cw * 0.42, cw * 0.55, ch * 0.09, '#f6f3ec', '#7c9cc4'); sheet(cw * 0.6, cw * 0.84, ch * 0.14, '#fdfcf8');
-  // the blind: warm linen, three soft folds, lit through
-  const bh = ch * blind; const lin = g.createLinearGradient(0, 0, 0, bh); lin.addColorStop(0, '#f4ead6'); lin.addColorStop(1, '#efe2c8'); g.fillStyle = lin; g.fillRect(0, 0, cw, bh);
-  for (let i = 0; i < 1600; i++) { g.fillStyle = `rgba(150,120,80,${0.05 + rnd() * 0.06})`; g.fillRect(rnd() * cw, rnd() * bh, 1, 2 + rnd() * 3); }
-  for (let k = 1; k <= 3; k++) { const y = bh * k / 3.2; const fd = g.createLinearGradient(0, y - 7, 0, y + 5); fd.addColorStop(0, 'rgba(120,90,50,0)'); fd.addColorStop(0.7, 'rgba(120,90,50,.22)'); fd.addColorStop(1, 'rgba(255,250,235,.3)'); g.fillStyle = fd; g.fillRect(0, y - 7, cw, 12); }
-  g.fillStyle = 'rgba(110,84,50,.35)'; g.fillRect(0, bh - 3, cw, 3);
-  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-  const U = { map: { value: tex }, uDay: { value: 1 }, uB: { value: 1 - blind } };
-  const mat = new THREE.ShaderMaterial({
-    uniforms: U,
-    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform sampler2D map; uniform float uDay, uB; varying vec2 vUv;
-void main() { vec3 t = texture2D(map, vUv).rgb; float bl = step(uB, vUv.y);
-  vec3 night = t * vec3(0.10, 0.13, 0.24) + vec3(0.0, 0.005, 0.02);
-  vec3 c = mix(night, t * 1.08, uDay);
-  c = mix(c, t * mix(vec3(0.62, 0.5, 0.36), vec3(1.1, 1.06, 1.0), uDay), bl);      // the blind: lit through by day, by the room's lamps at night
-  gl_FragColor = vec4(c, 1.0);
-  ${tone}
-}`,
-  });
-  const pts = [[o.X0, o.y, o.h0], [o.X1, o.y, o.h0], [o.X1, o.y, o.h1], [o.X0, o.y, o.h1]];
-  const geo = faceToward(quadGeo(W, pts, [[0, 0], [1, 0], [1, 1], [0, 1]]), W((o.X0 + o.X1) / 2, o.y - 3, (o.h0 + o.h1) / 2));
-  // (seen from the room the picture's left is west, -X: the uv above runs u along +X, which is to the viewer's right: so)
-  const m = new THREE.Mesh(geo, mat); m.name = 'laundry window view';
-  add(ctx, m, W((o.X0 + o.X1) / 2, o.y - 1, (o.h0 + o.h1) / 2), 1);
-  ctx.animated.push(() => { U.uDay.value = smooth(ctx.day?.light ?? 1, 0.25, 0.85); });
 }
 
 // ---- the laylight ---------------------------------------------------------------------------------------------------
@@ -285,9 +241,9 @@ export function machines(ctx, W, list) {
     let s = m.kind === 'dryer' ? 9 : 4; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
     const lumps = [];
     for (let k = 0; k < 7; k++) {
-      const g = new THREE.SphereGeometry(1, 7, 5).toNonIndexed(), col = new THREE.Color(CLOTH[(k + (m.kind === 'dryer' ? 2 : 0)) % CLOTH.length]);
-      const a = Math.PI + (rnd() - 0.5) * 1.6, rr = m.r * (0.55 + rnd() * 0.25);
-      g.scale(0.2 + rnd() * 0.12, 0.16 + rnd() * 0.14, 0.12 + rnd() * 0.08); g.rotateX(rnd() * 3); g.rotateY(rnd() * 3); g.translate(Math.sin(a) * rr, -0.25 - rnd() * (m.depth - 0.45), Math.cos(a) * rr);
+      const g = crumpled({ seed: k + (m.kind === 'dryer' ? 20 : 3), seg: 12 }), col = new THREE.Color(CLOTH[(k + (m.kind === 'dryer' ? 2 : 0)) % CLOTH.length]);
+      const a = Math.PI + (rnd() - 0.5) * 1.6, rr = m.r * (0.42 + rnd() * 0.14);
+      g.scale(0.5 + rnd() * 0.2, 0.44 + rnd() * 0.16, 0.5 + rnd() * 0.16); g.rotateX(rnd() * 3); g.rotateY(rnd() * 3); g.translate(Math.sin(a) * rr, -0.25 - rnd() * (m.depth - 0.45), Math.cos(a) * rr);
       const n = g.attributes.position.count, cc = new Float32Array(n * 3); for (let i = 0; i < n; i++) cc.set([col.r, col.g, col.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(cc, 3));
       lumps.push(g);
     }
