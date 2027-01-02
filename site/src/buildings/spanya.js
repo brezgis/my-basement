@@ -588,8 +588,12 @@ export default function (b) {
     for (const [edge, end, s] of [[mouth - TREE.walk - back, Y0 - 0.02, 1], [far + back, TREE.back + TREE.end.deep, -1]]) for (let k = 0; k < n; k++) { const h = L2 - k * rise1, front = edge + s * k * go, riser = front - s * 0.07;
       step(Math.min(front, end), Math.max(front, end), h); b.box('limestone_smooth', XD - w + (k === n - 1 ? 0.07 : 0), XD + w - (k === n - 1 ? 0.07 : 0), Math.min(riser, riser - s * 0.3), Math.max(riser, riser - s * 0.3), h - rise1 - (k === n - 1 ? 0.05 : 0), h - 0.14);
       if (k === n - 1) b.box('limestone_smooth', XD - w + 0.07, XD + w - 0.07, Math.min(riser, edge), Math.max(riser, edge), f - 0.05, h - 0.14); }
-    // the level walk on from the steps, in the same stone as the room's floor
-    { const K = b.kit, P = b.fr(XD, 0, f, 0), y0 = mouth - TREE.walk, y1 = mouth; K.put(P, 'limestone_smooth', skin([[[-w, y0 - 0.1, 0.001], [w, y0 - 0.1, 0.001]], [[-w, y1 + 0.3, 0.001], [w, y1 + 0.3, 0.001]]], [0, 0, 50])); b.surface(XD - w, XD + w, y0 - 0.1, y1 + 0.3, f); for (const s of [-1, 1]) K.put(P, OAK, K.geom.bev(s > 0 ? w - 0.06 : -w, s > 0 ? w : -w + 0.06, y0, y1, 0, 0.6, 0.004)); }
+    // the level walk on from the steps, in the same stone as the room's floor, and up to its edge
+    { const K = b.kit, P = b.fr(XD, 0, f, 0), y0 = mouth - TREE.walk, y1 = mouth;
+      // (the room's floor is a polygon of 96 sides, and the strip follows its sides exactly)
+      const at = i => { const a = i / 96 * 2 * Math.PI; return [r * Math.sin(a), Y - r * Math.cos(a)]; }, m = Math.floor(Math.asin(w / r) / (2 * Math.PI) * 96), [p, q] = [at(m), at(m + 1)], end = p[1] + (q[1] - p[1]) * (w - p[0]) / (q[0] - p[0]);
+      const rim = [[-w, end], ...Array.from({ length: 2 * m + 1 }, (_, i) => at(i - m)), [w, end]];
+      K.put(P, 'limestone_smooth', skin([rim.map(p => [p[0], y0 - 0.1, 0]), rim.map(p => [...p, 0])], [0, 0, 50])); b.surface(XD - w, XD + w, y0 - 0.1, y1 + 0.3, f); for (const s of [-1, 1]) K.put(P, OAK, K.geom.bev(s > 0 ? w - 0.06 : -w, s > 0 ? w : -w + 0.06, y0, y1, 0, 0.6, 0.004)); }
     // the far landing ends in a rounded opening, five feet wide. For now it is a shallow arched recess with a picture in it
     // (furnish/tree.js): a way on is made by leaving out its back (`shut`) and the block behind it.
     { const B = TREE.back, { half: q, spring: zs, rise: zr, deep } = TREE.end, lo = L2 - f, K = b.kit, P = b.fr(XD, B, f, 0), N2 = 32, hh = u => door.spring + door.rise * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u / w), 5)), 0.2), arch = [], rim = [];

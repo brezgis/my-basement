@@ -77,7 +77,7 @@ export default function (f) {
       return lights.map((l, i) => { const b = spots[i]; l.x = c.x + b.x * k + b.z * s; l.y = c.y + b.y; l.z = c.z - b.x * s + b.z * k; return [l, l.x, l.y, l.z]; }); };
     place(); window.__tree = { tree, lamps, stats: tree.stats, items, set: () => set, angle: () => turn };
     ctx.animated.push((t, dt = 0.016) => {
-      if (box.playing()) { const w = ctx.walker?.pos, d = w ? Math.hypot(w.x - c.x, w.z - c.z) : 0; box.level(loud() * Math.max(0, Math.min(1, 1.5 - d / 22))); }
+      if (box.playing()) { ctx.sound?.hush?.(1); const w = ctx.walker?.pos, d = w ? Math.hypot(w.x - c.x, w.z - c.z) : 0; box.level(loud() * Math.max(0, Math.min(1, 1.5 - d / 22))); }
       if (wound >= 0) { wound += dt; stand.key.rotation.y = -Math.floor(Math.min(wound, 1.3) / 0.13) * 0.7; if (wound > 1.4) wound = -1; }
       if (from !== null && t - last > 1) from += t - last; last = t;
       if (!tree.group.visible) return;
@@ -87,11 +87,12 @@ export default function (f) {
   });
 }
 
-// A fire that has burned low: a few charred logs on the dogs over a bed of embers that breathes, and now and then one small
-// flame. Its lamp is in the coals, and reaches the underside of the opening, the hearth and a little of the floor.
+// A small fire: a few charred logs on the dogs over a bed of embers that breathes, and low flames along them that rise and sink
+// slowly. Its lamp is in the coals, and reaches the underside of the opening, the hearth and a little of the floor.
 function embers(f, X, Y, h, dx, dy) {
-  const lamp = f.lamp(X + dx * 0.15, Y + dy * 0.15, h + 0.42, { power: 0.2, kind: 'fire' }); lamp.reach = 6; lamp.r0 = 0.9; lamp.tint = 0xff7a34;
+  const lamp = f.lamp(X + dx * 0.15, Y + dy * 0.15, h + 0.42, { power: 0.2, kind: 'candle' }); lamp.reach = 6; lamp.r0 = 0.9; lamp.tint = 0xff7a34;
   f.later(ctx => {
+    lamp.kind = 'fire';      // (only now: the engine builds a hearth of its own at the first fire it finds, as in the suite: up_west.js)
     const o = f.world(X, Y, h), q = f.world(X + dx, Y + dy, h), g = new THREE.Group(), uT = { value: 0 }; g.position.set(o.x, o.y, o.z); g.rotation.y = Math.atan2(q.x - o.x, q.z - o.z);
     const logs = burningLogs(ctx.materials.bark, 1.35, 0.6); logs.position.y = 0.2; g.add(logs);
     const bed = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.95, 1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: { uT }, transparent: true, depthWrite: false, fog: false,
@@ -99,12 +100,12 @@ function embers(f, X, Y, h, dx, dy) {
       fragmentShader: `uniform float uT; varying vec2 vU;
 ${NOISE}
 void main() { vec2 d = (vU - 0.5) * 2.0; float e = 1.0 - smoothstep(0.5, 1.0, length(d) + 0.25 * (noise(vU * 9.0) - 0.5)), c = smoothstep(0.38, 0.72, noise(vU * vec2(22.0, 12.0))), b = 0.45 + 0.55 * fbm(vU * 4.0 + vec2(uT * 0.16, -uT * 0.1));
-  vec3 ash = vec3(0.045, 0.038, 0.034) * (0.6 + noise(vU * 40.0)); gl_FragColor = vec4(ash + mix(vec3(0.5, 0.05, 0.004), vec3(1.0, 0.36, 0.06), c * b) * (0.08 + c) * b * 0.6, e);
+  vec3 ash = vec3(0.05, 0.032, 0.022) * (0.6 + noise(vU * 40.0)); gl_FragColor = vec4(ash + mix(vec3(0.5, 0.05, 0.004), vec3(1.0, 0.36, 0.06), c * b) * (0.22 + c) * b * 1.1, e);
   #include <colorspace_fragment>
 }` })); bed.position.y = 0.05; g.add(bed);
-    const flame = makeFlames(THREE, mergeGeometries, uT, [[0, -0.1, 0, 0.5, 0.48, 0], [0, 0.16, 0.1, 0.36, 0.36, 3.7]], 0.02); flame.position.y = 0.24; g.add(flame);
+    const flame = makeFlames(THREE, mergeGeometries, uT, [[0, 0, 0, 1.35, 1.42, 0], [0, 0.18, 0.12, 1.05, 1.1, 3.7], [0, -0.22, -0.1, 1.0, 1.22, 8.1]], 0.02); flame.position.y = 0.24; g.add(flame);
     ctx.scene.add(g); ctx.track(g, 'r:The Tree Room');
-    ctx.animated.push(t => { if (!g.visible) return; uT.value = t; const s = Math.sin(t * 0.21) + Math.sin(t * 0.137 + 2) + 0.5 * Math.sin(t * 0.53), k = Math.max(0, Math.min(1, (s - 1.15) / 0.8)); flame.visible = k > 0.02; flame.scale.set(0.5 + 0.5 * k, Math.max(0.05, k), 1); });
+    ctx.animated.push(t => { if (!g.visible) return; uT.value = t; const s = Math.sin(t * 0.21) + Math.sin(t * 0.137 + 2) + 0.5 * Math.sin(t * 0.53), k = 0.86 + 0.07 * s; flame.scale.set(0.94 + 0.06 * k, k, 1); });
   });
 }
 
@@ -120,7 +121,7 @@ function room(f, F) {
   { const w = K.fr(X - 13.75, Y, F, 3), H = carvedHearth(K, w, { w: 6.56, tall: 4.4, centre: 13.75, face: 12.15, step: 11.25, relief: 'hearth_relief' }), [x, y] = w.map(H.x, H.y), [x1, y1] = w.map(H.x, H.y + 1);
     embers(f, x, y, F + H.z, x1 - x, y1 - y); logBasket(K, w, 2.62, 2.36, H.z); poker(K, w, -2.95, 2.5, H.z, { lean: 0.22 });
     for (const q of FAMILY) if (q.file) { K.standingFrame(w, q.x, q.y, H.shelf + 0.012, q.w, q.tall, q.file, { frame: q.frame, border: q.border, mat: q.mat, turn: q.turn, lean: 0.15, strut: true }); f.label(w, q.x, q.y + 0.1, H.shelf + 0.1 + q.tall / 2, { ...q.card, size: 0.5, reach: 7 }); }
-    for (const q of CITIES) { foldedCard(K, w, q.x, q.y, H.shelf + 0.012, { mat: 'old_cards', part: q.part, open: q.open, shadow: 'contact', turn: q.turn }); f.label(w, q.x - 0.25, q.y, H.shelf + 0.4, { ...q.card, size: 0.5, reach: 7 }); }
+    for (const q of CITIES) { foldedCard(K, w, q.x, q.y, H.shelf + 0.012, { mat: 'old_cards', part: q.part, open: q.open, shadow: 'contact', turn: q.turn }); f.label(w, q.x - 0.25, q.y + 0.4, H.shelf + 0.45, { ...q.card, size: 0.5, reach: 7 }); }
     K.pictureLight(w.sub(0, -0.22), 0, H.shelf + 1.25, { w: 2.4, out: 0.8, power: 0.3, tint: 0xffd9a8 });      // (one brass light over all of them)
     K.put(w, BRASS, K.geom.lathe([[0, 0], [0.2, 0], [0.21, 0.02], [0.19, 0.035], [0.07, 0.03], [0.055, 0.06], [0.075, 0.1], [0.06, 0.11], [0, 0.1]], { seg: 20 }), { at: [-0.1, 0.78, H.shelf + 0.012] }); K.put(w, 'c#efe4ca/0.6', K.geom.lathe([[0.052, 0.07], [0.05, 0.38], [0.03, 0.4], [0, 0.385]], { seg: 12 }), { at: [-0.1, 0.78, H.shelf + 0.012] });
     const [cx, cy] = w.map(-0.1, 0.78), flame = f.lamp(cx, cy, F + H.shelf + 0.5, { power: 0.18, kind: 'candle' }); flame.r0 = 1.25; flame.reach = 7;      // (soft at close range, so that the photograph beside it is not burnt out)
@@ -131,7 +132,7 @@ function room(f, F) {
   { const l = K.fr(X + 14.28, Y, F, 1); K.sconce(l, 0, 4.95, { kind: 'shade', lit: true, power: 0.34 }); }      // a small shaded lamp on the wall over the sofa
   K.sconce(on(308, 0, 14.48), 0, 5.1, { kind: 'shade', lit: true, power: 0.26 });      // and one over the armchair
   K.sconce(K.fr(X - 3.35, 37.9, F, 3), 0, 5.5, { kind: 'shade', lit: true, power: 0.3 });      // and one on the way in, so that the steps are seen from both ends
-  const cloth = (fr, q) => { wovenCushion(K, fr, { mat: 'weaves', ...q }); f.label(fr, q.x ?? 0, (q.y ?? 0) + 0.25, q.z + q.h * 0.45, { ...q.card, size: Math.max(q.w, q.h) * 0.62, reach: 6.5 }); };
+  const cloth = (fr, q) => { wovenCushion(K, fr, { mat: 'weaves', ...q }); f.label(fr, q.x ?? 0, (q.y ?? 0) + 0.45, q.z + q.h * 0.6, { ...q.card, size: Math.max(q.w, q.h) * 0.62, reach: 6.5 }); };
   for (const q of WEAVES.sofa) { const a = q.deg * Math.PI / 180, d = 14.24 - 1.2 - q.out; cloth(K.frAt(X + Math.cos(a) * d, Y + Math.sin(a) * d, F, q.deg + 90), { ...q, z: 1.65 }); }
 
   { const a = on(308, 0, 14.25).sub(-0.42, 0); K.armchair(a, 'c#8f6443'); cloth(a, { ...WEAVES.chair, y: 1.55, z: 1.52 }); K.throwBlanket(a, -1.56, -0.96, 0.75, 2.05, 2.1, 'c#b39a68', { over: 'arm', drop: { l: 0.62, r: 0.5 }, rho: 0.17, folds: 0.085, wrinkle: 0.035, rz: 0.07 }); }
@@ -145,7 +146,7 @@ function room(f, F) {
   const page = on(56.5, 0.12), text = on(37.5, 0.12), frame = { mount: 0.3, lamp: 1.5, power: 0.28 }, P = PAPERS;
   framedPage(f, page, 0, 5.15, 1.95, 2.514, 'russow_1584_f34v', { ...frame, card: P.russow.card }); framedText(f, text, 0, 5.15, 1.95, 2.514, P.russow.text, { ...frame, card: P.russow.card });
   for (const [deg, q] of [[142.5, P.tallinn], [126.5, P.riga]]) { const w = on(deg, 0.07); brassPlate(f, w, 0, 5.75, 2.15, 1.5, q.plate, { lamp: 1.5, power: 0.28 }); f.label(w, 0, 0.15, 5.75, { ...q.card, reach: 6, size: 0.8 });
-    framedPage(f, w, 0, 4.1, 1.95, 1.95 * 470 / 1620, q.slug, { mount: 0.12, border: 0.1, card: q.card }); brassPlate(f, w, 0, 3.52, 1.25, 0.17, { title: q.label }, { small: true }); }
+    framedPage(f, w, 0, 4.1, 1.95, 1.95 * 470 / 1620, q.slug, { mount: 0.12, border: 0.1, card: q.card }); brassPlate(f, w, 0, 3.42, 1.25, 0.17, { title: q.label }, { small: true }); }
 
   // the far landing's recess: one picture under its own lamp
   framedPage(f, K.fr(X, TREE.back + TREE.end, 10, 2), 0, 4.55, 3.3, 3.3 * 1167 / 1700, 'purvitis_winter', { mount: 0.001, border: 0.22, frame: 'walnut', lamp: 2.0, power: 0.34, glow: 0.45, card: P.winter });

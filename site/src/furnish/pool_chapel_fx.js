@@ -377,7 +377,7 @@ void main() {
     // a Himalayan bowl's partials stand at about 1, 2.7 and 5.2 times its fundamental, and the bowl beats a little
     const ring = () => {
       if (now - struck < 1.5) return; struck = now;
-      try { const s = ctx.sound; if (s?.note) { const m0 = 57; s.note(m0, 0, 9, 0.12); s.note(m0 + 0.12, 0, 8, 0.06); s.note(m0 + 17.2, 0, 6, 0.05); s.note(m0 + 28.5, 0, 3.5, 0.025); } } catch { /* no sound yet */ }
+      try { const s = ctx.sound; if (s?.note) { const m0 = 57; s.hush?.(8); s.note(m0, 0, 9, 0.12); s.note(m0 + 0.12, 0, 8, 0.06); s.note(m0 + 17.2, 0, 6, 0.05); s.note(m0 + 28.5, 0, 3.5, 0.025); } } catch { /* no sound yet */ }
       ripple(0.55); ctx.flash?.('The bowl hums a long time after it is struck.');
     };
     ctx.interact.push({ x: q.x, y: q.y, z: q.z, reach: 6, size: 0.4, label: () => 'strike the singing bowl', act: ring });

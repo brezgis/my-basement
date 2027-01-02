@@ -18,11 +18,15 @@
 <script type="importmap">
 { "imports": { "three": "../engine/vendor/three/three.module.min.js", "three/addons/": "../engine/vendor/three/addons/", "shared/": "../engine/src/" } }
 </script>
+<!-- (what the building waits for: cliff-rock.js, roomlight.js) -->
+<link rel="preload" as="fetch" crossorigin href="assets/rock/cliff.rock">
+<link rel="preload" as="fetch" crossorigin href="assets/light/rooms.bin">
 <!-- preload: tools/preload.py writes this list -->
 <link rel="modulepreload" href="../engine/src/builder.js">
 <link rel="modulepreload" href="../engine/src/curios.js">
 <link rel="modulepreload" href="../engine/src/engine/frame.js">
 <link rel="modulepreload" href="../engine/src/engine/frame_clock.js">
+<link rel="modulepreload" href="../engine/src/engine/load.js">
 <link rel="modulepreload" href="../engine/src/engine/marks.js">
 <link rel="modulepreload" href="../engine/src/engine/opening.js">
 <link rel="modulepreload" href="../engine/src/engine/picinfo.js">
@@ -61,7 +65,6 @@
 <link rel="modulepreload" href="../engine/src/engine/art.js">
 <link rel="modulepreload" href="../engine/src/engine/card.js">
 <link rel="modulepreload" href="../engine/src/engine/journey.js">
-<link rel="modulepreload" href="../engine/src/engine/load.js">
 <link rel="modulepreload" href="../engine/src/engine/shuffle.js">
 <link rel="modulepreload" href="../engine/src/fills.js">
 <link rel="modulepreload" href="../engine/src/flame.js">
@@ -267,7 +270,7 @@
     </div>
   </div>
 </div>
-<!-- opening times: engine/tools/opening_times.py writes this --><script type="application/json" id="openingTimes">{"plain":{"bytes":13800381,"steps":[["start",1193],["house",158],["finalize",199],["trees",125],["furnished",1031],["gardenSetup",462],["later",439],["arrived",645,1],["prepared",344],["lettering",35,1],["sent",632],["drawn",289],["open",223]]},"arrival":{"bytes":13800381,"steps":[["start",976],["house",144],["finalize",194],["trees",120],["furnished",1084],["gardenSetup",466],["later",456],["arrived",676,1],["lettering",421,1],["sent",734],["drawn",370],["open",223]]}}</script>
+<!-- opening times: engine/tools/opening_times.py writes this --><script type="application/json" id="openingTimes">{"plain":{"bytes":24867920,"steps":[["start",1663],["house",237,1],["furnish",133],["finalize",333],["trees",119],["furnished",1387],["gardenSetup",525],["later",844],["arrived",1475],["prepared",297,1],["lettering",110,1],["sent",1341],["drawn",547],["loop",62],["open",182]]},"arrival":{"bytes":24867920,"steps":[["start",1503],["house",235,1],["furnish",113],["finalize",311],["trees",116],["furnished",1266],["gardenSetup",509],["later",824],["arrived",1426],["prepared",270,1],["lettering",96,1],["sent",1312],["drawn",531],["compiled",65],["open",175]]}}</script>
 <script src="../engine/src/engine/bar.js"></script>
 
 <!-- The invitation -->

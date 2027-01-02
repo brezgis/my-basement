@@ -17,6 +17,7 @@ import { makeVisibility } from 'shared/visibility.js';
 import { chooseQuality, rememberSlow, QUALITY_OPTIONS, storedChoice, chooseTier, takeContext } from 'shared/quality.js';
 import { setTextureTier, sharpenTextures, sharpenNear, markDressed } from 'shared/textures.js';
 import { local } from 'shared/engine/store.js';
+import { early } from 'shared/engine/load.js';
 import { openPlace } from 'shared/engine/ready.js';
 import { makeMarks } from 'shared/engine/marks.js';
 import { FrameClock } from 'shared/engine/frame_clock.js';
@@ -41,7 +42,8 @@ import { CURIOS } from './curios.js';
 // short of memory can silently drop them: the canvas comes back blank, and trees lose their leaves or signs
 // go black. Kept in ordinary memory they cannot be lost, and they upload to WebGL without a read-back.
 { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (type, opts) { return get.call(this, type, type === '2d' ? { willReadFrequently: true, ...opts } : opts); }; }
-const roomLightFile = new URLSearchParams(location.search).has('nobake') ? null : fetch(new URL('../assets/light/rooms.bin', import.meta.url)).then(r => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)).catch(() => null);
+if (!new URLSearchParams(location.search).has('rock')) early('assets/rock/cliff.rock');      // (the building waits for its cliff: cliff-rock.js)
+const roomLightFile = new URLSearchParams(location.search).has('nobake') ? null : early('assets/light/rooms.bin').then(r => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)).catch(() => null);
 await loadFonts();      // anything lettered is painted at start-up: the typeface first (fonts.js)
 const Q = new URLSearchParams(location.search);
 if (Q.has('loadlog')) { const M = THREE.DefaultLoadingManager, open = new Map(), s0 = M.itemStart, e0 = M.itemEnd; window.__loadlog = []; M.itemStart = u => { open.set(u, performance.now()); s0(u); }; M.itemEnd = u => { window.__loadlog.push([u.slice(-60), Math.round(open.get(u)), Math.round(performance.now())]); open.delete(u); e0(u); }; window.__loadopen = () => [...open.keys()]; }      // (?loadlog: what the threshold is waiting for, and when each came)
@@ -389,7 +391,7 @@ const loop = now => {
   halos.update(t);
   shade?.update(1 - THREE.MathUtils.smoothstep(day.light, 0.42, 0.97), dt);      // as lighting.js lampOn
   life.update(t, dt);
-  sound.update(dt, { where, light: day.light, room: ctx.room, pos: camera.position });
+  sound.update(dt, { where, light: day.light, walking: mode === 'walk', room: ctx.room, pos: camera.position });
   sky.update(dt, t, camera);
   // The first frame: every shader the place needs is compiled now, behind the welcome, rather than
   // one by one as rooms are first seen
